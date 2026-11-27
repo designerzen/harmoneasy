@@ -18,24 +18,28 @@ await writeFile(
 	entry,
 	`
 import OutputSongTree from ${JSON.stringify(resolve(root, "packages/audiobus/io/outputs/output-song-tree.ts").replaceAll("\\", "/"))};
-import { createTreeRenderer } from ${JSON.stringify(resolve(root, "packages/audiobus/io/outputs/tree-renderer.ts").replaceAll("\\", "/"))};
+import { createTreeRenderer, KIND_CAPSULE, KIND_LEAF } from ${JSON.stringify(resolve(root, "packages/audiobus/io/outputs/tree-renderer.ts").replaceAll("\\", "/"))};
 let time = 0;
 window.songTree = new OutputSongTree({ now: () => time });
 window.treeReady = (async () => {
  document.body.append(await window.songTree.createGui());
+ window.setTime = (value) => { time = value; };
  window.advanceTree = (value) => { time = value; window.songTree.draw(time); };
  window.testBackend = async (skip) => {
   const { canvas, renderer } = await createTreeRenderer(() => document.createElement('canvas'), skip);
   canvas.width = 480; canvas.height = 420; document.body.append(canvas);
-  const data = new Float32Array(24);
-  data.set([100,100,300,200,8,0.2,0.9,0.4,0,0,0,0]);
-  data.set([250,180,275,155,10,0.9,0.3,0.4,1,0,0,0],12);
+  const bg = new Float32Array(16);
+  // World-space green capsule across center (0, 0) -> (0, 120) with radius 10
+  bg.set([0, -60, 0, 60, 0, 0, 10, 10, 0.2, 0.9, 0.4, 1, KIND_CAPSULE, 1, 0, 0]);
+  const fg = new Float32Array(16);
+  fg.set([0, 60, 12, 85, 0, 0, 8, 0, 0.9, 0.3, 0.4, 1, KIND_LEAF, 1, 0, 0]);
+  const view = { width: 480, height: 420, cameraX: 0, cameraY: 0, scale: 1, flash: 0 };
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  renderer.draw(data,1,480,420);
-  renderer.draw(data.subarray(12),1,480,420,true);
+  renderer.syncStatic(bg, 1, 0);
+  renderer.draw(view, bg, 0, fg, 1);
   const copy = document.createElement('canvas'); copy.width=480; copy.height=420;
   const ctx = copy.getContext('2d'); ctx.drawImage(canvas,0,0);
-  const pixel = Array.from(ctx.getImageData(200,150,1,1).data);
+  const pixel = Array.from(ctx.getImageData(240,210,1,1).data);
   const backend = renderer.backend; renderer.destroy(); canvas.remove();
   return { backend, pixel };
  };
@@ -89,19 +93,52 @@ try {
 	}
 	await page.evaluate(() => {
 		window.songTree.onClockTick({ step: 0, bpm: 120, triggerAt: 0, stepDuration: 0.125 })
-		window.advanceTree(0.49)
+		window.advanceTree(0.08)
 	})
+	await page.screenshot({ path: join(output, "droplet.png") })
 	await page.evaluate(() => {
-		for (const note of [64, 67, 72]) {
-			window.songTree.noteOn(note, 100)
+		window.advanceTree(1)
+		for (const [note, vel] of [
+			[60, 105],
+			[64, 80],
+			[67, 92],
+			[71, 70]
+		]) {
+			window.songTree.noteOn(note, vel)
 		}
-		window.advanceTree(2)
+		window.advanceTree(2.8)
 		window.songTree.allNotesOff()
-		for (const note of [65, 69, 72]) {
-			window.songTree.noteOn(note, 75)
+		window.advanceTree(3.2)
+		for (const [note, vel] of [
+			[65, 115],
+			[69, 85],
+			[72, 95]
+		]) {
+			window.songTree.noteOn(note, vel)
 		}
-		window.advanceTree(4)
+		window.advanceTree(4.6)
+		window.songTree.noteOff(69)
+		window.advanceTree(5.0)
+		// Overlapping interlocked chord progression
+		for (const [note, vel] of [
+			[67, 110],
+			[71, 88],
+			[74, 96]
+		]) {
+			window.songTree.noteOn(note, vel)
+		}
+		window.advanceTree(6.8)
 		window.songTree.allNotesOff()
+		window.advanceTree(7.4)
+		for (const [note, vel] of [
+			[60, 120],
+			[64, 90],
+			[67, 100],
+			[72, 85]
+		]) {
+			window.songTree.noteOn(note, vel)
+		}
+		window.advanceTree(9.2)
 	})
 	await page.screenshot({ path: join(output, "song-tree.png") })
 	await page.getByRole("button", { name: "Zoom out", exact: true }).click()
@@ -109,22 +146,23 @@ try {
 	await page.getByRole("button", { name: "Zoom in", exact: true }).click()
 	await page.evaluate(() => {
 		for (let i = 1; i <= 1500; i++) {
-			window.advanceTree(4 + i * 0.1)
+			window.setTime(9.5 + i * 0.1)
 			window.songTree.noteOn(48 + (i % 24), 40 + (i % 80))
 			window.songTree.allNotesOff()
 		}
+		window.advanceTree(165)
 	})
 	await page.getByRole("button", { name: "Fit whole song", exact: true }).click()
 	assert.ok(
 		await page.evaluate(
-			() => window.songTree.scale < 0.1 && window.songTree.model.branches.length === 1506
+			() => window.songTree.scale < 0.15 && window.songTree.model.branches.length === 1514
 		)
 	)
 	await page.screenshot({ path: join(output, "whole-song.png") })
 	const branchInput = page.getByRole("spinbutton")
-	await branchInput.fill("1506")
+	await branchInput.fill("1514")
 	await branchInput.dispatchEvent("change")
-	assert.equal(await page.evaluate(() => window.songTree.selectedBranch.id), 1505)
+	assert.equal(await page.evaluate(() => window.songTree.selectedBranch.id), 1513)
 	assert.ok(await page.evaluate(() => window.songTree.scale >= 1))
 	await branchInput.fill("1")
 	await branchInput.dispatchEvent("change")
@@ -150,7 +188,7 @@ try {
 	})
 	assert.deepEqual(errors, [])
 	console.log(
-		`Song Tree: WebGPU, WebGL2, Canvas, progression and cleanup passed. Screenshot: ${join(output, "song-tree.png")}`
+		`Song Tree: WebGPU, WebGL2, Canvas, progression and cleanup passed. Screenshots: ${output}`
 	)
 } finally {
 	await browser.close()

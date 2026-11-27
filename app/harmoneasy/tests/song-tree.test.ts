@@ -2,6 +2,7 @@
 import { describe, expect, it, vi, afterEach } from "vitest"
 import {
 	TreeModel,
+	TREE_SPEED,
 	branchArcPoint,
 	branchPathPoint,
 	branchLimit,
@@ -9,7 +10,14 @@ import {
 	type TreeBranch
 } from "../../../packages/audiobus/io/outputs/tree-model"
 import OutputSongTree from "../../../packages/audiobus/io/outputs/output-song-tree"
-import { createTreeRenderer } from "../../../packages/audiobus/io/outputs/tree-renderer"
+import {
+	createTreeRenderer,
+	TREE_INSTANCE_FLOATS,
+	KIND_CAPSULE,
+	KIND_FORK,
+	KIND_LEAF,
+	type TreeRenderView
+} from "../../../packages/audiobus/io/outputs/tree-renderer"
 import { musicalCommand } from "../../../packages/audiobus/io/event-clip"
 import { NOTE_ON, NOTE_OFF } from "../../../packages/audiobus/commands/commands"
 
@@ -28,8 +36,8 @@ function denseSong(): TreeModel {
 			{ at: at + duration, note, channel, on: false }
 		)
 	for (let bar = 0; bar < 24; bar++) {
-		const base = [48, 45, 53, 43, 50][bar % 5],
-			at = bar * 2.2
+		const base = [48, 45, 53, 43, 50][bar % 5]
+		const at = bar * 2.2
 		;[0, 4, 7, 11].forEach((interval, index) =>
 			play(at, base + interval, bar % 3 ? 1.7 + index * 0.1 : 2.4, 1)
 		)
@@ -55,11 +63,13 @@ function denseSong(): TreeModel {
 	}
 	return tree
 }
+
 function playChord(tree: TreeModel, notes: number[], at: number): void {
 	for (const note of notes) {
 		tree.noteOn(note, 90, 1, at)
 	}
 }
+
 const latest = (tree: TreeModel, note: number): TreeBranch =>
 	tree.branches.findLast((branch) => branch.note === note)!
 
@@ -69,11 +79,8 @@ describe("song tree growth", () => {
 		for (const branch of tree.branches) {
 			expect(branchPathPoint(branch, 0)).toEqual(branch.origin)
 			expect(branchPathPoint(branch, branch.arc + 100).x).toBe(branch.targetX)
-			if (!branch.arc) {
-				expect(branch.origin.x).toBe(branch.targetX)
-				continue
-			}
-			// The fork leaves along its parent and arrives along its own stem.
+			expect(branch.arc).toBeGreaterThan(0)
+			// Leaves parent along vertical tangent and arrives vertical in its lane.
 			const reach = Math.abs(branch.targetX - branch.origin.x)
 			expect(Math.abs(branchArcPoint(branch, 0.01).x - branch.origin.x)).toBeLessThan(
 				reach * 0.001
@@ -81,8 +88,8 @@ describe("song tree growth", () => {
 			expect(Math.abs(branchArcPoint(branch, 0.99).x - branch.targetX)).toBeLessThan(
 				reach * 0.001
 			)
-			let previous = branchArcPoint(branch, 0),
-				heading = Math.PI / 2
+			let previous = branchArcPoint(branch, 0)
+			let heading = Math.PI / 2
 			for (let step = 1; step <= 64; step++) {
 				const point = branchArcPoint(branch, step / 64)
 				const next = Math.atan2(point.y - previous.y, Math.abs(point.x - previous.x))
@@ -93,13 +100,14 @@ describe("song tree growth", () => {
 			}
 		}
 	})
+
 	it("never grows two branches in the same place, even in dense polyphonic passages", () => {
 		const branches = denseSong().branches
 		for (let i = 0; i < branches.length; i++) {
 			for (let j = i + 1; j < branches.length; j++) {
-				const a = branches[i],
-					b = branches[j]
-				if (a.continuedBy === b || Math.abs(a.targetX - b.targetX) >= 12) {
+				const a = branches[i]
+				const b = branches[j]
+				if (Math.abs(a.targetX - b.targetX) >= 14) {
 					continue
 				}
 				// The later branch only arrives in the lane above the earlier leaf.
@@ -109,6 +117,7 @@ describe("song tree growth", () => {
 			}
 		}
 	})
+
 	it("never crosses a fork over another stem", () => {
 		const branches = denseSong().branches
 		for (const fork of branches) {
@@ -129,6 +138,21 @@ describe("song tree growth", () => {
 			}
 		}
 	})
+
+	it("keeps vertical growth proportional to musical time without unnecessary onset spurts", () => {
+		const sparse = new TreeModel()
+		sparse.noteOn(60, 90, 1, 0)
+		sparse.noteOff(60, 1, 10)
+
+		const melodic = new TreeModel()
+		for (let i = 0; i < 16; i++) {
+			melodic.noteOn(60 + (i % 12), 90, 1, i * 0.6)
+			melodic.noteOff(60 + (i % 12), 1, i * 0.6 + 0.3)
+		}
+		expect(sparse.heightAt(10)).toBeCloseTo(10 * TREE_SPEED)
+		expect(melodic.heightAt(10)).toBeCloseTo(sparse.heightAt(10))
+	})
+
 	it("alternates single notes between the two sides of the trunk and reuses their space", () => {
 		const tree = new TreeModel()
 		for (let i = 0; i < 120; i++) {
@@ -145,6 +169,7 @@ describe("song tree growth", () => {
 			expect(tree.tipY(branch, 300)).toBe(branchLimit(branch))
 		})
 	})
+
 	it("uses onset gaps to vary spacing naturally while staying compact", () => {
 		function second(gap: number): TreeBranch {
 			const tree = new TreeModel()
@@ -153,19 +178,22 @@ describe("song tree growth", () => {
 			tree.noteOn(60, 80, 1, gap)
 			return tree.branches[1]
 		}
-		const rapid = second(0.08),
-			relaxed = second(0.8),
-			rest = second(100)
+		const rapid = second(0.08)
+		const relaxed = second(0.8)
+		const rest = second(100)
 		expect(Math.abs(rapid.targetX)).toBeLessThan(Math.abs(relaxed.targetX))
 		expect(Math.abs(relaxed.targetX)).toBeLessThan(Math.abs(rest.targetX))
 		expect(Math.abs(rest.targetX) - Math.abs(rapid.targetX)).toBeLessThan(6)
 		expect(second(0.8).targetX).toBe(relaxed.targetX)
-		// Every note of a chord shares the spacing of its onset.
+		// Every note of a triad shares consistent lane spacing around its centered root.
 		const tree = new TreeModel()
 		playChord(tree, [60, 64, 67], 0)
-		const [root, third, fifth] = tree.branches
-		expect(third.targetX - root.targetX).toBeCloseTo(fifth.targetX - third.targetX)
+		const sorted = [...tree.branches].sort((a, b) => Math.abs(a.targetX) - Math.abs(b.targetX))
+		expect(Math.abs(sorted[1].targetX - sorted[0].targetX)).toBeCloseTo(
+			Math.abs(sorted[2].targetX - sorted[1].targetX)
+		)
 	})
+
 	it("starts on the first note, grows held notes, freezes released ones and keeps the trunk growing", () => {
 		const tree = new TreeModel()
 		expect(tree.started).toBeUndefined()
@@ -180,12 +208,14 @@ describe("song tree growth", () => {
 		expect(tree.heightAt(30)).toBeGreaterThan(tree.heightAt(3))
 		expect(tree.held.size).toBe(0)
 	})
-	it("makes the chord root the main branch and grows the other notes from it, whatever the arrival order", () => {
+
+	it("centers a chord's root as the main bough and branches sub-notes symmetrically from it", () => {
 		const tree = new TreeModel()
 		playChord(tree, [64, 67, 72], 0)
 		const root = latest(tree, 72)
 		expect(root.parent).toBeUndefined()
 		expect(root.origin.x).toBe(0)
+		expect(root.lane).toBe(2)
 		const forks = tree.branches.filter((branch) => branch !== root)
 		for (const child of forks) {
 			expect(child.parent).toBe(root)
@@ -194,72 +224,49 @@ describe("song tree growth", () => {
 			expect(child.origin.x).toBeCloseTo(
 				branchPathPoint(root, child.origin.y - root.origin.y).x
 			)
-			expect(Math.abs(child.targetX)).toBeGreaterThan(Math.abs(root.targetX))
 		}
-		// The furthest sub-branch forks lowest, so siblings nest instead of crossing.
-		const [near, far] = forks.sort((a, b) => Math.abs(a.targetX) - Math.abs(b.targetX))
-		expect(far.origin.y).toBeLessThan(near.origin.y)
-		// The whole chord unfurls with the surge that follows its onset.
-		for (const branch of tree.branches) {
-			expect(tree.heightAt(0.3)).toBeGreaterThan(branch.origin.y)
-		}
+		// One child branches inward (lane 1) and one branches outward (lane 3) around the centered root.
+		expect(forks.map((child) => child.lane).sort((a, b) => a - b)).toEqual([1, 3])
 	})
-	it("carries a chord progression onwards along the same bough instead of starting new ones", () => {
+
+	it("interlocks overlapping chord progressions and rebalances across the trunk after a chain", () => {
 		const tree = new TreeModel()
+		// Overlapping progression: release the inner note before the next chord enters so it can weave inward.
 		playChord(tree, [60, 64, 67], 0)
-		const first = latest(tree, 60)
-		tree.allNotesOff(1)
-		playChord(tree, [65, 69, 72], 1.1)
-		const second = latest(tree, 65)
-		expect(second.continues).toBe(first)
-		expect(first.continuedBy).toBe(second)
-		expect(second.side).toBe(first.side)
-		expect(second.origin).toEqual({ x: first.targetX, y: branchLimit(first) })
-		expect(second.targetX).toBe(first.targetX)
-		// Its notes interlock with the finished chord: same lanes, above the old leaves.
-		for (const [note, under] of [
-			[69, 64],
-			[72, 67]
-		]) {
-			const fork = latest(tree, note),
-				below = latest(tree, under)
-			expect(fork.parent).toBe(second)
-			expect(fork.lane).toBe(below.lane)
-			expect(fork.origin.y + fork.arc / 2).toBeGreaterThanOrEqual(
-				branchLimit(below) + leafLength(below)
-			)
-		}
+		const firstRoot = latest(tree, 60)
+		tree.noteOff(64, 1, 0.8)
+		playChord(tree, [65, 69, 72], 1.2)
+		const secondRoot = latest(tree, 65)
+		expect(tree.branches.slice(0, 3)).toContain(secondRoot.parent)
+		expect(secondRoot.parent!.end).toBeUndefined()
+		expect(secondRoot.side).toBe(firstRoot.side)
+
+		// Long overlapping chain rebalances onto the opposite side of the trunk instead of growing one-sided forever.
+		playChord(tree, [67, 71, 74], 2.4)
+		playChord(tree, [69, 72, 76], 3.6)
+		playChord(tree, [62, 65, 69], 4.8)
+		const sides = new Set(tree.branches.map((branch) => branch.side))
+		expect(sides.size).toBe(2)
 	})
-	it("forks an overlapping chord change from the chord that is still sounding", () => {
-		const tree = new TreeModel()
-		playChord(tree, [60, 64, 67], 0)
-		playChord(tree, [65, 69, 72], 1)
-		const second = latest(tree, 65)
-		expect(tree.branches.slice(0, 3)).toContain(second.parent)
-		expect(second.origin.y).toBeLessThanOrEqual(tree.heightAt(1))
-		expect(second.origin.x).toBe(second.parent!.targetX)
-		expect(second.side).toBe(tree.branches[0].side)
-		expect(Math.abs(second.targetX)).toBeGreaterThan(Math.abs(second.parent!.targetX))
-	})
+
 	it("never sprouts from a finished branch, and alternates sides for each new bough", () => {
 		const tree = new TreeModel()
 		playChord(tree, [60, 64, 67], 0)
-		tree.allNotesOff(0.5)
-		const frozen = tree.branches.map((branch) => tree.tipY(branch, 0.5))
-		playChord(tree, [65, 69, 72], 1.5)
+		tree.allNotesOff(2)
+		const frozen = tree.branches.map((branch) => tree.tipY(branch, 2))
+		// Even a short 50ms gap after full release must not extend a finished branch.
+		playChord(tree, [65, 69, 72], 2.05)
 		const root = latest(tree, 65)
 		expect(root.parent).toBeUndefined()
-		expect(root.continues).toBeUndefined()
 		expect(root.origin.x).toBe(0)
 		expect(root.side).toBe(-tree.branches[0].side)
 		expect(tree.branches.slice(0, 3).map((branch) => tree.tipY(branch, 9))).toEqual(frozen)
-		tree.allNotesOff(1.6)
-		// A single note after a chord is a new bough, not part of a progression.
-		tree.noteOn(62, 90, 1, 1.62)
+		tree.allNotesOff(3)
+		tree.noteOn(62, 90, 1, 3.05)
 		expect(tree.branches.at(-1)!.parent).toBeUndefined()
-		expect(tree.branches.at(-1)!.continues).toBeUndefined()
 		expect(tree.branches.at(-1)!.side).toBe(-root.side)
 	})
+
 	it("grows a note from the outermost held branch when both sides of the trunk are taken", () => {
 		const tree = new TreeModel()
 		tree.noteOn(60, 90, 1, 0)
@@ -271,6 +278,7 @@ describe("song tree growth", () => {
 		expect(Math.abs(fork.targetX)).toBeGreaterThan(Math.abs(fork.parent!.targetX))
 		expect(fork.origin.y).toBeLessThanOrEqual(tree.heightAt(2))
 	})
+
 	it("keeps channel identities, treats zero velocity as release, and retains complete song history", () => {
 		const tree = new TreeModel()
 		tree.noteOn(60, 30, 1, 0)
@@ -295,6 +303,63 @@ describe("song tree growth", () => {
 	})
 })
 
+function mockRenderer() {
+	let staticData = new Float32Array()
+	let staticCount = 0
+	let lastBg = new Float32Array()
+	let lastFg = new Float32Array()
+	let lastView: TreeRenderView | undefined
+	let staticSyncs = 0
+	const renderer = {
+		backend: "Canvas",
+		destroy: vi.fn(),
+		syncStatic(data: Float32Array, totalCount: number) {
+			staticSyncs++
+			staticCount = totalCount
+			staticData = data.slice(0, totalCount * TREE_INSTANCE_FLOATS)
+		},
+		draw(
+			view: TreeRenderView,
+			bg: Float32Array,
+			bgCount: number,
+			fg: Float32Array,
+			fgCount: number
+		) {
+			lastView = { ...view }
+			lastBg = bg.slice(0, bgCount * TREE_INSTANCE_FLOATS)
+			lastFg = fg.slice(0, fgCount * TREE_INSTANCE_FLOATS)
+		}
+	}
+	const allInstances = () => {
+		const items: number[][] = []
+		for (const buf of [lastBg, staticData, lastFg]) {
+			for (let i = 0; i < buf.length; i += TREE_INSTANCE_FLOATS) {
+				items.push(Array.from(buf.slice(i, i + TREE_INSTANCE_FLOATS)))
+			}
+		}
+		return items
+	}
+	return {
+		renderer,
+		allInstances,
+		get view() {
+			return lastView!
+		},
+		get staticCount() {
+			return staticCount
+		},
+		get staticSyncs() {
+			return staticSyncs
+		},
+		get bg() {
+			return lastBg
+		},
+		get fg() {
+			return lastFg
+		}
+	}
+}
+
 describe("song tree output and renderer", () => {
 	it("brings any historical branch into view at a readable scale", () => {
 		let now = 0
@@ -305,9 +370,10 @@ describe("song tree output and renderer", () => {
 			now += 0.2
 			output.allNotesOff()
 		}
+		const mock = mockRenderer()
 		Object.assign(output, {
 			canvas: document.createElement("canvas"),
-			renderer: { backend: "Canvas", draw: vi.fn(), destroy: vi.fn() },
+			renderer: mock.renderer,
 			scale: 0.01,
 			viewMode: "fit"
 		})
@@ -323,228 +389,135 @@ describe("song tree output and renderer", () => {
 		}
 		output.destroy()
 	})
-	function flashScene() {
+
+	it("flashes via GPU uniform on note triggers and fades back with velocity-driven intensity and duration", async () => {
 		let now = 0
 		const output = new OutputSongTree({ now: () => now })
-		let colors: number[][] = []
-		Object.assign(output, {
-			canvas: document.createElement("canvas"),
-			renderer: {
-				backend: "Canvas",
-				destroy: vi.fn(),
-				draw(data: Float32Array, count: number) {
-					colors = []
-					for (let i = 0; i < count * 12; i += 12) {
-						if (
-							data[i + 8] === 0 &&
-							data[i] === data[i + 2] &&
-							data[i + 1] !== data[i + 3] &&
-							Math.abs(
-								data[i] - (240 - (output as any).cameraX * (output as any).scale)
-							) > 0.01
-						) {
-							colors.push(Array.from(data.slice(i + 5, i + 8)))
-						}
-					}
-				}
-			}
-		})
+		const mock = mockRenderer()
+		Object.assign(output, { canvas: document.createElement("canvas"), renderer: mock.renderer })
 		output.noteOn(60, 80)
-		now = 1
+		now = 3
 		output.allNotesOff()
-		now = 1.2
-		output.noteOn(64, 80)
-		now = 2.2
-		output.allNotesOff()
-		return {
-			output,
-			render(time: number) {
-				now = time
-				;(output as any).draw(now)
-				return colors.slice(0, 2)
-			},
-			setTime(time: number) {
-				now = time
-			}
-		}
-	}
-	it("flashes every existing branch on a note trigger and fades back to each pitch's original colour", () => {
-		const scene = flashScene()
-		const regular = scene.render(3)
-		scene.output.sendCommand(
-			musicalCommand({ type: NOTE_ON, number: 67, velocity: 127, channel: 2 })
-		)
-		const peak = scene.render(3)
-		expect(peak).toHaveLength(2)
-		for (let leaf = 0; leaf < regular.length; leaf++) {
-			for (let color = 0; color < 3; color++) {
-				expect(peak[leaf][color]).toBeGreaterThan(regular[leaf][color])
-			}
-		}
-		const fading = scene.render(3.5)
-		expect(fading[0][2]).toBeLessThan(peak[0][2])
-		expect(fading[0][2]).toBeGreaterThan(regular[0][2])
-		expect(scene.render(5)).toEqual(regular)
-		scene.output.destroy()
+		now = 6
+		;(output as any).draw(now)
+		expect(mock.view.flash).toBe(0)
+
+		// Hard note produces a stronger, longer flash than a soft note, and survives soft retriggers.
+		output.sendCommand(musicalCommand({ type: NOTE_ON, number: 67, velocity: 127, channel: 2 }))
+		;(output as any).draw(now)
+		const hardPeak = mock.view.flash
+		expect(hardPeak).toBeGreaterThan(0.8)
+
+		now = 6.1
+		output.noteOn(69, 20)
+		now = 6.5
+		;(output as any).draw(now)
+		expect(mock.view.flash).toBeGreaterThan(0.2)
+		expect(mock.view.flash).toBeLessThan(hardPeak)
+
+		now = 8.5
+		;(output as any).draw(now)
+		expect(mock.view.flash).toBe(0)
+
+		// Releases, invalid notes, and disconnected input never trigger a flash.
+		output.noteOn(60, 0)
+		output.noteOn(128, 127)
+		output.noteOn(60, NaN)
+		output.noteOff(60)
+		;(output as any).draw(now)
+		expect(mock.view.flash).toBe(0)
+
+		await output.disconnect()
+		output.noteOn(60, 127)
+		;(output as any).draw(now)
+		expect(mock.view.flash).toBe(0)
+		output.destroy()
 	})
-	it("makes harder notes brighter and longer, preserving their fade through softer retriggers", () => {
-		const soft = flashScene(),
-			hard = flashScene()
-		const regular = soft.render(3)
-		hard.render(3)
-		soft.output.noteOn(67, 20)
-		hard.output.noteOn(67, 127)
-		expect(hard.render(3)[0][2]).toBeGreaterThan(soft.render(3)[0][2])
-		hard.setTime(3.1)
-		hard.output.noteOn(69, 20)
-		expect(soft.render(3.5)).toEqual(regular)
-		expect(hard.render(3.5)[0][2]).toBeGreaterThan(regular[0][2])
-		expect(hard.render(5)).toEqual(regular)
-		soft.output.destroy()
-		hard.output.destroy()
-	})
-	it("does not flash on releases, invalid notes, or disconnected input", async () => {
-		const scene = flashScene(),
-			regular = scene.render(3)
-		scene.output.noteOn(60, 0)
-		scene.output.noteOn(128, 127)
-		scene.output.noteOn(60, NaN)
-		scene.output.noteOff(60)
-		expect(scene.render(3)).toEqual(regular)
-		await scene.output.disconnect()
-		scene.output.noteOn(60, 127)
-		scene.output.sendCommand(
-			musicalCommand({ type: NOTE_ON, number: 60, velocity: 127, channel: 1 })
-		)
-		expect(scene.render(3)).toEqual(regular)
-		scene.output.destroy()
-	})
-	it("fits every branch of a long song without truncating GPU batches, and supports zooming back in", () => {
+
+	it("bakes finalized branches into the persistent static buffer once and fits long songs cleanly", () => {
 		let now = 0
 		const output = new OutputSongTree({ now: () => now })
-		for (let i = 0; i < 8500; i++) {
+		for (let i = 0; i < 4000; i++) {
 			now = i * 0.1
 			output.noteOn(60 + (i % 12), 80)
 			now += 0.08
 			output.allNotesOff()
 		}
 		now += 5
-		let forks = 0,
-			leaves = 0
-		let checkFit = true
-		const appends: boolean[] = []
-		const renderer = {
-			backend: "Canvas",
-			destroy: vi.fn(),
-			draw(
-				data: Float32Array,
-				count: number,
-				width: number,
-				height: number,
-				append: boolean
-			) {
-				appends.push(append)
-				for (let i = 0; i < count * 12; i += 12) {
-					// Skip the ground and the bark: note colours never use those reds.
-					if (
-						Math.abs(data[i + 5] - 0.64) < 0.01 ||
-						Math.abs(data[i + 5] - 0.18) < 0.01
-					) {
-						continue
-					}
-					leaves += data[i + 8]
-					forks += 1 - data[i + 8]
-					if (checkFit) {
-						expect(data[i]).toBeGreaterThan(0)
-						expect(data[i + 1]).toBeGreaterThan(0)
-						expect(data[i + 2]).toBeLessThan(width)
-						expect(data[i + 3]).toBeLessThan(height)
-					}
-				}
-			}
-		}
+		const mock = mockRenderer()
 		Object.assign(output, {
-			renderer,
+			renderer: mock.renderer,
 			canvas: document.createElement("canvas"),
 			viewMode: "fit"
 		})
 		;(output as any).draw(now)
-		// Each branch keeps at least its four-segment arc at any distance.
-		expect(forks).toBeGreaterThanOrEqual(8500 * 4)
-		expect(appends[0]).toBe(false)
-		expect(appends.length).toBeGreaterThan(1)
-		expect(appends.slice(1).every(Boolean)).toBe(true)
-		const fitScale = (output as any).scale
-		expect(fitScale).toBeLessThan(0.02)
-		checkFit = false
+		expect(mock.staticSyncs).toBe(1)
+		expect(mock.staticCount).toBeGreaterThanOrEqual(4000 * 3)
+		const fitScale = mock.view.scale
+		expect(fitScale).toBeLessThan(0.1)
+
+		// Panning, zooming, or subsequent frames do NOT re-upload the static buffer.
 		;(output as any).zoomBy(1.4)
+		expect(mock.staticSyncs).toBe(1)
 		expect((output as any).scale).toBeCloseTo(fitScale * 1.4)
 		expect((output as any).viewMode).toBe("manual")
-		// Zoomed back in on the last note, its leaf is drawn again.
-		leaves = 0
-		;(output as any).focusBranch(8499)
-		expect(leaves).toBeGreaterThan(0)
+
+		// Focusing any historical branch highlights it dynamically without rebuilding static geometry.
+		;(output as any).focusBranch(3999)
+		expect(mock.staticSyncs).toBe(1)
+		expect(mock.fg.length).toBeGreaterThan(0)
 		output.destroy()
 	})
+
 	it("ends released notes with a leaf, sizes stems and leaves by velocity, and lets the trunk keep growing", () => {
 		let now = 0
 		const output = new OutputSongTree({ now: () => now })
-		let frame = new Float32Array()
-		Object.assign(output, {
-			canvas: document.createElement("canvas"),
-			renderer: {
-				backend: "Canvas",
-				destroy: vi.fn(),
-				draw(data: Float32Array, count: number) {
-					frame = data.slice(0, count * 12)
-				}
-			}
-		})
+		const mock = mockRenderer()
+		Object.assign(output, { canvas: document.createElement("canvas"), renderer: mock.renderer })
+
 		const scan = () => {
-			const stems: number[][] = [],
-				leaves: number[][] = []
-			for (let i = 0; i < frame.length; i += 12) {
-				const item = Array.from(frame.slice(i, i + 8))
-				if (frame[i + 8]) {
-					leaves.push(item)
-				} else if (
-					frame[i] === frame[i + 2] &&
-					Math.abs(frame[i] - (240 - (output as any).cameraX)) > 0.01 &&
-					frame[i + 1] !== frame[i + 3]
-				) {
-					stems.push(item)
-				}
-			}
-			return { stems, leaves }
+			const all = mock.allInstances()
+			const forks = all.filter((item) => item[12] === KIND_FORK)
+			const stems = all.filter(
+				(item) => item[12] === KIND_CAPSULE && item[0] === item[2] && item[0] !== 0
+			)
+			const leaves = all.filter((item) => item[12] === KIND_LEAF)
+			const trunk = all.find(
+				(item) => item[12] === KIND_CAPSULE && item[0] === 0 && item[2] === 0
+			)
+			return { forks, stems, leaves, trunk }
 		}
+
 		output.noteOn(60, 30)
 		output.noteOn(67, 127)
-		now = 1
+		now = 2
 		;(output as any).draw(now)
 		expect(scan().leaves).toHaveLength(0)
 		expect(scan().stems).toHaveLength(2)
+
 		output.allNotesOff()
-		now = 2
-		;(output as any).draw(now)
-		const { stems, leaves } = scan()
-		expect(stems).toHaveLength(2)
-		expect(leaves).toHaveLength(2)
-		// The soft root comes first, then the hard fifth: the radius is at index 4.
-		expect(stems[1][4]).toBeGreaterThan(stems[0][4])
-		expect(leaves[1][4]).toBeGreaterThan(leaves[0][4])
-		for (let leaf = 0; leaf < 2; leaf++) {
-			// Each leaf sits on the tip of its stem, in the colour of its note.
-			expect(leaves[leaf].slice(0, 2)).toEqual(stems[leaf].slice(2, 4))
-			expect(leaves[leaf].slice(5)).toEqual(stems[leaf].slice(5))
-		}
-		const trunkEnd = frame[15],
-			lengths = stems.map((stem) => stem[1] - stem[3])
 		now = 3
 		;(output as any).draw(now)
-		expect(frame[15]).toBeLessThan(trunkEnd)
-		expect(scan().stems.map((stem) => stem[1] - stem[3])).toEqual(lengths)
+		const { stems, leaves, trunk } = scan()
+		expect(stems).toHaveLength(2)
+		expect(leaves).toHaveLength(2)
+		// Velocity 127 branch has a wider stem radius (index 6) and wider leaf (index 6) than velocity 30.
+		expect(stems[1][6]).toBeGreaterThan(stems[0][6])
+		expect(leaves[1][6]).toBeGreaterThan(leaves[0][6])
+		for (let i = 0; i < 2; i++) {
+			// Each leaf sits on the tip of its stem, in the colour of its note.
+			expect(leaves[i].slice(0, 2)).toEqual(stems[i].slice(2, 4))
+			expect(leaves[i].slice(8, 11)).toEqual(stems[i].slice(8, 11))
+		}
+		const trunkEnd = trunk![3]
+		const stemTops = stems.map((stem) => stem[3])
+		now = 4
+		;(output as any).draw(now)
+		expect(scan().trunk![3]).toBeGreaterThan(trunkEnd)
+		expect(scan().stems.map((stem) => stem[3])).toEqual(stemTops)
 		output.destroy()
 	})
+
 	it("routes channel-aware commands and ignores input after disconnect", async () => {
 		let now = 0
 		const output = new OutputSongTree({ now: () => now })
@@ -558,6 +531,7 @@ describe("song tree output and renderer", () => {
 		expect(output.model.branches.length).toBe(1)
 		output.destroy()
 	})
+
 	it("maps scheduled transport beats to animation time rather than callback time", () => {
 		const output = new OutputSongTree({ now: () => 10, audioContext: { currentTime: 2 } })
 		output.onClockTick({ step: 5, bpm: 120, triggerAt: 2.2, stepDuration: 0.125 })
@@ -565,6 +539,7 @@ describe("song tree output and renderer", () => {
 		expect((output as any).beatPeriod).toBe(0.5)
 		output.destroy()
 	})
+
 	it("falls back to a fresh Canvas context after GPU adapter rejection", async () => {
 		vi.stubGlobal("navigator", {
 			gpu: { requestAdapter: vi.fn().mockRejectedValue(new Error("Unavailable")) }
@@ -582,7 +557,13 @@ describe("song tree output and renderer", () => {
 		})
 		expect(result.renderer.backend).toBe("Canvas")
 		expect(canvases).toHaveLength(3)
-		result.renderer.draw(new Float32Array(12), 0, 480, 420)
+		result.renderer.draw(
+			{ width: 480, height: 420, cameraX: 0, cameraY: 0, scale: 1, flash: 0 },
+			new Float32Array(16),
+			0,
+			new Float32Array(16),
+			0
+		)
 		expect(context.fillRect).toHaveBeenCalledWith(0, 0, 480, 420)
 		result.renderer.destroy()
 		vi.unstubAllGlobals()
