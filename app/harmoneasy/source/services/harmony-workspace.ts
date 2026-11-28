@@ -37,6 +37,7 @@ import {
 } from "./music-tools-dom"
 import { mountDawBridge } from "./harmony-daw"
 import { mountFlexDataBridge } from "./harmony-flex-data"
+import { mountHarmonyFingering } from "./harmony-fingering"
 
 export function mountHarmonyWorkspace(
 	manager: IOChainManager,
@@ -453,6 +454,7 @@ export function mountHarmonyWorkspace(
 			sectionsList.append(row)
 		})
 	}
+	const fingering = mountHarmonyFingering(dialog, manager, audition, status)
 	const tabHost = section(dialog, "Fretboards and chord tablature")
 	const instrument = selectField(
 		tabHost,
@@ -643,6 +645,7 @@ export function mountHarmonyWorkspace(
 		}
 		renderNetwork()
 		renderTab()
+		fingering.refresh()
 	}
 	manager.addEventListener(EVENT_HARMONY_CHANGED, refresh, { signal: abort.signal })
 	for (const event of [EVENT_HARMONY_SETTINGS_CHANGED, EVENT_WORKSPACE_RESTORED]) {

@@ -36,6 +36,41 @@ function input(host: ParentNode, label: string) {
 }
 
 describe("harmony workspace", () => {
+	it("updates piano and guitar guidance with harmony and preserves hand and direction choices", () => {
+		const manager = setup()
+		const mounted = mountHarmonyWorkspace(
+			manager,
+			{ resume: vi.fn() } as any,
+			() => 120,
+			() => {}
+		)
+		cleanup.push(() => mounted.destroy())
+		const dialog = document.querySelector(".harmony-workspace")!
+		const select = (name: string) =>
+			[...dialog.querySelectorAll("label")]
+				.find((label) => label.textContent?.startsWith(name))!
+				.querySelector("select")!
+		const hand = select("Piano hand")
+		hand.value = "left"
+		hand.dispatchEvent(new Event("change"))
+		const direction = select("Scale direction")
+		direction.value = "down"
+		direction.dispatchEvent(new Event("change"))
+		expect(dialog.textContent).toContain("Left hand · Descending")
+		expect(dialog.textContent).toContain("C open")
+		const variant = select("Guitar shape")
+		variant.selectedIndex = 1
+		variant.dispatchEvent(new Event("change"))
+		expect(dialog.textContent).toContain("Barre: lay finger 1")
+		manager.setHarmony({ root: 0, scale: 1709, chord: 2193 })
+		expect(dialog.textContent).toContain("No fingering guidance for this scale")
+		expect(dialog.textContent).toContain("No supported fingering for this chord")
+		expect(button(dialog, "Audition guitar shape").disabled).toBe(true)
+		manager.setHarmony({ root: 0, scale: 2741, chord: 145 })
+		expect(hand.value).toBe("left")
+		expect(direction.value).toBe("down")
+		expect(button(dialog, "Audition guitar shape").disabled).toBe(false)
+	})
 	it("saves and recalls scale/chord pairs, adds a follower, renders tablature and adopts inferred scales", async () => {
 		const manager = setup()
 		const mounted = mountHarmonyWorkspace(

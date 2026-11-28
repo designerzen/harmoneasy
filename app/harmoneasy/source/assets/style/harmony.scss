@@ -46,11 +46,23 @@
 			touch-action: none;
 		}
 	}
-	.harmony-fretboard {
+	.harmony-fretboard,
+	.harmony-fingering {
 		overflow-x: auto;
 		table {
 			width: 100%;
 			text-align: center;
+		}
+	}
+	.harmony-fingering {
+		th,
+		td {
+			padding: 0.35rem 0.5rem;
+		}
+		caption {
+			text-align: left;
+			font-weight: bold;
+			padding-bottom: 0.5rem;
 		}
 	}
 }
