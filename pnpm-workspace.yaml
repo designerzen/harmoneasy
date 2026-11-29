@@ -3,6 +3,7 @@ packages:
     - "packages/*"
 
 allowBuilds:
+    "@google/genai": false
     "audiobus-protocol@git+https://github.com/designerzen/audiobus-protocol.git": true
     "@parcel/watcher": false
     core-js: false
