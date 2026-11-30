@@ -23,15 +23,10 @@ html {
 	box-shadow: 0 0.25rem 1rem color-mix(in oklch, black 45%, transparent);
 	// Fully off-screen (including the focus ring) until focused.
 	transform: translateY(calc(-100% - 2rem));
-	transition: transform 120ms ease;
 
 	&:focus,
 	&:focus-visible {
 		transform: none;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		transition: none;
 	}
 }
 

@@ -1416,8 +1416,11 @@
 	.speaker-waves {
 		opacity: var(--audio-level);
 	}
+	:root[data-reduced-motion="reduce"] & .speaker-cone {
+		transform: none;
+	}
 	@media (prefers-reduced-motion: reduce) {
-		.speaker-cone {
+		:root:not([data-reduced-motion="allow"]) & .speaker-cone {
 			transform: none;
 		}
 	}
@@ -3975,20 +3978,6 @@ dialog.add-output-dialog {
 	}
 }
 
-@keyframes graph-handle-pulse {
-	0%,
-	100% {
-		box-shadow:
-			0 0 0 3px var(--col-accent),
-			0 0 0 7px color-mix(in oklch, var(--col-accent) 30%, transparent);
-	}
-	50% {
-		box-shadow:
-			0 0 0 4px var(--col-accent),
-			0 0 0 11px color-mix(in oklch, var(--col-accent) 18%, transparent);
-	}
-}
-
 .graph-flow-shell[data-connect-state="armed"] {
 	.react-flow__node[data-connect-node="dimmed"] {
 		opacity: 0.45;
@@ -4018,7 +4007,9 @@ dialog.add-output-dialog {
 		border-color: var(--col-on-accent);
 		cursor: pointer;
 		z-index: 16;
-		animation: graph-handle-pulse 1.2s ease-in-out infinite;
+		box-shadow:
+			0 0 0 3px var(--col-accent),
+			0 0 0 7px color-mix(in oklch, var(--col-accent) 30%, transparent);
 
 		&::after {
 			content: attr(data-connect-badge);

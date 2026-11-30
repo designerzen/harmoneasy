@@ -592,7 +592,15 @@ export function createPresetBrowser({
 				preventScroll: true
 			})
 			if (window.matchMedia("(max-width: 640px)").matches) {
-				preview.scrollIntoView?.({ block: "start", behavior: "smooth" })
+				const motion = document.documentElement.dataset.reducedMotion
+				const reduceMotion =
+					motion === "reduce" ||
+					(motion !== "allow" &&
+						window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+				preview.scrollIntoView?.({
+					block: "start",
+					behavior: reduceMotion ? "instant" : "smooth"
+				})
 			}
 		}
 		const card = (item: TransformerPreset, id: string, active: boolean) => {
