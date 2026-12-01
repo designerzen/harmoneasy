@@ -1133,6 +1133,20 @@
 		"url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/wicg-file-system-access"
 	},
 	{
+		"name": "@ui-sdk/core",
+		"version": "0.1.0-beta.17",
+		"authors": [],
+		"license": "Apache-2.0",
+		"url": "https://ui-sdk.dev"
+	},
+	{
+		"name": "@ui-sdk/web",
+		"version": "0.1.0-beta.17",
+		"authors": [],
+		"license": "Apache-2.0",
+		"url": "https://ui-sdk.dev"
+	},
+	{
 		"name": "@webgpu/types",
 		"version": "0.1.16",
 		"authors": [],
@@ -3063,9 +3077,9 @@
 	},
 	{
 		"name": "midi-devices",
-		"version": "1.0.1",
-		"authors": [],
-		"license": "",
+		"version": "1.1.0",
+		"authors": ["designerzen"],
+		"license": "AGPL-3.0-only",
 		"url": "https://designerzen.github.io/midi-devices/"
 	},
 	{
