@@ -1,4 +1,5 @@
 import { defineConfig } from "vite"
+import { xrDawFilesPlugin } from "./scripts/xr-daw-files.js"
 import { crossOriginIsolationPlugin } from "audiobus/io/cross-origin-files.js"
 import { opendawFilesPlugin } from "audiobus-output-opendaw-vaporisateur/vite"
 import _path from "path"
@@ -77,6 +78,7 @@ export default defineConfig({
 		conditions: ["import"]
 	},
 	plugins: [
+		xrDawFilesPlugin(),
 		buildVersionPlugin(),
 		agentDocsPlugin(),
 		nodeAddonPlugin,

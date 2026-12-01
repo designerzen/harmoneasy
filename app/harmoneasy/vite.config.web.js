@@ -1,4 +1,5 @@
 import { defineConfig } from "vite"
+import { xrDawFilesPlugin } from "./scripts/xr-daw-files.js"
 import { crossOriginIsolationPlugin } from "audiobus/io/cross-origin-files.js"
 import { opendawFilesPlugin } from "audiobus-output-opendaw-vaporisateur/vite"
 import { createReadStream } from "node:fs"
@@ -63,6 +64,7 @@ const webNativeAddonPlugin = {
 
 export default defineConfig({
 	plugins: [
+		xrDawFilesPlugin(),
 		buildVersionPlugin(),
 		webNativeAddonPlugin,
 		webclapBundlesPlugin,

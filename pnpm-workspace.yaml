@@ -1,6 +1,8 @@
 packages:
     - "app/*"
     - "packages/*"
+    - "!packages/xr-daw"
+    - "packages/xr-daw/apps/web"
 
 allowBuilds:
     "@google/genai": false

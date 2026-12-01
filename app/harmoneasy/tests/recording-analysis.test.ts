@@ -239,8 +239,14 @@ describe("normaliseWave", () => {
 describe("recording dialog analysis", () => {
 	const button = (id: string) => document.querySelector<HTMLButtonElement>(`#${id}`)!
 	const element = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!
-	const recordTake = async () => {
-		const recording = createRecordingControls({} as AudioContext, {} as AudioNode)
+	const recordTake = async (tempo?: Parameters<typeof createRecordingControls>[4]) => {
+		const recording = createRecordingControls(
+			{} as AudioContext,
+			{} as AudioNode,
+			document,
+			undefined,
+			tempo
+		)
 		await recording.ready
 		button("btn-record").click()
 		button("btn-record").click()
@@ -292,6 +298,24 @@ describe("recording dialog analysis", () => {
 		button("recording-analyse").click()
 		await vi.waitFor(() => expect(button("recording-analyse").disabled).toBe(false))
 		expect(analyseAudioBuffer).toHaveBeenCalledTimes(1)
+	})
+
+	it("uses the cached take to offer tempo changes and clears the action for a new recording", async () => {
+		const tempo = { get: () => 100, canSet: () => true, set: vi.fn() }
+		await recordTake(tempo)
+		await vi.waitFor(() => expect(button("recording-apply-analysis").disabled).toBe(false))
+		const calls = analyseAudioBuffer.mock.calls.length
+		button("recording-apply-analysis").click()
+		const dialog = document.querySelector<HTMLDialogElement>(".analysis-dialog")!
+		expect(dialog.textContent).toContain("the recorded take")
+		expect(dialog.querySelectorAll("input")).toHaveLength(2)
+		;[...dialog.querySelectorAll("button")]
+			.find((button) => button.textContent === "Apply")!
+			.click()
+		await vi.waitFor(() => expect(tempo.set).toHaveBeenCalledWith(120))
+		expect(analyseAudioBuffer).toHaveBeenCalledTimes(calls)
+		button("btn-record").click()
+		expect(button("recording-apply-analysis").hidden).toBe(true)
 	})
 
 	it("keeps recording and saving working when analysis fails", async () => {

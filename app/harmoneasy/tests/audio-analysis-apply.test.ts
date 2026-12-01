@@ -17,6 +17,7 @@ import { AEOLIAN_INTERVALS, IONIAN_INTERVALS } from "../../../packages/audiobus/
 import type { TrackAnalysis } from "../../../packages/audiobus/analysis/essentia-features"
 import {
 	analyseImportedLoop,
+	applyRecordedAnalysis,
 	askAnalysisChoices,
 	harmonyForKey,
 	describeAnalysis,
@@ -569,6 +570,79 @@ describe("shared harmony from the detected key", () => {
 		duration: 10,
 		keyTransformers: 1,
 		fileName: "groove.wav"
+	})
+
+	it("offers only project choices for a recording and applies the selected measurements", async () => {
+		const controls = { ...context(harmonyControl()), isCurrent: () => true }
+		const pending = applyRecordedAnalysis(analysis(), controls)
+		const dialog = document.querySelector("dialog")!
+		expect(dialog.textContent).toContain("Measured from the recorded take by Essentia")
+		const boxes = [...dialog.querySelectorAll("input")]
+		expect(boxes).toHaveLength(2)
+		expect(boxes.map((box) => box.checked)).toEqual([true, false])
+		boxes[1].click()
+		;[...dialog.querySelectorAll("button")]
+			.find((button) => button.textContent === "Apply")!
+			.click()
+		await pending
+		expect(controls.tempo.set).toHaveBeenCalledWith(98)
+		expect(controls.harmony!.set).toHaveBeenCalledWith(harmonyForKey(analysis()))
+	})
+
+	it("does not apply a dismissed or replaced recording", async () => {
+		const controls = { ...context(harmonyControl()), isCurrent: vi.fn(() => true) }
+		await applyRecordedAnalysis(
+			analysis(),
+			controls,
+			vi.fn(async () => undefined)
+		)
+		await applyRecordedAnalysis(
+			analysis(),
+			controls,
+			vi.fn(async () => {
+				controls.isCurrent.mockReturnValue(false)
+				return { tempo: true, harmony: true, align: false, key: false }
+			})
+		)
+		expect(controls.tempo.set).not.toHaveBeenCalled()
+		expect(controls.harmony!.set).not.toHaveBeenCalled()
+	})
+
+	it.each(["external", "sections"] as const)(
+		"rechecks %s ownership before applying a recording",
+		async (restriction) => {
+			const controls = { ...context(harmonyControl()), isCurrent: () => true }
+			await applyRecordedAnalysis(
+				analysis(),
+				controls,
+				vi.fn(async () => {
+					controls.tempo.canSet = () => false
+					controls.harmony![restriction].mockReturnValue(true)
+					return { tempo: true, harmony: true, align: false, key: false }
+				})
+			)
+			expect(controls.tempo.set).not.toHaveBeenCalled()
+			expect(controls.harmony!.set).not.toHaveBeenCalled()
+		}
+	)
+
+	it("leaves uncertain recording estimates unticked and rejects an invalid tempo", async () => {
+		const controls = { ...context(harmonyControl()), isCurrent: () => true }
+		await applyRecordedAnalysis(
+			analysis({ bpmConfidence: 0.2, keyStrength: 0.1 }),
+			controls,
+			vi.fn(async (plan) => {
+				expect(plan.tempo.checked).toBe(false)
+				expect(plan.harmony.checked).toBe(false)
+				return undefined
+			})
+		)
+		await applyRecordedAnalysis(
+			analysis({ bpm: NaN }),
+			controls,
+			vi.fn(async () => ({ tempo: true, harmony: false, align: false, key: false }))
+		)
+		expect(controls.tempo.set).not.toHaveBeenCalled()
 	})
 
 	it("rotates the scale and tonic triad to the detected key", () => {

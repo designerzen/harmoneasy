@@ -14,6 +14,13 @@
 		"url": "https://babel.dev/docs/en/next/babel-runtime"
 	},
 	{
+		"name": "@babylonjs/havok",
+		"version": "1.3.14",
+		"authors": ["Babylon.js"],
+		"license": "MIT",
+		"url": ""
+	},
+	{
 		"name": "@biomejs/js-api",
 		"version": "0.7.1",
 		"authors": ["Biome Developers and Contributors"],
@@ -61,6 +68,20 @@
 		"authors": [],
 		"license": "Apache-2.0",
 		"url": "https://github.com/connectrpc/connect-es.git"
+	},
+	{
+		"name": "@dimforge/rapier3d-compat",
+		"version": "0.12.0",
+		"authors": [],
+		"license": "Apache-2.0",
+		"url": "https://rapier.rs"
+	},
+	{
+		"name": "@drawcall/uikitml",
+		"version": "0.1.8",
+		"authors": [],
+		"license": "",
+		"url": "https://github.com/drawcall-ai/uikitml"
 	},
 	{
 		"name": "@fastify/busboy",
@@ -152,6 +173,34 @@
 		"authors": ["Isaac Z. Schlueter (https://izs.me)"],
 		"license": "ISC",
 		"url": "git+https://github.com/isaacs/string-locale-compare"
+	},
+	{
+		"name": "@iwsdk/core",
+		"version": "1.1.0",
+		"authors": ["Felix Zhang"],
+		"license": "MIT",
+		"url": "https://github.com/facebook/immersive-web-sdk#readme"
+	},
+	{
+		"name": "@iwsdk/locomotor",
+		"version": "1.1.0",
+		"authors": ["Felix Zhang"],
+		"license": "MIT",
+		"url": "https://github.com/facebook/immersive-web-sdk#readme"
+	},
+	{
+		"name": "@iwsdk/scene-composition",
+		"version": "1.1.0",
+		"authors": ["Felix Zhang"],
+		"license": "MIT",
+		"url": "https://github.com/facebook/immersive-web-sdk#readme"
+	},
+	{
+		"name": "@iwsdk/xr-input",
+		"version": "1.1.0",
+		"authors": ["Felix Zhang"],
+		"license": "MIT",
+		"url": "https://github.com/facebook/immersive-web-sdk#readme"
 	},
 	{
 		"name": "@magenta/music",
@@ -378,6 +427,118 @@
 		"url": ""
 	},
 	{
+		"name": "@opentelemetry/api",
+		"version": "1.9.1",
+		"authors": ["OpenTelemetry Authors"],
+		"license": "Apache-2.0",
+		"url": "https://github.com/open-telemetry/opentelemetry-js/tree/main/api"
+	},
+	{
+		"name": "@opentelemetry/api-logs",
+		"version": "0.220.0",
+		"authors": ["OpenTelemetry Authors"],
+		"license": "Apache-2.0",
+		"url": "https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/api-logs"
+	},
+	{
+		"name": "@opentelemetry/core",
+		"version": "2.12.0",
+		"authors": ["OpenTelemetry Authors"],
+		"license": "Apache-2.0",
+		"url": "https://github.com/open-telemetry/opentelemetry-js/tree/main/packages/opentelemetry-core"
+	},
+	{
+		"name": "@opentelemetry/instrumentation",
+		"version": "0.220.0",
+		"authors": ["OpenTelemetry Authors"],
+		"license": "Apache-2.0",
+		"url": "https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/opentelemetry-instrumentation"
+	},
+	{
+		"name": "@opentelemetry/resources",
+		"version": "2.12.0",
+		"authors": ["OpenTelemetry Authors"],
+		"license": "Apache-2.0",
+		"url": "https://github.com/open-telemetry/opentelemetry-js/tree/main/packages/opentelemetry-resources"
+	},
+	{
+		"name": "@opentelemetry/sdk-trace",
+		"version": "2.12.0",
+		"authors": ["OpenTelemetry Authors"],
+		"license": "Apache-2.0",
+		"url": "https://github.com/open-telemetry/opentelemetry-js/tree/main/packages/sdk-trace"
+	},
+	{
+		"name": "@opentelemetry/sdk-trace-base",
+		"version": "2.12.0",
+		"authors": ["OpenTelemetry Authors"],
+		"license": "Apache-2.0",
+		"url": "https://github.com/open-telemetry/opentelemetry-js/tree/main/packages/opentelemetry-sdk-trace-base"
+	},
+	{
+		"name": "@opentelemetry/semantic-conventions",
+		"version": "1.45.0",
+		"authors": ["OpenTelemetry Authors"],
+		"license": "Apache-2.0",
+		"url": "https://github.com/open-telemetry/opentelemetry-js/tree/main/semantic-conventions"
+	},
+	{
+		"name": "@pmndrs/handle",
+		"version": "6.6.32",
+		"authors": ["Bela Bohlender"],
+		"license": "SEE LICENSE IN LICENSE",
+		"url": "https://github.com/pmndrs/xr"
+	},
+	{
+		"name": "@pmndrs/msdfonts",
+		"version": "1.0.78",
+		"authors": ["Bela Bohlender"],
+		"license": "SEE LICENSE IN LICENSE",
+		"url": "https://github.com/pmndrs/uikit"
+	},
+	{
+		"name": "@pmndrs/pointer-events",
+		"version": "6.6.32",
+		"authors": ["Bela Bohlender"],
+		"license": "SEE LICENSE IN LICENSE",
+		"url": "https://github.com/pmndrs/xr"
+	},
+	{
+		"name": "@pmndrs/uikit",
+		"version": "1.0.78",
+		"authors": ["Bela Bohlender"],
+		"license": "SEE LICENSE IN LICENSE",
+		"url": "https://github.com/pmndrs/uikit"
+	},
+	{
+		"name": "@pmndrs/uikit-horizon",
+		"version": "1.0.78",
+		"authors": ["Bela Bohlender"],
+		"license": "SEE LICENSE IN LICENSE",
+		"url": "https://github.com/pmndrs/uikit"
+	},
+	{
+		"name": "@pmndrs/uikit-lucide",
+		"version": "1.0.78",
+		"authors": ["Bela Bohlender"],
+		"license": "SEE LICENSE IN LICENSE",
+		"url": "https://github.com/pmndrs/uikit"
+	},
+	{
+		"name": "@pmndrs/uikit-pub-sub",
+		"version": "1.0.78",
+		"authors": ["Bela Bohlender"],
+		"license": "MIT",
+		"url": "https://github.com/pmndrs/uikit"
+	},
+	{
+		"name": "@preact/signals-core",
+		"version": "1.14.5",
+		"authors": [],
+		"license": "MIT",
+		"url": "https://preactjs.com"
+	},
+	{
 		"name": "@protobufjs/aspromise",
 		"version": "1.1.2",
 		"authors": ["Daniel Wirtz"],
@@ -446,6 +607,48 @@
 		"authors": ["Daniel Wirtz"],
 		"license": "BSD-3-Clause",
 		"url": "https://github.com/protobufjs/protobuf.js.git"
+	},
+	{
+		"name": "@sentry/conventions",
+		"version": "0.16.0",
+		"authors": [],
+		"license": "MIT",
+		"url": "https://github.com/getsentry/sentry-conventions#readme"
+	},
+	{
+		"name": "@sentry/core",
+		"version": "10.78.0",
+		"authors": ["Sentry"],
+		"license": "MIT",
+		"url": "https://github.com/getsentry/sentry-javascript/tree/master/packages/core"
+	},
+	{
+		"name": "@sentry/node",
+		"version": "10.78.0",
+		"authors": ["Sentry"],
+		"license": "MIT",
+		"url": "https://github.com/getsentry/sentry-javascript/tree/master/packages/node"
+	},
+	{
+		"name": "@sentry/node-core",
+		"version": "10.78.0",
+		"authors": ["Sentry"],
+		"license": "MIT",
+		"url": "https://github.com/getsentry/sentry-javascript/tree/master/packages/node-core"
+	},
+	{
+		"name": "@sentry/opentelemetry",
+		"version": "10.78.0",
+		"authors": ["Sentry"],
+		"license": "MIT",
+		"url": "https://github.com/getsentry/sentry-javascript/tree/master/packages/opentelemetry"
+	},
+	{
+		"name": "@sentry/server-utils",
+		"version": "10.78.0",
+		"authors": ["Sentry"],
+		"license": "MIT",
+		"url": "https://github.com/getsentry/sentry-javascript/tree/master/packages/server-utils"
 	},
 	{
 		"name": "@sigstore/bundle",
@@ -656,6 +859,15 @@
 		"authors": ["bdehamer@github.com"],
 		"license": "MIT",
 		"url": "https://github.com/theupdateframework/tuf-js/tree/main/packages/models#readme"
+	},
+	{
+		"name": "@tweenjs/tween.js",
+		"version": "23.1.3",
+		"authors": [
+			"tween.js contributors (https://github.com/tweenjs/tween.js/graphs/contributors)"
+		],
+		"license": "MIT",
+		"url": "https://github.com/tweenjs/tween.js"
 	},
 	{
 		"name": "@types/d3-color",
@@ -872,6 +1084,20 @@
 		"url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/seedrandom"
 	},
 	{
+		"name": "@types/stats.js",
+		"version": "0.17.4",
+		"authors": ["Gregory Dalton", "Harm Berntsen", "Dan Vanderkam"],
+		"license": "MIT",
+		"url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/stats.js"
+	},
+	{
+		"name": "@types/three",
+		"version": "0.185.4",
+		"authors": ["Josh Ellis", "Nathan Bierema"],
+		"license": "MIT",
+		"url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/three"
+	},
+	{
 		"name": "@types/webgl-ext",
 		"version": "0.0.30",
 		"authors": ["Arthur Langereis"],
@@ -891,6 +1117,13 @@
 		"authors": ["Nico Kemnitz", "Adrian Blumer"],
 		"license": "MIT",
 		"url": "https://github.com/DefinitelyTyped/DefinitelyTyped.git"
+	},
+	{
+		"name": "@types/webxr",
+		"version": "0.5.24",
+		"authors": ["Rob Rohan", "Raanan Weber", "Sean T. McBeth", "Timmy Kokke"],
+		"license": "MIT",
+		"url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/webxr"
 	},
 	{
 		"name": "@types/wicg-file-system-access",
@@ -919,6 +1152,13 @@
 		"authors": [],
 		"license": "MIT",
 		"url": "https://github.com/xyflow/xyflow.git"
+	},
+	{
+		"name": "@zappar/msdf-generator",
+		"version": "1.2.4",
+		"authors": [],
+		"license": "MIT",
+		"url": ""
 	},
 	{
 		"name": "abbrev",
@@ -1333,6 +1573,13 @@
 		"url": "silverwind/cidr-regex"
 	},
 	{
+		"name": "cjs-module-lexer",
+		"version": "2.3.0",
+		"authors": ["Guy Bedford"],
+		"license": "MIT",
+		"url": "https://github.com/nodejs/cjs-module-lexer#readme"
+	},
+	{
 		"name": "classcat",
 		"version": "5.0.5",
 		"authors": ["Jorge Bucaran"],
@@ -1405,6 +1652,27 @@
 		"authors": ["Felix Geisendörfer (http://debuggable.com/)"],
 		"license": "MIT",
 		"url": "https://github.com/felixge/node-combined-stream"
+	},
+	{
+		"name": "comlink",
+		"version": "4.4.2",
+		"authors": ["Surma"],
+		"license": "Apache-2.0",
+		"url": "https://github.com/GoogleChromeLabs/comlink.git"
+	},
+	{
+		"name": "commander",
+		"version": "14.0.3",
+		"authors": ["TJ Holowaychuk"],
+		"license": "MIT",
+		"url": "git+https://github.com/tj/commander.js.git"
+	},
+	{
+		"name": "commander",
+		"version": "2.20.3",
+		"authors": ["TJ Holowaychuk"],
+		"license": "MIT",
+		"url": "https://github.com/tj/commander.js.git"
 	},
 	{
 		"name": "common-ancestor-path",
@@ -1634,6 +1902,13 @@
 		"url": "https://github.com/tcort/dijkstrajs"
 	},
 	{
+		"name": "discontinuous-range",
+		"version": "1.0.0",
+		"authors": ["David Tudury"],
+		"license": "MIT",
+		"url": "https://github.com/dtudury/discontinuous-range"
+	},
+	{
 		"name": "djipevents",
 		"version": "2.0.7",
 		"authors": ["Jean-Philippe Côté"],
@@ -1697,6 +1972,13 @@
 		"url": "https://github.com/electron-userland/electron-builder"
 	},
 	{
+		"name": "elics",
+		"version": "3.4.2",
+		"authors": ["Felix Zhang"],
+		"license": "MIT",
+		"url": "https://elixr-games.github.io/elics/"
+	},
+	{
 		"name": "emoji-regex",
 		"version": "8.0.0",
 		"authors": ["Mathias Bynens"],
@@ -1709,6 +1991,13 @@
 		"authors": [],
 		"license": "MIT",
 		"url": "https://github.com/Level/encoding-down"
+	},
+	{
+		"name": "entities",
+		"version": "6.0.1",
+		"authors": ["Felix Boehm"],
+		"license": "BSD-2-Clause",
+		"url": "git://github.com/fb55/entities.git"
 	},
 	{
 		"name": "entitree-flex",
@@ -1744,6 +2033,13 @@
 		"authors": ["Jordan Harband"],
 		"license": "MIT",
 		"url": "https://github.com/ljharb/es-errors#readme"
+	},
+	{
+		"name": "es-module-lexer",
+		"version": "3.0.5",
+		"authors": ["Guy Bedford"],
+		"license": "MIT",
+		"url": "https://github.com/guybedford/es-module-lexer#readme"
 	},
 	{
 		"name": "es-object-atoms",
@@ -2216,6 +2512,13 @@
 		],
 		"license": "MIT",
 		"url": "git://github.com/calvinmetcalf/immediate.git"
+	},
+	{
+		"name": "import-in-the-middle",
+		"version": "3.7.0",
+		"authors": ["Bryan English"],
+		"license": "Apache-2.0",
+		"url": "https://github.com/nodejs/import-in-the-middle#readme"
 	},
 	{
 		"name": "imurmurhash",
@@ -2745,6 +3048,13 @@
 		"url": "https://mediabunny.dev/"
 	},
 	{
+		"name": "meshoptimizer",
+		"version": "1.1.1",
+		"authors": ["Arseny Kapoulkine"],
+		"license": "MIT",
+		"url": "https://github.com/zeux/meshoptimizer"
+	},
+	{
 		"name": "midi-ble",
 		"version": "0.15.1",
 		"authors": [],
@@ -2872,6 +3182,20 @@
 		"url": "git+https://github.com/isaacs/minizlib.git"
 	},
 	{
+		"name": "module-details-from-path",
+		"version": "1.0.4",
+		"authors": ["Thomas Watson (https://wa.tson.dk/)"],
+		"license": "MIT",
+		"url": "https://github.com/watson/module-details-from-path#readme"
+	},
+	{
+		"name": "moo",
+		"version": "0.5.3",
+		"authors": ["Tim Radvan", "Nathan"],
+		"license": "BSD-3-Clause",
+		"url": "https://github.com/tjvr/moo.git"
+	},
+	{
 		"name": "ms",
 		"version": "2.1.3",
 		"authors": [],
@@ -2933,6 +3257,40 @@
 		"authors": ["Mikola Lysenko"],
 		"license": "MIT",
 		"url": "git://github.com/mikolalysenko/ndarray-scratch.git"
+	},
+	{
+		"name": "nearley",
+		"version": "2.20.1",
+		"authors": [
+			"Hardmath123",
+			"h",
+			"t",
+			"p",
+			"s",
+			":",
+			"/",
+			"g",
+			"i",
+			"u",
+			"b",
+			".",
+			"c",
+			"o",
+			"m",
+			"H",
+			"a",
+			"r",
+			"d",
+			"1",
+			"2",
+			"3",
+			"n",
+			"e",
+			"l",
+			"y"
+		],
+		"license": "MIT",
+		"url": "https://github.com/hardmath123/nearley.git"
 	},
 	{
 		"name": "negotiator",
@@ -3254,6 +3612,20 @@
 		"url": "bestiejs/platform.js"
 	},
 	{
+		"name": "playwright",
+		"version": "1.63.0",
+		"authors": ["Microsoft Corporation"],
+		"license": "Apache-2.0",
+		"url": "https://playwright.dev"
+	},
+	{
+		"name": "playwright-core",
+		"version": "1.63.0",
+		"authors": ["Microsoft Corporation"],
+		"license": "Apache-2.0",
+		"url": "https://playwright.dev"
+	},
+	{
 		"name": "pngjs",
 		"version": "5.0.0",
 		"authors": [
@@ -3372,6 +3744,20 @@
 		"url": "https://github.com/substack/quote-stream"
 	},
 	{
+		"name": "railroad-diagrams",
+		"version": "1.0.0",
+		"authors": ["Tab Atkins Jr."],
+		"license": "CC0-1.0",
+		"url": "https://github.com/tabatkins/railroad-diagrams"
+	},
+	{
+		"name": "randexp",
+		"version": "0.4.6",
+		"authors": ["Roly Fentanes (https://github.com/fent)"],
+		"license": "MIT",
+		"url": "http://fent.github.io/randexp.js/"
+	},
+	{
 		"name": "react",
 		"version": "19.3.1",
 		"authors": [],
@@ -3463,11 +3849,25 @@
 		"url": "https://github.com/troygoode/node-require-directory/"
 	},
 	{
+		"name": "require-in-the-middle",
+		"version": "8.0.1",
+		"authors": ["Thomas Watson Steen (https://twitter.com/wa7son)"],
+		"license": "MIT",
+		"url": "https://github.com/nodejs/require-in-the-middle#readme"
+	},
+	{
 		"name": "require-main-filename",
 		"version": "2.0.0",
 		"authors": ["Ben Coe"],
 		"license": "ISC",
 		"url": "https://github.com/yargs/require-main-filename#readme"
+	},
+	{
+		"name": "ret",
+		"version": "0.1.15",
+		"authors": ["Roly Fentanes (https://github.com/fent)"],
+		"license": "MIT",
+		"url": "git://github.com/fent/ret.js.git"
 	},
 	{
 		"name": "retry",
@@ -4008,6 +4408,13 @@
 		"url": "https://github.com/antfu/structured-clone-es#readme"
 	},
 	{
+		"name": "super-three",
+		"version": "0.185.0",
+		"authors": ["mrdoob"],
+		"license": "MIT",
+		"url": "https://threejs.org/"
+	},
+	{
 		"name": "supersonic-scsynth",
 		"version": "0.64.0",
 		"authors": ["Sam Aaron"],
@@ -4090,6 +4497,13 @@
 		"authors": ["designerzen"],
 		"license": "GPL-2.0",
 		"url": "https://github.com/designerzen/Leap-Motion-Theremin"
+	},
+	{
+		"name": "three-mesh-bvh",
+		"version": "0.9.18",
+		"authors": ["Garrett Johnson"],
+		"license": "MIT",
+		"url": "https://github.com/gkjohnson/three-mesh-bvh#readme"
 	},
 	{
 		"name": "through2",
@@ -4647,6 +5061,13 @@
 		"authors": ["Kevin Jahns"],
 		"license": "MIT",
 		"url": "https://docs.yjs.dev"
+	},
+	{
+		"name": "yoga-layout",
+		"version": "3.2.1",
+		"authors": ["Meta Open Source"],
+		"license": "MIT",
+		"url": "https://yogalayout.dev/"
 	},
 	{
 		"name": "zod",

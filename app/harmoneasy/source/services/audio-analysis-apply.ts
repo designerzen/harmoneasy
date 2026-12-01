@@ -91,6 +91,7 @@ export function planAnalysis(
 		duration: number
 		keyTransformers: number
 		fileName?: string
+		sourceLabel?: string
 	}
 ): AnalysisPlan {
 	const bpm = roundBpm(analysis.bpm)
@@ -99,7 +100,7 @@ export function planAnalysis(
 	let tempoReason: string | undefined
 	if (!context.tempo?.canSet()) {
 		tempoReason = "The tempo follows an external clock, so it cannot be set here."
-	} else if (bpm < MIN_PROJECT_BPM || bpm > MAX_PROJECT_BPM) {
+	} else if (!Number.isFinite(bpm) || bpm < MIN_PROJECT_BPM || bpm > MAX_PROJECT_BPM) {
 		tempoReason = `The detected tempo is outside ${MIN_PROJECT_BPM}–${MAX_PROJECT_BPM} BPM.`
 	} else if (Math.abs(context.tempo.get() - bpm) < 0.05) {
 		tempoReason = `The project tempo is already ${bpm} BPM.`
@@ -110,7 +111,8 @@ export function planAnalysis(
 	const keyReason = context.keyTransformers
 		? undefined
 		: "No transformer in this chain has a key setting."
-	const file = context.fileName ? `“${context.fileName}”` : "the dropped audio"
+	const file =
+		context.sourceLabel ?? (context.fileName ? `“${context.fileName}”` : "the dropped audio")
 	// analyseAudioBuffer measures at most its default 180 seconds
 	const portion = context.duration > ANALYSED_SECONDS ? "the first 3 minutes of " : ""
 	let harmonyReason: string | undefined
@@ -157,7 +159,10 @@ export function planAnalysis(
 let dialogCount = 0
 
 /** Show what was detected with the actions on offer; resolves with the choices on Apply, or undefined. */
-export async function askAnalysisChoices(plan: AnalysisPlan): Promise<AnalysisChoices | undefined> {
+export async function askAnalysisChoices(
+	plan: AnalysisPlan,
+	names: (keyof AnalysisChoices)[] = ["tempo", "align", "key", "harmony"]
+): Promise<AnalysisChoices | undefined> {
 	const id = ++dialogCount
 	const dialog = document.createElement("dialog")
 	const title = document.createElement("h2")
@@ -171,8 +176,8 @@ export async function askAnalysisChoices(plan: AnalysisPlan): Promise<AnalysisCh
 	dialog.setAttribute("aria-labelledby", title.id)
 	dialog.append(title, summary, source)
 
-	const boxes = {} as Record<keyof AnalysisChoices, HTMLInputElement>
-	for (const name of ["tempo", "align", "key", "harmony"] as const) {
+	const boxes: Partial<Record<keyof AnalysisChoices, HTMLInputElement>> = {}
+	for (const name of names) {
 		const option = plan[name]
 		const row = document.createElement("div")
 		const label = document.createElement("label")
@@ -202,10 +207,10 @@ export async function askAnalysisChoices(plan: AnalysisPlan): Promise<AnalysisCh
 	apply.autofocus = true
 	apply.addEventListener(EVENT_CLICK, () => {
 		choices = {
-			tempo: boxes.tempo.checked,
-			align: boxes.align.checked,
-			key: boxes.key.checked,
-			harmony: boxes.harmony.checked
+			tempo: !!boxes.tempo?.checked && !boxes.tempo.disabled,
+			align: !!boxes.align?.checked && !boxes.align.disabled,
+			key: !!boxes.key?.checked && !boxes.key.disabled,
+			harmony: !!boxes.harmony?.checked && !boxes.harmony.disabled
 		}
 		dialog.close()
 	})
@@ -215,6 +220,45 @@ export async function askAnalysisChoices(plan: AnalysisPlan): Promise<AnalysisCh
 	// Escape closes the dialog without choices, as Dismiss does
 	await openModalDialog(dialog, { removeOnClose: true })
 	return choices
+}
+
+/** Reuse a take's cached measurement; no loop or chain changes apply to a recording. */
+export async function applyRecordedAnalysis(
+	analysis: TrackAnalysis,
+	context: {
+		tempo?: TempoControl
+		harmony?: HarmonyControl
+		duration: number
+		isCurrent(): boolean
+	},
+	ask: typeof askAnalysisChoices = askAnalysisChoices
+): Promise<void> {
+	const plan = () =>
+		planAnalysis(analysis, {
+			...context,
+			keyTransformers: 0,
+			sourceLabel: "the recorded take"
+		})
+	if (!context.isCurrent()) {
+		return
+	}
+	const choices = await ask(plan(), ["tempo", "harmony"])
+	if (!choices || !context.isCurrent()) {
+		return
+	}
+	const current = plan()
+	const applied: string[] = []
+	if (choices.tempo && !current.tempo.reason) {
+		context.tempo!.set(roundBpm(analysis.bpm))
+		applied.push(`tempo ${roundBpm(analysis.bpm)} BPM`)
+	}
+	if (choices.harmony && !current.harmony.reason) {
+		context.harmony!.set(harmonyForKey(analysis))
+		applied.push(`shared harmony ${analysis.keyName} ${analysis.scale}`)
+	}
+	if (applied.length) {
+		announceLive(`Applied ${applied.join(", ")} from the recorded take`)
+	}
 }
 
 export interface LoopAnalysisTarget {

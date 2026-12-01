@@ -61,6 +61,7 @@
 	"dependencies": {
 		"@harmoneasy/shared-config": "workspace:^",
 		"@huggingface/transformers": "3.8.1",
+		"@xr-daw/web": "workspace:*",
 		"@xyflow/react": "^12.12.1",
 		"audiobus": "workspace:^",
 		"audiobus-input-composer": "workspace:^",

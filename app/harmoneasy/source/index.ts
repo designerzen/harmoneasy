@@ -325,7 +325,17 @@ const initialiseApplication = async (
 		bus.audioContext,
 		bus.output,
 		document,
-		ioManager
+		ioManager,
+		{
+			get: () => timer.BPM,
+			canSet: () => clockSource?.source === "internal" && !netronomeLink?.isFollower,
+			set: (bpm) => {
+				timer.BPM = bpm
+				ui.setTempo(bpm)
+				state.set("tempo", bpm)
+				netronomeLink?.tempoChanged()
+			}
+		}
 	)
 	// The timeline's cut in and end point trim the saved take.
 	ui.noteTimeline.onCuts = (cuts) => audioRecording.setCuts(cuts)

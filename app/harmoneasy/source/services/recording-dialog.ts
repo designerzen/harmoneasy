@@ -21,14 +21,17 @@ import {
 	createAnalysisPanel,
 	describeGain,
 	normalisationGain,
-	normaliseWave
+	normaliseWave,
+	type TakeAnalysis
 } from "./recording-analysis"
+import { applyRecordedAnalysis, type TempoControl } from "./audio-analysis-apply"
 
 export function createRecordingControls(
 	context: AudioContext,
 	source: AudioNode,
 	root: Document = document,
-	manager?: IOChainManager
+	manager?: IOChainManager,
+	tempo?: TempoControl
 ) {
 	const recording = getAudioRecording(context, source)
 	const recorders = new Set<OutputRecorder>()
@@ -48,6 +51,9 @@ export function createRecordingControls(
 	let reviewing = false
 	let analysing = false
 	let takeId = 0
+	let measuredTake: TakeAnalysis | undefined
+	let choosingAnalysis = false
+	const applyAnalysis = root.querySelector<HTMLButtonElement>("#recording-apply-analysis")
 	const analysisPanel = createAnalysisPanel(root, () => void runAnalysis())
 
 	const duration = () => {
@@ -100,6 +106,11 @@ export function createRecordingControls(
 		save.disabled = busy || recording.state !== "idle" || !recording.hasTake
 		format.disabled = busy
 		filename.disabled = busy
+		if (applyAnalysis) {
+			applyAnalysis.hidden = !measuredTake
+			applyAnalysis.disabled =
+				busy || choosingAnalysis || !measuredTake || recording.state !== "idle"
+		}
 		analysisPanel?.update({
 			canAnalyse: !busy && !analysing && recording.state === "idle" && recording.hasTake,
 			busy
@@ -118,6 +129,7 @@ export function createRecordingControls(
 		try {
 			const result = await analyseTake(recording)
 			if (id === takeId) {
+				measuredTake = result
 				analysisPanel.showResult(result)
 			}
 		} catch (error) {
@@ -131,6 +143,38 @@ export function createRecordingControls(
 			render()
 		}
 	}
+	applyAnalysis?.addEventListener(EVENT_CLICK, async () => {
+		if (!measuredTake || busy || choosingAnalysis || recording.state !== "idle") {
+			return
+		}
+		const id = takeId
+		choosingAnalysis = true
+		render()
+		try {
+			await applyRecordedAnalysis(measuredTake, {
+				tempo,
+				harmony: manager
+					? {
+							get: () => manager.harmony,
+							external: () => manager.externallyControlledHarmony,
+							sections: () =>
+								manager.musicTools.playSections &&
+								manager.musicTools.sections.length > 0,
+							set: (state) => manager.setHarmony(state)
+						}
+					: undefined,
+				duration: measuredTake.takeDuration,
+				isCurrent: () => id === takeId && recording.state === "idle" && recording.hasTake
+			})
+		} catch (error) {
+			analysisPanel?.showMessage(
+				`Could not apply analysis: ${error instanceof Error ? error.message : error}`
+			)
+		} finally {
+			choosingAnalysis = false
+			render()
+		}
+	})
 	const show = async (analyseAfter = false) => {
 		if (busy || reviewing) {
 			return
@@ -206,6 +250,7 @@ export function createRecordingControls(
 		clearPlayback()
 		dialog.close()
 		takeId++
+		measuredTake = undefined
 		analysisPanel?.reset()
 		await recording.start()
 	}
@@ -271,6 +316,7 @@ export function createRecordingControls(
 					const measured = await analyseTake(recording)
 					const result = normalisationGain(measured, target)
 					analysisPanel?.showResult(measured)
+					measuredTake = measured
 					if (result.gainDb) {
 						gain = result.gain
 					}
