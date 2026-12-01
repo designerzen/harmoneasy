@@ -26,10 +26,11 @@ it("opens About from either logo without starting a session and keeps credits in
 	const buildVersion = __APP_VERSION__
 	expect(buildVersion).toMatch(/^\d+\.\d+\.\d+\+\d+$/)
 	expect(document.querySelector("#about-version")!.textContent).toBe(`Version ${buildVersion}`)
-	expect(document.querySelector("[data-app-version]")).toBeNull()
+	expect(document.querySelector("#start-title + [data-app-version]")!.textContent).toBe(
+		`v${buildVersion}`
+	)
 	for (const logo of document.querySelectorAll<HTMLElement>("[data-about]")) {
 		expect(logo.title).toBe(`Harmoneasy v${buildVersion}`)
-		expect(logo.textContent).not.toContain(buildVersion)
 	}
 	const brandLinks = [
 		document.querySelector<HTMLAnchorElement>("#start-dialog a.brand-attribution"),

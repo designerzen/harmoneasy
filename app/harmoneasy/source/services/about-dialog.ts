@@ -5,6 +5,9 @@ import { getPackagesListHTML } from "./packages-service"
 export function createAboutDialog(root: Document) {
 	const dialog = root.querySelector<HTMLDialogElement>("#about-dialog")!
 	const version = __APP_VERSION__
+	root.querySelectorAll<HTMLElement>("[data-app-version]").forEach((label) => {
+		label.textContent = `v${version}`
+	})
 	root.querySelector("#about-version")!.textContent = `Version ${version}`
 	root.querySelectorAll<HTMLElement>("[data-about]").forEach((logo) => {
 		logo.title = `Harmoneasy v${version}`
