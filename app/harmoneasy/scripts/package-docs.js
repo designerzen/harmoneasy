@@ -27,18 +27,43 @@ async function documentationFiles(directory) {
 /** Publish package documentation from this checkout, including all recorded submodules. */
 export async function packageDocumentationAssets(repository, base) {
 	const assets = new Map()
-	const gitmodules = await readFile(resolve(repository, ".gitmodules"), "utf8")
 	const submodules = new Map()
-	for (const section of gitmodules.split(/\[submodule [^\]]+\]/).slice(1)) {
-		const path = section.match(/^\s*path\s*=\s*(.+)$/m)?.[1].trim()
-		const url = section
-			.match(/^\s*url\s*=\s*(.+)$/m)?.[1]
-			.trim()
-			.replace(/\.git$/, "")
-		if (path && url) {
-			submodules.set(path, url)
+	const discoverSubmodules = async (directory) => {
+		let gitmodules
+		try {
+			gitmodules = await readFile(resolve(directory, ".gitmodules"), "utf8")
+		} catch (error) {
+			if (error.code === "ENOENT") {
+				return
+			}
+			throw error
+		}
+		for (const section of gitmodules.split(/\[submodule [^\]]+\]/).slice(1)) {
+			const path = section.match(/^\s*path\s*=\s*(.+)$/m)?.[1].trim()
+			const url = section
+				.match(/^\s*url\s*=\s*(.+)$/m)?.[1]
+				.trim()
+				.replace(/\.git$/, "")
+			if (path && url) {
+				const root = resolve(directory, path)
+				submodules.set(webPath(relative(repository, root)), url)
+				await discoverSubmodules(root)
+			}
 		}
 	}
+	await discoverSubmodules(repository)
+	// Nested checkouts have their own link boundaries and source provenance.
+	const sourceRoots = [...submodules]
+		.map(([folder, url]) => ({
+			folder,
+			repository: url,
+			commit: execFileSync("git", ["-C", resolve(repository, folder), "rev-parse", "HEAD"], {
+				encoding: "utf8"
+			}).trim()
+		}))
+		.sort((left, right) => right.folder.length - left.folder.length)
+	const sourceOwner = (local) =>
+		sourceRoots.find((root) => local === root.folder || local.startsWith(root.folder + "/"))
 	const packages = []
 	for (const directory of await readdir(resolve(repository, "packages"), {
 		withFileTypes: true
@@ -92,9 +117,7 @@ export async function packageDocumentationAssets(repository, base) {
 	}
 	const sourceRepository = (path, directory = false) => {
 		const local = webPath(relative(repository, path))
-		const owner = packages.find(
-			(pkg) => pkg.submodule && (local === pkg.folder || local.startsWith(pkg.folder + "/"))
-		)
+		const owner = sourceOwner(local)
 		const pkg = owner ?? packages.find((item) => !item.submodule)
 		const sourcePath = owner ? local.slice(owner.folder.length + 1) : local
 		return `${pkg.repository}/${directory ? "tree" : "blob"}/${pkg.commit}/${sourcePath}`
@@ -132,12 +155,13 @@ export async function packageDocumentationAssets(repository, base) {
 					dirname(path),
 					decodeURIComponent(target.split(/[?#]/)[0])
 				)
-				const owner = packages.find(
-					(pkg) =>
-						pkg.submodule && (local === pkg.folder || local.startsWith(pkg.folder + "/"))
-				)
+				const owner = sourceOwner(local)
 				const destLocal = webPath(relative(repository, destination))
-				if (owner && !destLocal.startsWith(owner.folder + "/") && destLocal !== owner.folder) {
+				if (
+					owner &&
+					!destLocal.startsWith(owner.folder + "/") &&
+					destLocal !== owner.folder
+				) {
 					continue
 				}
 				let url

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest"
-import { readFileSync, readdirSync } from "node:fs"
+import { existsSync, readFileSync, readdirSync } from "node:fs"
 import { runInNewContext } from "node:vm"
 import { agentDocsPlugin } from "../scripts/agent-docs.js"
 import { loadPresetPage } from "../source/services/preset-page"
@@ -133,7 +133,10 @@ describe("published AI agent documentation", () => {
 	it("links every workspace package and packaged submodule to current manifests and documents", () => {
 		const directory = JSON.parse(assets.get("docs/ai/packages/index.json")!)
 		const folders = readdirSync("../../packages", { withFileTypes: true })
-			.filter((item) => item.isDirectory())
+			.filter(
+				(item) =>
+					item.isDirectory() && existsSync(`../../packages/${item.name}/package.json`)
+			)
 			.map((item) => `packages/${item.name}`)
 		expect(directory.packages.map((pkg: any) => pkg.folder).sort()).toEqual(folders.sort())
 		const submodules = [

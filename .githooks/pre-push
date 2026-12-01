@@ -11,6 +11,12 @@ if [ -n "$dirty" ]; then
 	echo "Commit (and push submodules) or stash them, then push again." >&2
 	exit 1
 fi
+submodule_status="$(git -C "$root" submodule status --recursive)"
+if printf '%s\n' "$submodule_status" | grep -Eq '^[-+U]'; then
+	echo "Push blocked: initialize submodules at their committed revisions before validation." >&2
+	echo "Run: git submodule update --init --recursive" >&2
+	exit 1
+fi
 node "$root/scripts/check-lockfile.mjs"
 pnpm --dir "$root/app/harmoneasy" run ci:check
 pnpm --dir "$root/app/harmoneasy" run build
