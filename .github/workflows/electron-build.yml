@@ -98,6 +98,12 @@ jobs:
                   WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
                   WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
 
+            - name: Smoke test packaged Windows executable
+              if: runner.os == 'Windows'
+              working-directory: app/harmoneasy
+              run: |
+                  node tests/electron-packaged-smoke.js dist-electron/win-unpacked/Harmoneasy.exe
+
             - name: List build artifacts
               run: |
                   echo "Looking for build artifacts..."

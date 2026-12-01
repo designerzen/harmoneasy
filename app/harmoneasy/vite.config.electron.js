@@ -47,12 +47,13 @@ export default defineConfig({
 		port: 1999
 	},
 	build: {
-		outDir: "dist-electron",
+		outDir: "dist-renderer",
 		emptyOutDir: true,
 		rollupOptions: {
 			input: {
 				main: _path.resolve(import.meta.dirname, "index.html"),
-				"chain-window": _path.resolve(import.meta.dirname, "chain-window.html")
+				"chain-window": _path.resolve(import.meta.dirname, "chain-window.html"),
+				"protocol-remote": _path.resolve(import.meta.dirname, "protocol-remote.html")
 			},
 			external: [
 				"url",

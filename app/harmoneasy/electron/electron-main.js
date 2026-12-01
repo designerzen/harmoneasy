@@ -9,7 +9,8 @@ import {
 	ipcMain,
 	session,
 	systemPreferences,
-	protocol
+	protocol,
+	net
 } from "electron"
 import {
 	createMidiDeviceStore,
@@ -20,6 +21,7 @@ import { fileURLToPath } from "url"
 import { createRequire } from "module"
 import { loadElectronModule } from "./electron-loader.js"
 import { setupAutoUpdater } from "./auto-updater.js"
+import { APP_URL, createAppProtocolHandler } from "./app-protocol.js"
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -108,8 +110,9 @@ function createWindow() {
 			}, 1000)
 		})
 	} else {
-		// Production: load from built dist files
-		mainWindow.loadFile(path.join(__dirname, "..", "dist-electron", "index.html"))
+		void mainWindow.loadURL(APP_URL).catch((error) => {
+			console.error("Failed to load packaged application:", error)
+		})
 	}
 
 	// Handle Bluetooth device selection
@@ -189,6 +192,12 @@ function focusOrCreateMainWindow() {
 app.commandLine.appendSwitch("enable-web-bluetooth", true)
 
 app.on("ready", async () => {
+	if (app.isPackaged) {
+		protocol.handle(
+			"https",
+			createAppProtocolHandler(path.join(__dirname, "..", "dist-renderer"), net)
+		)
+	}
 	const userMidiDevices = path.join(app.getPath("userData"), "midi-devices")
 	await mkdir(userMidiDevices, { recursive: true })
 	const profiles = createMidiDeviceStore(() => [userMidiDevices, MIDI_DEVICE_DIRECTORY])

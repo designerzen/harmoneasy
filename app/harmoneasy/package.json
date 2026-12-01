@@ -101,7 +101,7 @@
 			"main": "electron/electron-main.js"
 		},
 		"files": [
-			"dist-electron/**/*",
+			"dist-renderer/**/*",
 			"public/**/*",
 			"build/Release/**/*.node",
 			"electron/**/*",
