@@ -306,7 +306,7 @@ importers:
         version: 6.7.3
       accessible-gadgets:
         specifier: github:designerzen/accessible-gadgets
-        version: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/bbc5ccd015fdb187ba435423088c398a49a16e32
+        version: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/5acf5cf14d00dada018e519b4f65f998ee39bf0f
       audiobus-input-composer:
         specifier: workspace:*
         version: link:../audiobus-input-composer
@@ -3213,8 +3213,8 @@ packages:
     engines: {node: '>=6'}
     deprecated: Superseded by abstract-level (https://github.com/Level/community#faq)
 
-  accessible-gadgets@https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/bbc5ccd015fdb187ba435423088c398a49a16e32:
-    resolution: {gitHosted: true, integrity: sha512-vZHrNyrFJ7LPtQatNdA2gle24AxUBC2K1aXGNoOoumrkn02mW4oaKdBLkv+vCSBJAei2630Zr1TV+ny7iegAKg==, tarball: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/bbc5ccd015fdb187ba435423088c398a49a16e32}
+  accessible-gadgets@https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/5acf5cf14d00dada018e519b4f65f998ee39bf0f:
+    resolution: {gitHosted: true, integrity: sha512-OK92k+V78NWiYIN3iUFeVvIseCE8KaikXoDeeMwB2/+bgT3OG5QEF8pCDG5p5nVaYIs0ZwXBaGWZC8XVH89cfg==, tarball: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/5acf5cf14d00dada018e519b4f65f998ee39bf0f}
     version: 0.1.0
 
   acorn-walk@8.3.5:
@@ -8496,7 +8496,7 @@ snapshots:
       xtend: 4.0.2
     optional: true
 
-  accessible-gadgets@https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/bbc5ccd015fdb187ba435423088c398a49a16e32:
+  accessible-gadgets@https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/5acf5cf14d00dada018e519b4f65f998ee39bf0f:
     dependencies:
       '@ui-sdk/core': 0.1.0-beta.17
       '@ui-sdk/web': 0.1.0-beta.17(@ui-sdk/core@0.1.0-beta.17)
