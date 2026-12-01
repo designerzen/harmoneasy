@@ -60,6 +60,7 @@ export function createHelpMenu(
 	const menu = createDropdown("Help")
 	menu.element.classList.add("help-menu")
 	menu.trigger.id = "btn-help"
+	menu.trigger.classList.add("btn-help")
 	menu.trigger.replaceChildren("Help")
 	for (const action of actions) {
 		const item = root.createElement("button")

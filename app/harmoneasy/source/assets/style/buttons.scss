@@ -186,15 +186,18 @@ dialog .btn-close {
 }
 
 // Masked line icons share one size so the action bar reads as a single set.
+.btn-help,
 .btn-import,
 .btn-export,
 .btn-settings,
 .btn-command-palette,
 .btn-midi,
+.btn-focus-stage,
 .btn-remote-control,
 .btn-harmony,
 .btn-play-songs,
-.btn-shared-room {
+.btn-shared-room,
+.btn-kill-switch {
 	&::before {
 		content: "";
 		display: inline-block;
@@ -204,6 +207,9 @@ dialog .btn-close {
 		background-color: currentColor;
 		mask: var(--icon) center / contain no-repeat;
 	}
+}
+.btn-help {
+	--icon: url("../icons/help.svg");
 }
 .btn-import {
 	--icon: url("../icons/upload.svg");
@@ -220,6 +226,9 @@ dialog .btn-close {
 .btn-midi {
 	--icon: url("../icons/midi.svg");
 }
+.btn-focus-stage {
+	--icon: url("../icons/focus-stage.svg");
+}
 .btn-remote-control {
 	--icon: url("../icons/remote.svg");
 }
@@ -235,6 +244,9 @@ dialog .btn-close {
 	&:has(img:not([hidden]))::before {
 		display: none;
 	}
+}
+.btn-kill-switch {
+	--icon: url("../icons/panic.svg");
 }
 
 .btn-add::before {
@@ -277,15 +289,18 @@ dialog .btn-close {
 	.btn-remove::before,
 	.btn-remove-chain::before,
 	.btn-reset::before,
+	.btn-help::before,
 	.btn-import::before,
 	.btn-export::before,
 	.btn-settings::before,
 	.btn-command-palette::before,
 	.btn-midi::before,
+	.btn-focus-stage::before,
 	.btn-remote-control::before,
 	.btn-harmony::before,
 	.btn-play-songs::before,
 	.btn-shared-room::before,
+	.btn-kill-switch::before,
 	.btn-zoom-in::before,
 	.btn-zoom-out::before {
 		forced-color-adjust: none;
