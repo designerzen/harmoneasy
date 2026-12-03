@@ -26,7 +26,8 @@ import { AcousticTempoFollower } from "./acoustic-tempo"
 import { mountPerformanceControls, mountDiagnostics } from "./performance-tools"
 import { mountChordEditor, mountRouteFinder, mountGrooveTools } from "./composition-tools"
 import { mountProjectTools } from "./project-tools"
-import { element, numberField, onChange } from "./music-tools-dom"
+import { element } from "./music-tools-dom"
+import { mountMicrophoneTempoControls } from "./microphone-tempo-controls"
 import { TransformerChordTrack } from "audiobus/io/transformers/transformer-chord-track"
 import InputEventLoop from "audiobus/io/inputs/input-event-loop"
 import InputScaleExplorer from "audiobus/io/inputs/input-scale-explorer"
@@ -276,34 +277,25 @@ export function createMusicalFeatureControls(options: MusicalFeatureOptions) {
 	}
 	manager.addEventListener(EVENT_CHAINS_UPDATED, bindNodes, { signal: abort.signal })
 	bindNodes()
-	const acousticHost = element("div")
-	acousticHost.className = "context-controls"
+	const acousticHost = element("details")
+	acousticHost.className = "microphone-tempo-controls"
 	acousticHost.hidden = true
 	document.getElementById("clock-controls")?.append(acousticHost)
 	mounts.push(acousticHost)
-	const acousticStatus = element("p")
-	acousticStatus.setAttribute("role", "status")
+	const acousticControls = mountMicrophoneTempoControls(
+		acousticHost,
+		(bpm) => options.setTempo(bpm),
+		(threshold) => {
+			follower.threshold = threshold
+		},
+		() => follower.start()
+	)
 	const follower = new AcousticTempoFollower(
 		context,
 		options.getBpm,
 		(bpm) => options.setTempo(bpm),
-		(message) => {
-			acousticStatus.textContent = message
-		},
+		(message) => acousticControls.status(message),
 		options.canFollow
-	)
-	const sensitivity = numberField(acousticHost, "Microphone sensitivity", 2.5, 1.2, 8, 0.1)
-	onChange(sensitivity, () => {
-		if (sensitivity.checkValidity()) {
-			follower.threshold = sensitivity.valueAsNumber
-		}
-	})
-	acousticHost.append(
-		acousticStatus,
-		element(
-			"p",
-			"Establish the pulse with the existing tap control, then play clear claps or percussion. The follower adjusts tempo gradually and holds it during silence. Use headphones to avoid following the app’s own sound."
-		)
 	)
 	const projectHost =
 		group(document.getElementById("export-dialog"), "Portable project") ?? element("div")
@@ -402,6 +394,7 @@ export function createMusicalFeatureControls(options: MusicalFeatureOptions) {
 			follower.stop()
 			acousticHost.hidden = !enabled
 			if (enabled) {
+				acousticControls.reset()
 				try {
 					await follower.start()
 				} catch (error) {
