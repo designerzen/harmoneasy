@@ -237,6 +237,12 @@ export async function agentDocumentationAssets(base = "/") {
 			if (kind === "output" && ["pink-trombone", "voice-workshop"].includes(id)) {
 				path = resolve(repository, `packages/audiobus-output-${id}/output-${id}.ts`)
 			}
+			if (kind === "output" && id === "aquarium") {
+				path = resolve(
+					repository,
+					"packages/audiobus-output-aquarium/src/output-aquarium.ts"
+				)
+			}
 			if (kind === "effect" || (kind === "output" && definition.subtype === "effect")) {
 				path = resolve(
 					repository,

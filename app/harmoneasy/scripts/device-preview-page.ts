@@ -56,7 +56,21 @@ const entries = [
 		if (!(gui instanceof HTMLElement)) {
 			throw new Error("No GUI element")
 		}
+		// Elements that load assets report `ready`; wait for them so the capture is not a spinner.
+		const loaded =
+			(gui as any).ready === false &&
+			new Promise((resolve, reject) => {
+				gui.addEventListener("ready", resolve, { once: true })
+				setTimeout(() => reject(new Error("GUI never became ready")), 20000)
+			})
 		host.replaceChildren(gui)
+		await loaded
+		if (kind === "output" && id === "aquarium") {
+			for (const note of [48, 64, 79]) {
+				device.noteOn(note, 110)
+			}
+			await new Promise((resolve) => setTimeout(resolve, 5000))
+		}
 		await document.fonts.ready
 		await new Promise((resolve) => setTimeout(resolve, 1200))
 		if (

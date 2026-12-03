@@ -74,6 +74,13 @@ export const PACKAGES: PackageInfo[] = [
 		repo: "https://github.com/designerzen/audiobus-output-voice-workshop.git"
 	},
 	{
+		name: "audiobus-output-aquarium",
+		version: "0.1.0",
+		description:
+			"A three.js aquarium that turns notes into swimming fish, as an audiobus output",
+		repo: "https://github.com/designerzen/audiobus-output-aquarium.git"
+	},
+	{
 		name: "pitfalls",
 		version: "0.1.1",
 		description: "Music theory utilities - scales, intervals, chords, and microtonality (EDO)",
