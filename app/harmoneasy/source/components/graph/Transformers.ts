@@ -1,3 +1,4 @@
+import { appendDevicePreview } from "./device-preview"
 import { TRANSFORMER_DEFINITIONS } from "audiobus/io/transformer-definitions"
 import { createClassificationFilter } from "./ClassificationFilter"
 import { choiceMatches, groupChoices } from "./device-filters"
@@ -91,11 +92,12 @@ export function createTransformerPicker(
 			dialog ? "grid-item transformer-choice" : "element-choice"
 		)
 		node.title = elementDescription("transformer", choice.id, choice.name, choice.description)
-		node.append(
-			icon(elementIcon("transformer", choice.id), node.title),
-			element("span", "", choice.name)
-		)
+		const choiceIcon = icon(elementIcon("transformer", choice.id), node.title)
+		node.append(choiceIcon, element("span", "", choice.name))
 		if (dialog) {
+			node.classList.add("device-choice-card")
+			choiceIcon.classList.add("item-icon")
+			appendDevicePreview("transformer", choice.id, choiceIcon)
 			node.append(element("small", "item-description", choice.description))
 		}
 		if (choice.missing.length) {

@@ -2,7 +2,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from "vitest"
 import OutputWAM2 from "../../../packages/audiobus/io/outputs/output-wam2"
 import OutputYoshimi from "../../../packages/audiobus/io/outputs/output-yoshimi"
 import { yoshimiAsset } from "../../../packages/audiobus/wam/yoshimi-assets"
-import registry, { WAM2_INSTRUMENTS } from "../../../packages/audiobus/wam/registry"
+import registry, { WAM2_INSTRUMENTS, wam2OutputId } from "../../../packages/audiobus/wam/registry"
 import { WAM_MIDI_EVENT } from "../../../packages/audiobus/wam/host"
 import { midiToCommand } from "../../../packages/audiobus/midi/midi-command-conversion"
 import { deviceDefinition } from "../../../packages/audiobus/io/device-definition"
@@ -146,6 +146,7 @@ describe("WAM outputs", () => {
 		expect(input.disconnect).toHaveBeenCalledOnce()
 	})
 	it("registers WAM, WAM2 and every catalog instrument with restorable options", async () => {
+		vi.spyOn(OutputWAM2.prototype, "connect").mockResolvedValue(undefined)
 		for (const id of ["wam", "wam2", ...WAM2_INSTRUMENTS.map((p) => `wam2:${p.identifier}`)]) {
 			const output = await createOutputById(id, { audioContext: context() })
 			expect(output.hasAudioOutput?.()).toBe(true)
@@ -170,5 +171,16 @@ describe("WAM outputs", () => {
 		expect(registry.getPluginUrl({ ...WAM2_INSTRUMENTS[0], path: "legacy:yoshimi" })).toBe(
 			"legacy:yoshimi"
 		)
+	})
+})
+describe("WAM2 instruments added from the factory", () => {
+	it("start connecting without waiting for the plugin to load", async () => {
+		const connect = vi
+			.spyOn(OutputWAM2.prototype, "connect")
+			.mockReturnValue(new Promise(() => {}))
+		await createOutputById(wam2OutputId(WAM2_INSTRUMENTS[0]), {
+			audioContext: context()
+		})
+		expect(connect).toHaveBeenCalledOnce()
 	})
 })

@@ -9,7 +9,7 @@ import type { ClassifiedChoice } from "./device-filters"
 import { OUTPUT_DEFINITIONS } from "audiobus/io/output-definitions"
 import { INPUT_DEFINITIONS } from "audiobus/io/input-definitions"
 import { AI_MODELS, type AIInputId } from "audiobus/io/inputs/ai-model-catalogue"
-import { EVENT_ERROR } from "audiobus/events/event-constants"
+import { appendDevicePreview } from "./device-preview"
 import {
 	MIDI_DEVICE_PROFILES,
 	onMidiDeviceProfilesChanged
@@ -673,26 +673,7 @@ export function fillDeviceCard(
 	icon.setAttribute("aria-hidden", "true")
 	icon.title = button.title
 	button.appendChild(icon)
-	const preview =
-		factory.preview ??
-		(direction === "output" ? OUTPUT_DEFINITIONS[factory.id]?.preview : undefined)
-	if (preview) {
-		const image = document.createElement("img")
-		image.className = "device-choice-preview"
-		image.src = `${import.meta.env.BASE_URL}${preview.replace(/^\//, "")}`
-		image.alt = ""
-		image.loading = "lazy"
-		icon.hidden = true
-		image.addEventListener(
-			EVENT_ERROR,
-			() => {
-				image.remove()
-				icon.hidden = false
-			},
-			{ once: true }
-		)
-		button.appendChild(image)
-	}
+	appendDevicePreview(direction, factory.id, icon)
 	append("item-name", factory.name)
 	button.dataset.search = [
 		factory.name,
