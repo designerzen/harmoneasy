@@ -61,13 +61,15 @@ export class AcousticTempoTracker {
 	}
 	status(time: number): string {
 		if (this.last === undefined) {
-			return "Listening for a clear pulse"
+			return "Listening — clap or play a steady beat"
 		}
 		if (time - this.last > 3) {
 			this.confidence = 0
 			return "No pulse; holding the last tempo"
 		}
-		return `${Math.round(this.confidence * 100)}% confidence · ${this.bpm.toFixed(1)} BPM`
+		return this.confidence < 0.55
+			? "Hearing hits — keep a steady beat"
+			: `Following your beat · ${Math.round(this.bpm)} BPM`
 	}
 }
 
@@ -98,7 +100,15 @@ export class AcousticTempoFollower {
 	private armed = true
 	private tracker: AcousticTempoTracker
 	active = false
-	threshold = 2.5
+	private detectionThreshold = 2.5
+	private restartAnalysis?: () => void
+	get threshold(): number {
+		return this.detectionThreshold
+	}
+	set threshold(value: number) {
+		this.detectionThreshold = value
+		this.restartAnalysis?.()
+	}
 	constructor(
 		private context: AudioContext,
 		private getBpm: () => number,
@@ -110,6 +120,7 @@ export class AcousticTempoFollower {
 	}
 	async start(): Promise<void> {
 		this.stop()
+		this.status("Connecting — allow microphone access if asked")
 		const generation = ++this.generation
 		try {
 			if (!this.allowed()) {
@@ -143,7 +154,9 @@ export class AcousticTempoFollower {
 					() => {
 						if (generation === this.generation) {
 							this.stop()
-							this.status("Microphone disconnected; holding tempo")
+							this.status(
+								"Microphone disconnected — reconnect it, then restart listening in Microphone setup"
+							)
 						}
 					},
 					{ once: true }
@@ -157,7 +170,7 @@ export class AcousticTempoFollower {
 				this.fallback = true
 				this.releaseAnalysis()
 				this.tracker.reset(this.getBpm())
-				this.status("Essentia unavailable; using energy-based onset detection")
+				this.status("Listening — clap or play a steady beat")
 			}
 			const data = new Float32Array(this.analyser!.fftSize)
 			const sample = () => {
@@ -184,7 +197,7 @@ export class AcousticTempoFollower {
 					this.armed = true
 				}
 				this.floor += (Math.max(0.001, rms) - this.floor) * (rms < this.floor ? 0.15 : 0.01)
-				this.status(`Energy-based onset detection · ${this.tracker.status(time)}`)
+				this.status(this.tracker.status(time))
 				this.frame = requestAnimationFrame(sample)
 			}
 			this.frame = requestAnimationFrame(sample)
@@ -202,29 +215,40 @@ export class AcousticTempoFollower {
 				})
 				let startedAt = this.context.currentTime
 				let firstChunk = true
-				this.analysis = createAnalysisStream(
-					{
-						sampleRate: this.context.sampleRate,
-						frameSize: 1024,
-						hopSize: 512,
-						features: ["onset"],
-						onsetThreshold: this.threshold
-					},
-					(frames) => {
-						if (generation !== this.generation || this.fallback || !this.checkAllowed()) {
-							return
-						}
-						for (const frame of frames) {
-							if (frame.onset?.detected) {
-								this.onset(startedAt + frame.time)
+				const startAnalysis = () => {
+					this.analysis?.stop()
+					firstChunk = true
+					this.tracker.reset(this.getBpm())
+					this.analysis = createAnalysisStream(
+						{
+							sampleRate: this.context.sampleRate,
+							frameSize: 1024,
+							hopSize: 512,
+							features: ["onset"],
+							onsetThreshold: this.threshold
+						},
+						(frames) => {
+							if (
+								generation !== this.generation ||
+								this.fallback ||
+								!this.checkAllowed()
+							) {
+								return
 							}
-						}
-						this.status(this.tracker.status(this.context.currentTime))
-					},
-					fallback
-				)
+							for (const frame of frames) {
+								if (frame.onset?.detected) {
+									this.onset(startedAt + frame.time)
+								}
+							}
+							this.status(this.tracker.status(this.context.currentTime))
+						},
+						fallback
+					)
+				}
+				this.restartAnalysis = startAnalysis
+				startAnalysis()
 				this.capture.port.onmessage = (
-					event: MessageEvent<{ samples: Float32Array, time: number }>
+					event: MessageEvent<{ samples: Float32Array; time: number }>
 				) => {
 					if (generation !== this.generation || this.fallback || !this.checkAllowed()) {
 						return
@@ -259,7 +283,6 @@ export class AcousticTempoFollower {
 		}
 		if (!this.allowed() || document.hidden) {
 			this.stop()
-			this.status("Acoustic following stopped")
 			return false
 		}
 		return true
@@ -274,6 +297,7 @@ export class AcousticTempoFollower {
 		}
 	}
 	private releaseAnalysis(): void {
+		this.restartAnalysis = undefined
 		this.analysis?.stop()
 		this.analysis = undefined
 		if (this.capture) {
@@ -295,5 +319,6 @@ export class AcousticTempoFollower {
 		this.source = undefined
 		this.analyser = undefined
 		this.stream = undefined
+		this.status("Microphone off — restart listening in Microphone setup")
 	}
 }

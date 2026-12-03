@@ -149,9 +149,7 @@ describe("Essentia acoustic tempo following", () => {
 	it("falls back to energy detection if Essentia fails", async () => {
 		await follower.start()
 		worker.emit({ type: "error", message: "WASM failed" })
-		expect(status).toHaveBeenCalledWith(
-			"Essentia unavailable; using energy-based onset detection"
-		)
+		expect(status).toHaveBeenCalledWith("Listening — clap or play a steady beat")
 		expect(worker.sent.at(-1)).toMatchObject({ type: "stream-stop" })
 		expect(capture.disconnect).toHaveBeenCalledOnce()
 		for (let beat = 0; beat < 5; beat++) {
@@ -163,7 +161,7 @@ describe("Essentia acoustic tempo following", () => {
 			next(0)
 		}
 		expect(accept).toHaveBeenCalledWith(120)
-		expect(status.mock.calls.at(-1)?.[0]).toContain("Energy-based onset detection")
+		expect(status.mock.calls.at(-1)?.[0]).toContain("Following your beat")
 		expect(follower.active).toBe(true)
 	})
 
@@ -173,7 +171,30 @@ describe("Essentia acoustic tempo following", () => {
 		expect(follower.active).toBe(true)
 		next(0)
 		expect(analyser.getFloatTimeDomainData).toHaveBeenCalledOnce()
-		expect(status.mock.calls[0][0]).toContain("using energy-based")
+		expect(status.mock.calls.at(-1)?.[0]).toContain("Listening")
+	})
+
+	it("applies detection changes immediately without reopening the microphone", async () => {
+		await follower.start()
+		const oldId = worker.sent.find((message) => message.type === "stream-start").id
+		follower.threshold = 1.2
+		expect(worker.sent.slice(-2)).toMatchObject([
+			{ type: "stream-stop", id: oldId },
+			{ type: "stream-start", options: { onsetThreshold: 1.2 } }
+		])
+		expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledOnce()
+		expect(track.stop).not.toHaveBeenCalled()
+		context.currentTime = 20
+		capture.port.onmessage({ data: { samples: new Float32Array(128), time: 20 } })
+		const onset = vi.spyOn(AcousticTempoTracker.prototype, "onset")
+		worker.listener?.({
+			data: {
+				id: worker.sent.findLast((message) => message.type === "stream-start").id,
+				type: "frame-result",
+				frames: [{ time: 0.5, onset: { detected: true } }]
+			}
+		})
+		expect(onset).toHaveBeenCalledWith(20.5)
 	})
 
 	it.each(["hidden", "not allowed", "ended"])("releases resources when %s", async (reason) => {

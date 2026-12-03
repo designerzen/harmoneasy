@@ -1,7 +1,12 @@
-import React, { useState, useSyncExternalStore } from "react"
+import React, { useMemo, useState, useSyncExternalStore } from "react"
 import { EVENT_INPUTS_UPDATED, EVENT_OUTPUTS_UPDATED } from "audiobus/events/event-constants"
 import type AbstractInput from "audiobus/io/inputs/abstract-input"
 import type { IAudioOutput } from "audiobus/io/outputs/output-interface"
+import {
+	createOutputChannelPicker,
+	describeOutputReceiveChannels
+} from "audiobus/io/outputs/output-channel-filter"
+import { openNodeSettings, type NodeMenuAction } from "./node-menu"
 import { useChain } from "./ChainContext"
 import { deviceDescription, deviceIcon } from "./element-icons"
 import { ElementIcon } from "./ElementIcon"
@@ -56,6 +61,25 @@ export function DeviceTitleBar({
 	const toggleLabel = `${toggleText}: ${device.name} ${direction}`
 	const expandLabel = expanded ? `Exit fullscreen ${direction}` : `Expand ${direction}`
 	const description = deviceDescription(device, direction)
+	const [channelsLabel, setChannelsLabel] = useState(() => describeOutputReceiveChannels(device))
+	const actions = useMemo<NodeMenuAction[]>(
+		() =>
+			inputs
+				? []
+				: [
+						{
+							label: `Channels: ${channelsLabel}`,
+							icon: "Channels",
+							run: () =>
+								openNodeSettings(
+									`${device.name} channels`,
+									createOutputChannelPicker(device as IAudioOutput),
+									() => setChannelsLabel(describeOutputReceiveChannels(device))
+								)
+						}
+					],
+		[inputs, device, channelsLabel]
+	)
 	return (
 		<>
 			<NodeHeader
@@ -64,6 +88,7 @@ export function DeviceTitleBar({
 				removeLabel={`Remove ${direction}`}
 				onRemove={onRemove}
 				onSwap={() => setSwapping(true)}
+				actions={actions}
 				onMove={expanded ? undefined : onMove}
 				isMoving={isMoving}
 				title={

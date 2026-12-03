@@ -3898,6 +3898,19 @@ dialog.add-output-dialog {
 	}
 }
 
+.node-settings-dialog {
+	display: grid;
+	gap: 1rem;
+	h2 {
+		margin: 0;
+		font-size: 1.125rem;
+	}
+	button {
+		min-height: var(--control-height);
+		min-width: var(--control-height);
+	}
+}
+
 /* 2-click wiring & node placement visual storytelling (coexists with native drag). */
 .graph-flow-shell {
 	position: relative;

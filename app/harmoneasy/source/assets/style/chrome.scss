@@ -207,6 +207,7 @@
 }
 
 #tempo-control {
+	position: relative;
 	flex: 2 1 18rem;
 	min-width: min-content;
 	// An external clock owns the tempo, so its status takes the place of the idle controls.
@@ -219,8 +220,74 @@
 			min-width: 9rem;
 		}
 	}
-	&:has(.context-controls:not([hidden])) {
+	&:has(.microphone-tempo-controls:not([hidden])) {
 		flex-wrap: wrap;
+		min-width: 0;
+	}
+}
+
+#clock-controls .microphone-tempo-controls {
+	flex: 1 1 100%;
+	order: 1;
+	min-width: 0;
+
+	> summary {
+		cursor: pointer;
+		padding-block: 0.25rem;
+		font-size: var(--text-xs);
+		output {
+			margin-inline-start: 0.75rem;
+			white-space: normal;
+			color: var(--col-muted);
+		}
+	}
+	.microphone-tempo-panel {
+		position: absolute;
+		inset-inline-start: 0;
+		top: calc(100% + 0.375rem);
+		z-index: 30;
+		box-sizing: border-box;
+		width: min(30rem, 100%);
+		max-height: 65vh;
+		overflow-y: auto;
+		display: grid;
+		gap: 0.75rem;
+		padding: 1rem;
+		background: var(--col-bg);
+		border: var(--border);
+		border-radius: var(--radius-md);
+		box-shadow: var(--shadow-md);
+		font-size: var(--text-sm);
+		line-height: 1.45;
+		:is(p, ol) {
+			margin: 0;
+		}
+		ol {
+			padding-inline-start: 1.25rem;
+		}
+		li + li {
+			margin-top: 0.5rem;
+		}
+		label {
+			display: grid;
+			gap: 0.375rem;
+			white-space: normal;
+		}
+		select {
+			max-width: 100%;
+			width: 100%;
+		}
+		output {
+			white-space: normal;
+		}
+		button {
+			white-space: normal;
+		}
+		.microphone-tempo-actions {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.5rem;
+		}
 	}
 }
 #swing-control {
