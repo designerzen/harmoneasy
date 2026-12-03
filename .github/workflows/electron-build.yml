@@ -23,6 +23,9 @@ permissions:
 jobs:
     build:
         runs-on: ${{ matrix.os }}
+        env:
+            # A fixed node-gyp directory on every OS, so the downloaded headers can be cached.
+            npm_config_devdir: ${{ github.workspace }}/.node-gyp
         strategy:
             matrix:
                 # @electron/rebuild 4.0.3 uses node-gyp 11, which cannot detect VS 2026.
@@ -41,6 +44,7 @@ jobs:
                   run_install: false
 
             - name: Install Node.js
+              id: node
               uses: actions/setup-node@v7.0.0
               with:
                   node-version: ${{ matrix.node-version }}
@@ -70,6 +74,35 @@ jobs:
 
             - name: Build Netronome library and workers
               run: pnpm --filter netronome run build:lib
+
+            - name: Cache Node headers
+              id: headers
+              uses: actions/cache/restore@v6.1.0
+              with:
+                  path: .node-gyp
+                  key: node-gyp-${{ matrix.os }}-${{ steps.node.outputs.node-version }}
+
+            # node-gyp downloads headers from nodejs.org with a 10s connect timeout and no retry.
+            - name: Download Node headers
+              if: steps.headers.outputs.cache-hit != 'true'
+              shell: bash
+              working-directory: app/harmoneasy
+              run: |
+                  for attempt in 1 2 3 4 5; do
+                    pnpm exec node-gyp install && exit 0
+                    echo "Header download failed (attempt $attempt of 5)"
+                    sleep $((attempt * 15))
+                  done
+                  exit 1
+              timeout-minutes: 15
+
+            # Saved immediately, so a later failing step does not discard the download.
+            - name: Save Node headers
+              if: steps.headers.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v6.1.0
+              with:
+                  path: .node-gyp
+                  key: ${{ steps.headers.outputs.cache-primary-key }}
 
             - name: Build native module
               run: cd app/harmoneasy && pnpm run build-native
