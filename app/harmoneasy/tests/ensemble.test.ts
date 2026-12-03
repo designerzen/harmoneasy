@@ -20,8 +20,12 @@ import OutputManager from "audiobus/io/output-manager"
 import InputManager from "audiobus/io/input-manager"
 import IOChain from "audiobus/io/IO-chain"
 import { defineDevice, deviceDefinition, deviceId } from "audiobus/io/device-definition"
+import {
+	describeOutputReceiveChannels,
+	setOutputReceiveChannels
+} from "audiobus/io/outputs/output-channel-filter"
 import AbstractInput from "audiobus/io/inputs/abstract-input"
-import { INPUT_EVENT, EVENT_CHANGE } from "audiobus/events/event-constants"
+import { INPUT_EVENT } from "audiobus/events/event-constants"
 import InputGamePad from "audiobus/io/inputs/input-gamepad"
 import InputGamePadMusic from "audiobus/io/inputs/input-gamepad-music"
 import { COMMANDS, GAME_PAD_DISCONNECTED, GamePadManager } from "audiobus/hardware/gamepad/gamepad"
@@ -690,15 +694,12 @@ describe("output channel selection", () => {
 	})
 	it("persists receive-channel edits and clears held notes when routing changes", async () => {
 		const output = defineDevice(new Output(), { factory: "output" })
-		const gui = await output.createGui!()
-		const input = gui.querySelector("input")!
-		input.value = "2, 10"
-		input.dispatchEvent(new Event(EVENT_CHANGE))
+		setOutputReceiveChannels(output, [10, 2, 2])
 		expect(output.allNotesOff).toHaveBeenCalledOnce()
 		expect(deviceDefinition(output).options?.receiveChannels).toEqual([2, 10])
-		input.value = "99"
-		input.dispatchEvent(new Event(EVENT_CHANGE))
-		expect(deviceDefinition(output).options?.receiveChannels).toEqual([2, 10])
+		expect(describeOutputReceiveChannels(output)).toBe("2, 10")
+		setOutputReceiveChannels(output, [99])
+		expect(describeOutputReceiveChannels(output)).toBe("All")
 	})
 })
 

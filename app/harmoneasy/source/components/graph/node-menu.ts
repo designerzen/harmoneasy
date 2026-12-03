@@ -58,6 +58,31 @@ export function createNodeMenu(actions: NodeMenuAction[]) {
 	return { element: menu.element, setActions, destroy: menu.destroy }
 }
 
+/** Modal dialog hosting arbitrary settings content, closed with a single Done button. */
+export function openNodeSettings(title: string, content: HTMLElement, onClose?: () => void) {
+	const restoreFocus = captureFocusReturn()
+	const dialog = element("dialog", "node-value-dialog node-settings-dialog"),
+		heading = element("h2", "", title),
+		actions = element("div", "node-value-actions"),
+		done = button("Done", () => dialog.close())
+	dialog.setAttribute("aria-label", title)
+	actions.append(done)
+	dialog.append(heading, content, actions)
+	dialog.addEventListener(
+		EVENT_CLOSE,
+		() => {
+			dialog.remove()
+			restoreFocus()
+			onClose?.()
+		},
+		{ once: true }
+	)
+	dialog.addEventListener(EVENT_CLICK, (event) => event.stopPropagation())
+	document.body.append(dialog)
+	dialog.showModal()
+	done.focus()
+}
+
 export function editNodeValue(
 	title: string,
 	value: string,
