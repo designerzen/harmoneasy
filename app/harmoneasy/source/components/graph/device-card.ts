@@ -1,6 +1,7 @@
 import type { InputId } from "audiobus/io/inputs/input-types"
 import { effectOutputId, type OutputId } from "audiobus/io/outputs/output-types"
 import { EFFECT_REGISTRY } from "audiobus/effects/effect-registry"
+import type { AQUARIUM_OUTPUT_ID } from "audiobus-output-aquarium"
 import type { PINK_TROMBONE_OUTPUT_ID } from "audiobus-output-pink-trombone"
 import type { VOICE_WORKSHOP_OUTPUT_ID } from "audiobus-output-voice-workshop"
 import type { KLATTSCH_OUTPUT_ID } from "../../libs/klattsch-output"
@@ -260,6 +261,7 @@ onMidiDeviceProfilesChanged(() => {
 
 export const OUTPUT_GUIDANCE: Record<
 	| OutputId
+	| typeof AQUARIUM_OUTPUT_ID
 	| typeof PINK_TROMBONE_OUTPUT_ID
 	| typeof VOICE_WORKSHOP_OUTPUT_ID
 	| typeof KLATTSCH_OUTPUT_ID,
@@ -579,6 +581,12 @@ export const OUTPUT_GUIDANCE: Record<
 		"Play selected click samples on bar events.",
 		"An audible bar reference using sample sounds.",
 		audio + " A click sample library and timing events."
+	),
+	aquarium: guide(
+		"🐠",
+		"Watch notes swim as fish in a 3D aquarium.",
+		"Showing pitch, velocity and held notes to an audience or class.",
+		"Incoming note events and a browser with WebGL 2. Does not produce sound by itself."
 	),
 	butterchurn: guide(
 		"✺",

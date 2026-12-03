@@ -67,6 +67,7 @@
 		"@xyflow/react": "^12.12.1",
 		"audiobus": "workspace:^",
 		"audiobus-input-composer": "workspace:^",
+		"audiobus-output-aquarium": "workspace:^",
 		"audiobus-output-opendaw-vaporisateur": "workspace:^",
 		"audiobus-output-pink-trombone": "workspace:^",
 		"audiobus-output-voice-workshop": "workspace:^",
@@ -87,6 +88,7 @@
 		"qrcode": "^1.5.4",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
+		"three": "0.187.0",
 		"uWebSockets.js": "github:uNetworking/uWebSockets.js",
 		"webrtc-adapter": "^9.0.6",
 		"zod": "^3.25.76"

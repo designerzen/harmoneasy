@@ -42,3 +42,7 @@
 	path = packages/xr-daw
 	url = https://github.com/designerzen/xr-daw.git
 	branch = main
+[submodule "packages/audiobus-output-aquarium"]
+	path = packages/audiobus-output-aquarium
+	url = https://github.com/designerzen/audiobus-output-aquarium.git
+	branch = main

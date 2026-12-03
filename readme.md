@@ -139,6 +139,7 @@ Common output types are listed here. The generated component reference includes 
 | Drum Accompaniment | `drum-accompaniment` | Clocked drum grooves with note-activity variations, tuning and compression. |
 | Pink Trombone | `pink-trombone` | Vocal-tract synthesis with speech-like sounds. |
 | Voice Workshop | `voice-workshop` | Physically modelled singing voice with a vowel pad and live vocal-tract view. |
+| Aquarium | `aquarium` | Notes become swimming fish in a WebGL 2 tank; visual only. |
 | Yoshimi | `yoshimi` | Software synthesizer with instrument presets. |
 | Supersonic | `supersonic` | SuperCollider-based synthesis engine; requires its runtime assets. |
 | WAM2 | `wam2` | Host a Web Audio Modules 2 instrument by plugin URL. |
@@ -384,6 +385,7 @@ Inputs emit unified `AudioCommand` events. `IOChainManager` owns multiple chains
 | [control-surface](packages/control-surface/README.md) | Control descriptors, DOM controls and GPU performance surfaces. |
 | [Pink Trombone](packages/audiobus-output-pink-trombone/README.md) | Standalone vocal-tract synthesis output. |
 | [Voice Workshop](packages/audiobus-output-voice-workshop/README.md) | Physically modelled singing-voice output and worklet. |
+| [Aquarium](packages/audiobus-output-aquarium/README.md) | Three.js note visualiser output and web component. |
 | [Vaporisateur](packages/audiobus-output-opendaw-vaporisateur/README.md) | Live openDAW synth instrument and processor asset hosting. |
 | [sion](packages/sion/README.md) | SiON engine and Web Audio sessions. |
 | [pitfalls](packages/pitfalls/README.md) | Equal-division microtonal scale and pitch mapping. |

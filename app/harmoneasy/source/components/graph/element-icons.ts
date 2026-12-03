@@ -4,6 +4,7 @@ import { getOutputDefinition } from "audiobus/io/output-definitions"
 import { getTransformerDefinition, getTransformerIcon } from "audiobus/io/transformer-definitions"
 import type { InputId } from "audiobus/io/inputs/input-types"
 import type { OutputId } from "audiobus/io/outputs/output-types"
+import type { AQUARIUM_OUTPUT_ID } from "audiobus-output-aquarium"
 import type { PINK_TROMBONE_OUTPUT_ID } from "audiobus-output-pink-trombone"
 import type { VOICE_WORKSHOP_OUTPUT_ID } from "audiobus-output-voice-workshop"
 import type { KLATTSCH_OUTPUT_ID } from "../../libs/klattsch-output"
@@ -83,6 +84,7 @@ const INPUT_ICONS: Partial<Record<InputId, string>> = {
 
 const OUTPUT_ICONS: Record<
 	| OutputId
+	| typeof AQUARIUM_OUTPUT_ID
 	| typeof PINK_TROMBONE_OUTPUT_ID
 	| typeof VOICE_WORKSHOP_OUTPUT_ID
 	| typeof KLATTSCH_OUTPUT_ID,
@@ -135,6 +137,7 @@ const OUTPUT_ICONS: Record<
 	metronome: "clock",
 	"audio-click": "clock",
 	butterchurn: "visualizer",
+	aquarium: "visualizer",
 	"drum-accompaniment": "drums"
 }
 

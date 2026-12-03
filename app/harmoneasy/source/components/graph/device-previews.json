@@ -52,6 +52,7 @@
 	"input:xy-pitch-controller": "/previews/devices/input--xy-pitch-controller.jpg",
 	"instrument:clap": "/previews/devices/instrument--clap.jpg",
 	"output:303": "/previews/devices/output--303.jpg",
+	"output:aquarium": "/previews/devices/output--aquarium.jpg",
 	"output:audio-click": "/previews/devices/output--audio-click.jpg",
 	"output:ble-midi": "/previews/devices/output--ble-midi.jpg",
 	"output:butterchurn": "/previews/devices/output--butterchurn.jpg",
