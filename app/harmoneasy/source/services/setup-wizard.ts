@@ -14,10 +14,9 @@ import {
 	WIZARD_FEEDBACK,
 	WIZARD_GOALS,
 	WIZARD_INPUTS,
-	WIZARD_INPUT_INSTRUCTIONS,
-	WIZARD_CONNECTION_INPUTS,
 	WIZARD_PACES,
-	type WizardAnswers
+	type WizardAnswers,
+	type WizardInput
 } from "./setup-designer"
 import { createPushToTalk } from "../libs/push-to-talk"
 import {
@@ -36,8 +35,8 @@ import {
 type Step =
 	| "goal"
 	| "recipe"
-	| "input"
 	| "connection"
+	| "input"
 	| "file"
 	| "group"
 	| "feedback"
@@ -98,8 +97,8 @@ const CONFIDENCE_LABELS: Record<SetupInterpretation["confidence"], string> = {
 const STEP_LABELS: Record<Step, string> = {
 	goal: "Your goal",
 	recipe: "Your music",
-	input: "Your instruments",
 	connection: "Connect",
+	input: "Your instruments",
 	file: "Your file",
 	group: "Play together",
 	feedback: "Follow notes",
@@ -154,6 +153,8 @@ export function createSetupWizard(
 	let detector: ReturnType<typeof createDeviceDetector> | undefined
 	// Devices the player chose by using them; each chooses its input only once per visit.
 	let claimed = new Set<string>()
+	// Plugged-in instruments found on the Connect step, which tick their input once per visit.
+	let discovered = new Map<string, { name: string; input: WizardInput }>()
 	const stopDetector = () => {
 		detector?.stop()
 		detector = undefined
@@ -163,12 +164,7 @@ export function createSetupWizard(
 		"recipe",
 		...(answers.goal === "file"
 			? ["file" as const]
-			: [
-					"input" as const,
-					...(answers.inputs.some((id) => WIZARD_CONNECTION_INPUTS.includes(id))
-						? ["connection" as const]
-						: [])
-				]),
+			: ["connection" as const, "input" as const]),
 		...(answers.goal === "together" ? ["group" as const] : []),
 		...(answers.goal === "access" ? [] : ["feedback" as const]),
 		...(["access", "file"].includes(answers.goal) ? [] : ["pace" as const]),
@@ -524,6 +520,14 @@ export function createSetupWizard(
 				}
 			)
 		} else if (step === "input") {
+			const found = [...discovered.values()].filter(({ input }) =>
+				answers.inputs.includes(input)
+			)
+			if (found.length) {
+				paragraph(
+					`Ticked for the instruments you connected: ${found.map(({ name }) => name).join(", ")}.`
+				)
+			}
 			paragraph("Choose all that you want to use. You can play with more than one input.")
 			choices(
 				"wizard-input",
@@ -537,7 +541,6 @@ export function createSetupWizard(
 				},
 				true
 			)
-			detectDevices()
 		} else if (step === "feedback") {
 			choices("wizard-feedback", WIZARD_FEEDBACK, answers.feedback, (value) => {
 				answers.feedback = value as WizardAnswers["feedback"]
@@ -547,11 +550,12 @@ export function createSetupWizard(
 				answers.pace = value as WizardAnswers["pace"]
 			})
 		} else if (step === "connection") {
-			answers.inputs
-				.filter((id) => WIZARD_CONNECTION_INPUTS.includes(id))
-				.forEach((id) => paragraph(WIZARD_INPUT_INSTRUCTIONS[id]))
 			paragraph(
-				"If it does not connect, try the onscreen keys. You can finish the setup now and connect your controller later."
+				"Plug in your music keyboard or game controller now, and allow MIDI access if your browser asks. Anything found here is ticked for you on the next step."
+			)
+			detectDevices()
+			paragraph(
+				"Nothing to connect? Choose Next and pick the onscreen keys. You can connect a controller later."
 			)
 		} else if (step === "file") {
 			paragraph(
@@ -708,8 +712,28 @@ export function createSetupWizard(
 			)
 		}
 		show([])
+		const discover = (devices: readonly DetectedDevice[]) => {
+			for (const device of devices) {
+				// Cameras are built into most computers, so only instruments tick themselves.
+				if (
+					(device.kind !== "midi" && device.kind !== "gamepad") ||
+					!device.input ||
+					discovered.has(device.id)
+				) {
+					continue
+				}
+				discovered.set(device.id, { name: device.name, input: device.input })
+				if (!answers.inputs.includes(device.input)) {
+					answers.inputs = [...answers.inputs, device.input]
+					interpretation = undefined
+				}
+			}
+		}
 		detector = createDeviceDetector({
-			onChange: show,
+			onChange: (devices) => {
+				discover(devices)
+				show(devices)
+			},
 			onActive: (device) => {
 				if (!device.input || claimed.has(device.id)) {
 					return
@@ -828,6 +852,7 @@ export function createSetupWizard(
 		// A browser speech pack may have finished installing since the wizard was last open.
 		speechOptions = undefined
 		claimed = new Set()
+		discovered = new Map()
 		position = 0
 		dialog.showModal()
 		render()

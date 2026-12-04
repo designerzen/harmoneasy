@@ -104,16 +104,6 @@ export const WIZARD_INPUT_INSTRUCTIONS: Record<WizardInput, string> = {
 		"Open the step sequencer input panel, edit your pattern, then press Play in the transport controls."
 }
 
-export const WIZARD_CONNECTION_INPUTS: readonly WizardInput[] = [
-	"midi",
-	"gamepad",
-	"microphone-melody",
-	"microphone-chords",
-	"microphone-timbre",
-	"microphone-pitch",
-	"microphone-trigger",
-	"camera-gestures"
-]
 export const WIZARD_FEEDBACK = [
 	{ id: "sound", label: "Just the instrument sound" },
 	{ id: "sound-text", label: "Sound and written note names" },

@@ -176,17 +176,18 @@ function mount() {
 	return { trigger, dialog, start, next, back, choose, title }
 }
 
-it("requires an answer, adds controller steps, and waits for explicit creation", () => {
+it("requires an answer, connects before choosing inputs, and waits for explicit creation", () => {
 	const ui = mount()
 	expect(ui.dialog.querySelector<HTMLButtonElement>("[data-next]")!.disabled).toBe(true)
 	ui.choose("play")
 	ui.next()
 	ui.choose("one-finger")
 	ui.next()
-	ui.choose("gamepad")
-	ui.next()
 	expect(ui.title()).toBe("Get your instruments ready")
-	ui.back()
+	expect(ui.dialog.querySelector(".wizard-devices")).not.toBeNull()
+	ui.next()
+	expect(ui.title()).toBe("What will you play with?")
+	expect(ui.dialog.querySelector(".wizard-devices")).toBeNull()
 	ui.choose("gamepad")
 	ui.next()
 	expect(ui.title()).toBe("How would you like to follow the notes?")
@@ -217,6 +218,7 @@ it("branches for files and accessibility without irrelevant controller or speed 
 	ui.choose("describe-silently")
 	ui.next()
 	ui.next()
+	ui.next()
 	expect(ui.title()).toBe("Your setup is ready to create")
 	expect(ui.start).not.toHaveBeenCalled()
 })
@@ -224,6 +226,7 @@ it("branches for files and accessibility without irrelevant controller or speed 
 it("requires at least one checkbox and preserves multiple inputs through review and creation", () => {
 	const ui = mount()
 	ui.choose("play")
+	ui.next()
 	ui.next()
 	ui.next()
 	expect(ui.dialog.querySelectorAll('input[name="wizard-input"][type="checkbox"]')).toHaveLength(
@@ -235,8 +238,6 @@ it("requires at least one checkbox and preserves multiple inputs through review 
 	ui.choose("gamepad")
 	ui.choose("camera-gestures")
 	ui.next()
-	expect(ui.dialog.textContent).toContain("Connect a game controller")
-	expect(ui.dialog.textContent).toContain("Allow camera access")
 	ui.back()
 	for (const id of ["pads", "gamepad", "camera-gestures"]) {
 		expect(ui.dialog.querySelector<HTMLInputElement>(`input[value="${id}"]`)!.checked).toBe(
@@ -246,8 +247,9 @@ it("requires at least one checkbox and preserves multiple inputs through review 
 	ui.next()
 	ui.next()
 	ui.next()
-	ui.next()
 	expect(ui.title()).toBe("Your setup is ready to create")
+	expect(ui.dialog.textContent).toContain("Connect a game controller")
+	expect(ui.dialog.textContent).toContain("Allow camera access")
 	expect(ui.dialog.querySelector(".wizard-review")!.textContent).toContain(
 		"Onscreen chord or drum pads"
 	)
@@ -275,6 +277,7 @@ it("keeps manual setup available when local AI is unsupported", () => {
 	ui.next()
 	ui.next()
 	ui.next()
+	ui.next()
 	expect(ui.title()).toBe("Help everyone play together")
 })
 
@@ -283,7 +286,9 @@ it("can switch to a file workflow after clearing all inputs", () => {
 	ui.choose("play")
 	ui.next()
 	ui.next()
+	ui.next()
 	ui.choose("screen")
+	ui.back()
 	ui.back()
 	ui.back()
 	ui.choose("file")

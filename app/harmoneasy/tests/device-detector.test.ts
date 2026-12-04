@@ -161,7 +161,7 @@ it("stops listening once stopped", async () => {
 	expect(active).not.toHaveBeenCalled()
 })
 
-it("ticks the matching wizard input when the player uses a device", async () => {
+it("ticks the inputs of instruments found on the Connect step before inputs are chosen", async () => {
 	const keys = new FakeMidiInput("a", "Launchkey 49")
 	stubMidi(keys)
 	const trigger = document.createElement("button")
@@ -170,33 +170,56 @@ it("ticks the matching wizard input when the player uses a device", async () => 
 	stop = wizard.destroy
 	const dialog = wizard.element
 	dialog.showModal = vi.fn(() => dialog.setAttribute("open", ""))
+	const next = () => dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
+	const back = () => dialog.querySelector<HTMLButtonElement>("[data-back]")!.click()
 	trigger.click()
 	dialog.querySelector<HTMLInputElement>('input[value="play"]')!.click()
-	dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
-	dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
+	next()
+	next()
 	await flush()
-	const midi = () => dialog.querySelector<HTMLInputElement>('input[value="midi"]')!
+	expect(dialog.querySelector("h3")!.textContent).toBe("Get your instruments ready")
 	expect(dialog.querySelector(".wizard-devices")!.textContent).toContain("Launchkey 49")
-	expect(midi().checked).toBe(false)
 	keys.send(0x90, 60, 100)
 	keys.send(0x90, 62, 100)
-	expect(midi().checked).toBe(false)
 	keys.send(0x90, 64, 100)
-	expect(midi().checked).toBe(true)
 	expect(dialog.querySelector(".wizard-status")!.textContent).toContain("Launchkey 49 chosen")
 	expect(dialog.querySelector('[data-device="midi:a"]')!.getAttribute("data-state")).toBe(
 		"chosen"
 	)
-	expect(dialog.querySelector(".wizard-stepper")!.textContent).toContain("Connect")
-	// Unticking is respected: the same device does not choose itself again.
+	next()
+	const midi = () => dialog.querySelector<HTMLInputElement>('input[value="midi"]')!
+	expect(dialog.querySelector("h3")!.textContent).toBe("What will you play with?")
+	expect(midi().checked).toBe(true)
+	expect(dialog.querySelector(".wizard-question")!.textContent).toContain(
+		"Ticked for the instruments you connected: Launchkey 49."
+	)
+	// Unticking is respected: returning to Connect does not tick the same device again.
 	midi().click()
-	dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
-	dialog.querySelector<HTMLButtonElement>("[data-back]")!.click()
+	back()
 	await flush()
 	for (let note = 0; note < 4; note++) {
 		keys.send(0x90, 60 + note, 100)
 	}
+	next()
 	expect(midi().checked).toBe(false)
+})
+
+it("ticks a connected instrument without waiting for it to be played", async () => {
+	stubMidi(new FakeMidiInput("a", "Launchkey 49"))
+	const trigger = document.createElement("button")
+	document.body.append(trigger)
+	const wizard = createSetupWizard(trigger, vi.fn())
+	stop = wizard.destroy
+	const dialog = wizard.element
+	dialog.showModal = vi.fn(() => dialog.setAttribute("open", ""))
+	const next = () => dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
+	trigger.click()
+	dialog.querySelector<HTMLInputElement>('input[value="play"]')!.click()
+	next()
+	next()
+	await flush()
+	next()
+	expect(dialog.querySelector<HTMLInputElement>('input[value="midi"]')!.checked).toBe(true)
 })
 it("names MIDI ports from their midi-devices profile and lists what they can do", () => {
 	MIDI_DEVICE_PROFILES[apcMini.id] = apcMini
