@@ -102,8 +102,8 @@ export function createMediaImporter(
 			get: () => manager.harmony,
 			external: () => manager.externallyControlledHarmony,
 			sections: () => {
-				const { playSections, sections } = manager.musicTools
-				return playSections && sections.length > 0
+				const { playSections } = manager.musicTools
+				return playSections
 			},
 			set: (state: HarmonicState) => manager.setHarmony(state)
 		}

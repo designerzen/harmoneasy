@@ -11,7 +11,12 @@ import type InputScaleExplorer from "audiobus/io/inputs/input-scale-explorer"
 import type InputEventLoop from "audiobus/io/inputs/input-event-loop"
 import { allPitchSetClasses, pitchClasses } from "audiobus/tuning/pitch-class-set"
 import { effectiveScaleSet } from "audiobus/io/scale-explorer-controls"
-import { EVENT_CHAINS_UPDATED } from "audiobus/events/event-constants"
+import {
+	EVENT_CHAINS_UPDATED,
+	EVENT_HARMONY_SETTINGS_CHANGED
+} from "audiobus/events/event-constants"
+import { gadgetSwitch } from "audiobus/io/device-controls"
+import * as gadget from "./gadget-fields"
 import {
 	element,
 	action,
@@ -42,12 +47,30 @@ export function mountChordEditor(host: HTMLElement, manager: IOChainManager, sta
 	const abort = new AbortController()
 	const editor = element("div")
 	editor.className = "chord-progression-editor"
+	const playing = gadgetSwitch(
+		"Progression sets the session key and chord",
+		manager.musicTools.playSections,
+		(checked) => {
+			const state = manager.musicTools
+			if (state.playSections !== checked) {
+				state.playSections = checked
+				manager.setMusicTools(state)
+			}
+		}
+	)
+	manager.addEventListener(
+		EVENT_HARMONY_SETTINGS_CHANGED,
+		() => {
+			playing.control.checked = manager.musicTools.playSections
+		},
+		{ signal: abort.signal }
+	)
 	const commit = () => {
 		const state = manager.musicTools
 		state.progression = parseProgression(steps)
 		saved = JSON.stringify(state.progression)
 		manager.setMusicTools(state)
-		status.textContent = "Progression applied to every Shared Chord Track transformer"
+		status.textContent = "Progression saved"
 		renderRows()
 	}
 	const renderRows = () => {
@@ -58,14 +81,12 @@ export function mountChordEditor(host: HTMLElement, manager: IOChainManager, sta
 		steps.forEach((step, index) => {
 			const row = element("fieldset")
 			row.append(element("legend", `Chord ${index + 1}`))
-			const name = field(row, "Name", element("input"))
-			name.value = step.name
-			name.maxLength = 80
+			const name = gadget.textField(row, "Name", step.name, 80)
 			onChange(name, () => {
 				step.name = name.value
 				commit()
 			})
-			const root = selectField(
+			const root = gadget.selectField(
 				row,
 				"Root",
 				NOTE_NAMES.map((name, value) => ({ name, value: String(value) })),
@@ -79,7 +100,7 @@ export function mountChordEditor(host: HTMLElement, manager: IOChainManager, sta
 				commit()
 			})
 			const relative = transposeMask(step.mask, -step.root)
-			const quality = selectField(
+			const quality = gadget.selectField(
 				row,
 				"Chord",
 				CHORD_QUALITIES,
@@ -95,8 +116,8 @@ export function mountChordEditor(host: HTMLElement, manager: IOChainManager, sta
 				step.name = `${NOTE_NAMES[step.root]} ${quality.selectedOptions[0].textContent}`
 				commit()
 			})
-			const beats = numberField(row, "Beats", step.beats, 0.25, 64, 0.25)
-			const scale = numberField(
+			const beats = gadget.numberField(row, "Beats", step.beats, 0.25, 256, 0.25)
+			const scale = gadget.numberField(
 				row,
 				"Scale pitch-set ID (absolute; C = bit 0)",
 				step.scale ?? 2741,
@@ -114,6 +135,19 @@ export function mountChordEditor(host: HTMLElement, manager: IOChainManager, sta
 					step.beats = beats.valueAsNumber
 					commit()
 				}
+			})
+			const key = gadget.selectField(
+				row,
+				"Key while playing",
+				[
+					{ name: "Keep current key", value: "keep" },
+					...NOTE_NAMES.map((name, value) => ({ name, value: String(value) }))
+				],
+				step.key === undefined ? "keep" : String(step.key)
+			)
+			onChange(key, () => {
+				step.key = key.value === "keep" ? undefined : Number(key.value)
+				commit()
 			})
 			const pitches = element("div")
 			pitches.className = "chord-note-controls"
@@ -150,7 +184,21 @@ export function mountChordEditor(host: HTMLElement, manager: IOChainManager, sta
 				status
 			)
 			remove.disabled = steps.length === 1
-			row.append(earlier, remove)
+			row.append(
+				action(
+					"Use now",
+					() =>
+						manager.setHarmony({
+							root: step.key ?? manager.harmony.root,
+							scale: step.scale ?? manager.harmony.scale,
+							chord: step.mask,
+							chordRoot: step.root
+						}),
+					status
+				),
+				earlier,
+				remove
+			)
 			const chord = element("details")
 			chord.className = "chord-step"
 			chord.open = expanded[index] ?? index === 0
@@ -164,8 +212,9 @@ export function mountChordEditor(host: HTMLElement, manager: IOChainManager, sta
 	host.append(
 		element(
 			"p",
-			"Play this chain to hear the progression. Follow as selects melody, bass or chords. Changes apply immediately and are shared by every Shared Chord Track transformer."
+			"One timeline for the whole session. Switch it on to set the session key and chord while the transport runs; a Shared Chord Track set to Track follows it either way."
 		),
+		playing.host,
 		editor,
 		action(
 			"Add chord",

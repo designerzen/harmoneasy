@@ -194,7 +194,7 @@ dialog .btn-close {
 .btn-midi,
 .btn-focus-stage,
 .btn-remote-control,
-.btn-harmony,
+.btn-session-key,
 .btn-play-songs,
 .btn-shared-room,
 .btn-kill-switch {
@@ -232,7 +232,7 @@ dialog .btn-close {
 .btn-remote-control {
 	--icon: url("../icons/remote.svg");
 }
-.btn-harmony {
+.btn-session-key {
 	--icon: url("../icons/harmony.svg");
 }
 .btn-play-songs {
@@ -297,7 +297,7 @@ dialog .btn-close {
 	.btn-midi::before,
 	.btn-focus-stage::before,
 	.btn-remote-control::before,
-	.btn-harmony::before,
+	.btn-session-key::before,
 	.btn-play-songs::before,
 	.btn-shared-room::before,
 	.btn-kill-switch::before,

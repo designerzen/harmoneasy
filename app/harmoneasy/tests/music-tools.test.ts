@@ -92,7 +92,11 @@ describe("shared chord follower", () => {
 	it("registers both musical processors with persistent configurations", () => {
 		expect(tranformerFactory(ID_CHORD_TRACK)).toBeInstanceOf(TransformerChordTrack)
 		expect(tranformerFactory(ID_IMPROV_PARTNER)).toBeInstanceOf(TransformerImprovPartner)
-		const follower = new TransformerChordTrack({ role: "bass", transpose: -12 })
+		const follower = new TransformerChordTrack({
+			source: "track",
+			role: "bass",
+			transpose: -12
+		})
 		follower.setProgression([{ name: "D", root: 2, mask: 580, beats: 2 }])
 		const restored = tranformerFactory(
 			ID_CHORD_TRACK,

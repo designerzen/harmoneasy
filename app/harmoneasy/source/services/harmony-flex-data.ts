@@ -20,7 +20,8 @@ import {
 	type NativeMidiBridge,
 	type NativeMidiDevice
 } from "audiobus/midi/native-midi-bridge"
-import { action, element, field, numberField, onChange, selectField } from "./music-tools-dom"
+import { action, element, onChange } from "./music-tools-dom"
+import { checkField, numberField, remember, selectField, type SettingStore } from "./gadget-fields"
 
 const FLEX_SOURCE = "midi2:flex"
 
@@ -28,7 +29,8 @@ export function mountFlexDataBridge(
 	host: HTMLElement,
 	manager: IOChainManager,
 	getBpm: () => number,
-	setTempo: (bpm: number) => void
+	setTempo: (bpm: number) => void,
+	settings?: SettingStore
 ) {
 	const abort = new AbortController()
 	const status = element("p")
@@ -44,18 +46,22 @@ export function mountFlexDataBridge(
 		}))
 	])
 	const coalesce = numberField(host, "Merge untimed changes (ms)", 0, 0, 100, 1)
-	const receive = field(host, "Receive MIDI 2.0 Flex Data harmony", element("input"))
-	receive.type = "checkbox"
-	const followTempo = field(host, "Follow Flex Data tempo", element("input"))
-	followTempo.type = "checkbox"
-	const followTiming = field(
-		host,
-		"Follow Flex Data time signature and metronome",
-		element("input")
-	)
-	followTiming.type = "checkbox"
-	const broadcast = field(host, "Broadcast harmony as MIDI 2.0 Flex Data", element("input"))
-	broadcast.type = "checkbox"
+	const receive = checkField(host, "Receive MIDI 2.0 Flex Data harmony")
+	const followTempo = checkField(host, "Follow Flex Data tempo")
+	const followTiming = checkField(host, "Follow Flex Data time signature and metronome")
+	const broadcast = checkField(host, "Broadcast harmony as MIDI 2.0 Flex Data")
+	// Receiving and broadcasting open ports, so a restored project leaves them off.
+	for (const [key, control] of Object.entries({
+		input,
+		output,
+		group,
+		channel,
+		coalesce,
+		followTempo,
+		followTiming
+	})) {
+		remember(control, key, settings)
+	}
 	let bridge: NativeMidiBridge | undefined
 	let adapter: FlexDataHarmonyAdapter | undefined
 	let unsubscribe: (() => void) | undefined

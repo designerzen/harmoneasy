@@ -121,7 +121,7 @@ export function planAnalysis(
 	} else if (context.harmony.external()) {
 		harmonyReason = "The shared harmony follows an external source, so it cannot be set here."
 	} else if (context.harmony.sections()) {
-		harmonyReason = "Song sections set the shared harmony while they play."
+		harmonyReason = "The session progression sets the shared harmony while it plays."
 	} else if (sameHarmony(context.harmony.get(), harmonyForKey(analysis))) {
 		harmonyReason = `The shared harmony is already ${keyName}.`
 	}

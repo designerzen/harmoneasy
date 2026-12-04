@@ -1,6 +1,7 @@
 import type IOChainManager from "audiobus/io/IO-chain-manager"
 import { NOTE_NAMES } from "audiobus/io/harmony"
-import { element, onChange, section, selectField, action } from "./music-tools-dom"
+import { element, onChange, section, action } from "./music-tools-dom"
+import { remember, selectField, type SettingStore } from "./gadget-fields"
 import {
 	pianoScaleFingering,
 	guitarChordFingerings,
@@ -42,7 +43,8 @@ export function mountHarmonyFingering(
 	host: HTMLElement,
 	manager: IOChainManager,
 	audition: (notes: number[]) => Promise<void>,
-	status: HTMLElement
+	status: HTMLElement,
+	settings?: SettingStore
 ) {
 	const piano = section(host, "Piano scale fingering")
 	piano.append(
@@ -59,6 +61,8 @@ export function mountHarmonyFingering(
 		{ name: "Ascending", value: "up" },
 		{ name: "Descending", value: "down" }
 	])
+	remember(hand, "hand", settings)
+	remember(direction, "direction", settings)
 	const pianoResult = element("div")
 	pianoResult.className = "harmony-fingering"
 	piano.append(pianoResult)

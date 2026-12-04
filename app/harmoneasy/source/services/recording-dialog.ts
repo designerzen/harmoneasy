@@ -157,9 +157,7 @@ export function createRecordingControls(
 					? {
 							get: () => manager.harmony,
 							external: () => manager.externallyControlledHarmony,
-							sections: () =>
-								manager.musicTools.playSections &&
-								manager.musicTools.sections.length > 0,
+							sections: () => manager.musicTools.playSections,
 							set: (state) => manager.setHarmony(state)
 						}
 					: undefined,
