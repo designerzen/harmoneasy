@@ -5,6 +5,12 @@ import {
 	EVENT_MIDIMESSAGE,
 	EVENT_STATE_CHANGE
 } from "audiobus/events/event-constants"
+import {
+	loadMidiProfilesForPorts,
+	matchMidiDeviceProfile,
+	MIDI_DEVICE_PROFILES,
+	onMidiDeviceProfilesChanged
+} from "audiobus/hardware/midi-devices/device-profiles"
 import type { WizardInput } from "./setup-designer"
 
 export type DetectedDeviceKind = "midi" | "gamepad" | "camera" | "microphone"
@@ -17,6 +23,19 @@ export interface DetectedDevice {
 	input?: WizardInput
 	/** Deliberate presses, knob turns or stick moves heard so far, capped at the threshold. */
 	activity: number
+	/** The name the browser reports, when a device profile gives a friendlier one. */
+	port?: string
+	/** What a profiled MIDI device can do, from the midi-devices library. */
+	profile?: DetectedMidiProfile
+}
+
+export interface DetectedMidiProfile {
+	id: string
+	description: string
+	icon?: string
+	abilities: string[]
+	/** Hardware control groups such as "Faders" or "Transport". */
+	controls: string[]
 }
 
 /** More than two deliberate inputs from one device count as the player choosing it. */
@@ -29,6 +48,53 @@ interface DetectorOptions {
 	threshold?: number
 	requestFrame?: (callback: () => void) => number
 	cancelFrame?: (handle: number) => void
+}
+
+const titleCase = (text: string) =>
+	text === text.toUpperCase() ? text.charAt(0) + text.slice(1).toLowerCase() : text
+
+/** Names a MIDI port from its midi-devices profile, falling back to what the browser reports. */
+export function describeMidiPort(port: {
+	id?: string
+	name?: string | null
+	manufacturer?: string | null
+}): Pick<DetectedDevice, "name" | "port" | "profile"> {
+	const portName = port.name?.trim() || ""
+	const maker = port.manufacturer?.trim() || ""
+	const fallback =
+		(maker && !portName.toLowerCase().startsWith(maker.toLowerCase())
+			? `${maker} ${portName}`
+			: portName
+		).trim() || "MIDI device"
+	const profileId = matchMidiDeviceProfile({
+		id: port.id,
+		name: portName,
+		manufacturer: maker || undefined
+	})
+	const profile = profileId ? MIDI_DEVICE_PROFILES[profileId] : undefined
+	if (!profile) {
+		return { name: fallback }
+	}
+	const name = profile.name.startsWith(profile.manufacturer)
+		? profile.name
+		: [profile.manufacturer, profile.name].filter(Boolean).join(" ")
+	return {
+		name,
+		port: portName && portName !== name ? portName : undefined,
+		profile: {
+			id: profile.id,
+			description: profile.description,
+			icon: profile.icon,
+			abilities: [...profile.abilities],
+			controls: [
+				...new Set(
+					profile.hardwareControls.map((control) =>
+						titleCase(control.split(":")[0].trim())
+					)
+				)
+			]
+		}
+	}
 }
 
 const gamepadName = (id: string) => id.replace(/\s*\(.*\)\s*$/, "").trim() || "Game controller"
@@ -97,9 +163,17 @@ export function createDeviceDetector(options: DetectorOptions) {
 			}
 			const id = `midi:${input.id}`
 			present.add(id)
-			changed =
-				add({ id, kind: "midi", name: input.name || "MIDI device", input: "midi" }) ||
-				changed
+			const described = describeMidiPort(input)
+			const existing = devices.get(id)
+			if (existing) {
+				// A profile may arrive after the port was first listed.
+				if (existing.profile?.id !== described.profile?.id) {
+					Object.assign(existing, { port: undefined, profile: undefined }, described)
+					changed = true
+				}
+			} else {
+				changed = add({ id, kind: "midi", input: "midi", ...described }) || changed
+			}
 			if (!midiListeners.has(input)) {
 				const listener = (event: Event) => {
 					const data = (event as MIDIMessageEvent).data
@@ -127,6 +201,28 @@ export function createDeviceDetector(options: DetectorOptions) {
 			emit()
 		}
 	}
+	// Fetch midi-devices profiles for the connected ports; matches refresh the list.
+	const loadProfiles = () => {
+		if (!midiAccess || stopped) {
+			return
+		}
+		const ports: { id: string; name?: string; manufacturer?: string }[] = []
+		midiAccess.inputs.forEach((input) =>
+			ports.push({
+				id: input.id,
+				name: input.name ?? undefined,
+				manufacturer: input.manufacturer ?? undefined
+			})
+		)
+		void loadMidiProfilesForPorts(ports).catch(() => {
+			// Profiles are optional: unprofiled devices keep their port names.
+		})
+	}
+	const stopProfiles = onMidiDeviceProfilesChanged(syncMidi)
+	const onMidiStateChange = () => {
+		syncMidi()
+		loadProfiles()
+	}
 	if (typeof navigator.requestMIDIAccess === "function") {
 		navigator
 			.requestMIDIAccess({ sysex: false })
@@ -135,8 +231,8 @@ export function createDeviceDetector(options: DetectorOptions) {
 					return
 				}
 				midiAccess = access
-				access.addEventListener(EVENT_STATE_CHANGE, syncMidi)
-				syncMidi()
+				access.addEventListener(EVENT_STATE_CHANGE, onMidiStateChange)
+				onMidiStateChange()
 			})
 			.catch(() => {
 				// MIDI permission refused or unsupported: other devices still work.
@@ -269,7 +365,8 @@ export function createDeviceDetector(options: DetectorOptions) {
 			window.removeEventListener(EVENT_GAMEPAD_CONNECTED, onPadChange)
 			window.removeEventListener(EVENT_GAMEPAD_DISCONNECTED, onPadChange)
 			media?.removeEventListener?.(EVENT_DEVICE_CHANGE, onMediaChange)
-			midiAccess?.removeEventListener(EVENT_STATE_CHANGE, syncMidi)
+			midiAccess?.removeEventListener(EVENT_STATE_CHANGE, onMidiStateChange)
+			stopProfiles()
 			for (const [input, listener] of midiListeners) {
 				input.removeEventListener(EVENT_MIDIMESSAGE, listener)
 			}

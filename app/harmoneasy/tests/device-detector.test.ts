@@ -1,13 +1,23 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from "vitest"
-import { createDeviceDetector, type DetectedDevice } from "../source/services/device-detector"
+import {
+	createDeviceDetector,
+	describeMidiPort,
+	type DetectedDevice
+} from "../source/services/device-detector"
+import {
+	MIDI_DEVICE_PROFILES,
+	setMidiDeviceProfileSource,
+	type MidiDeviceProfile
+} from "audiobus/hardware/midi-devices/device-profiles"
 import { createSetupWizard } from "../source/services/setup-wizard"
 
 class FakeMidiInput extends EventTarget {
 	state = "connected"
 	constructor(
 		public id: string,
-		public name: string
+		public name: string,
+		public manufacturer = ""
 	) {
 		super()
 	}
@@ -58,11 +68,25 @@ function stubMedia(devices: Partial<MediaDeviceInfo>[]) {
 	})
 }
 
+setMidiDeviceProfileSource("http://profiles.test/", async () => new Response(null, { status: 404 }))
+const apcMini = {
+	id: "akai-apc-mini-mk2",
+	name: "APC mini MK2",
+	manufacturer: "Akai",
+	description: "Clip launcher",
+	ids: [],
+	portNames: ["APC mini mk2"],
+	icon: "http://profiles.test/akai/apc-mini-mk2/icon.svg",
+	abilities: ["64 RGB clip buttons", "Nine faders"],
+	hardwareControls: ["CLIP BUTTONS: Row 1 clip 1", "FADERS: Track 1", "FADERS: Master"]
+} as unknown as MidiDeviceProfile
+
 const flush = () => new Promise((resolve) => setTimeout(resolve))
 let stop: (() => void) | undefined
 afterEach(() => {
 	stop?.()
 	stop = undefined
+	Reflect.deleteProperty(MIDI_DEVICE_PROFILES, apcMini.id)
 	for (const key of ["requestMIDIAccess", "getGamepads", "mediaDevices"]) {
 		Reflect.deleteProperty(navigator, key)
 	}
@@ -173,4 +197,54 @@ it("ticks the matching wizard input when the player uses a device", async () => 
 		keys.send(0x90, 60 + note, 100)
 	}
 	expect(midi().checked).toBe(false)
+})
+it("names MIDI ports from their midi-devices profile and lists what they can do", () => {
+	MIDI_DEVICE_PROFILES[apcMini.id] = apcMini
+	expect(describeMidiPort({ id: "x", name: "APC mini mk2", manufacturer: "AKAI" })).toEqual({
+		name: "Akai APC mini MK2",
+		port: "APC mini mk2",
+		profile: {
+			id: "akai-apc-mini-mk2",
+			description: "Clip launcher",
+			icon: apcMini.icon,
+			abilities: ["64 RGB clip buttons", "Nine faders"],
+			controls: ["Clip buttons", "Faders"]
+		}
+	})
+	expect(describeMidiPort({ name: "Keystation 49", manufacturer: "M-Audio" })).toEqual({
+		name: "M-Audio Keystation 49"
+	})
+	expect(describeMidiPort({ name: "Roland A-49", manufacturer: "Roland" })).toEqual({
+		name: "Roland A-49"
+	})
+	expect(describeMidiPort({ name: "" })).toEqual({ name: "MIDI device" })
+})
+
+it("shows profile names and abilities in the wizard, updating when a profile loads", async () => {
+	stubMidi(new FakeMidiInput("a", "APC mini mk2", "AKAI"))
+	const trigger = document.createElement("button")
+	document.body.append(trigger)
+	const wizard = createSetupWizard(trigger, vi.fn())
+	stop = wizard.destroy
+	const dialog = wizard.element
+	dialog.showModal = vi.fn(() => dialog.setAttribute("open", ""))
+	trigger.click()
+	dialog.querySelector<HTMLInputElement>('input[value="play"]')!.click()
+	dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
+	dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
+	await flush()
+	const row = () => dialog.querySelector('[data-device="midi:a"]')!
+	expect(row().textContent).toContain("AKAI APC mini mk2")
+	// The profile arrives after the port was listed, as when fetched from the registry.
+	MIDI_DEVICE_PROFILES[apcMini.id] = apcMini
+	const access = await (
+		navigator as unknown as { requestMIDIAccess: () => Promise<EventTarget> }
+	).requestMIDIAccess()
+	access.dispatchEvent(new Event("statechange"))
+	expect(row().textContent).toContain("Akai APC mini MK2")
+	expect(row().textContent).toContain("APC mini mk2")
+	expect(row().querySelector(".wizard-device-abilities")!.textContent).toBe(
+		"64 RGB clip buttons · Nine faders"
+	)
+	expect(row().querySelector<HTMLImageElement>("img")!.src).toBe(apcMini.icon)
 })

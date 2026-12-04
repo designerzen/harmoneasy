@@ -676,9 +676,33 @@ export function createSetupWizard(
 					const name = document.createElement("span")
 					name.textContent = device.name
 					const detail = document.createElement("small")
-					detail.textContent = state(device)
+					detail.textContent = [state(device), device.port].filter(Boolean).join(" · ")
 					name.append(detail)
-					item.append(wizardIcon(DEVICE_ICONS[device.kind]), name)
+					const features = device.profile
+						? device.profile.abilities.length
+							? device.profile.abilities
+							: device.profile.controls
+						: []
+					if (features.length) {
+						const abilities = document.createElement("small")
+						abilities.className = "wizard-device-abilities"
+						abilities.textContent = features.join(" · ")
+						name.append(abilities)
+					} else if (device.profile?.description) {
+						const about = document.createElement("small")
+						about.className = "wizard-device-abilities"
+						about.textContent = device.profile.description
+						name.append(about)
+					}
+					let icon: HTMLElement = wizardIcon(DEVICE_ICONS[device.kind])
+					if (device.profile?.icon) {
+						const image = document.createElement("img")
+						image.className = "wizard-device-icon"
+						image.src = device.profile.icon
+						image.alt = ""
+						icon = image
+					}
+					item.append(icon, name)
 					return item
 				})
 			)
