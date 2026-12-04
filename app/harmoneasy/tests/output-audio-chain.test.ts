@@ -173,3 +173,23 @@ it("runs a global effect after each chain's own effects so chains never share a 
 	expect((routing.getChannel(global) as any).targets).toEqual(new Set([mixer]))
 	expect(context).toBeTruthy()
 })
+
+it("restores routing when an output leaves and re-enters chains (such as committing an audition)", () => {
+	const { source, first, second, routing, mixer, outputManager, sync } = setup()
+	outputManager.remove(first)
+	outputManager.remove(second)
+	sync()
+	expect((routing.getChannel(source) as any).targets).toEqual(new Set([mixer]))
+	// Leaving all chains disconnects the channel without reconnecting directly to the mixer.
+	outputManager.remove(source)
+	sync()
+	expect(routing.getChannel(source)).toBeUndefined()
+	expect(source.output.targets).toEqual(new Set())
+	// Re-adding the same output recovers its original destination and routes to the mixer again.
+	outputManager.add(source)
+	sync()
+	const channel = routing.getChannel(source) as any
+	expect(channel).toBeTruthy()
+	expect(source.output.targets).toEqual(new Set([channel]))
+	expect(channel.targets).toEqual(new Set([mixer]))
+})

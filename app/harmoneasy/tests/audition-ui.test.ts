@@ -248,3 +248,57 @@ it("balances note-offs when test notes overlap", async () => {
 		vi.useRealTimers()
 	}
 })
+
+it("keeps an output routed to the mixer after removing all outputs and committing an auditioned audio output", async () => {
+	const context: any = { state: "running", sampleRate: 44100 }
+	const audioNode = () => {
+		const targets = new Set<any>()
+		return {
+			context,
+			targets,
+			gain: { value: 1, setTargetAtTime() {} },
+			connect(target: any) {
+				targets.add(target)
+				return target
+			},
+			disconnect(target?: any) {
+				if (!target) {
+					targets.clear()
+				} else if (!targets.delete(target)) {
+					throw new Error("No connection")
+				}
+			}
+		}
+	}
+	context.createGain = audioNode
+	context.destination = audioNode()
+	const mixer = audioNode()
+	const timer = { now: 0, BPM: 120, isRunning: false } as any
+	const manager = new IOChainManager({ timer, outputMixer: mixer as any, audioContext: context })
+	const chain = new IOChain(timer)
+	chain.setTransformers([])
+	manager.addChain(chain, "lead")
+
+	const existing = Object.assign(synth(), { output: audioNode() })
+	existing.output.connect(mixer)
+	manager.addDevice(chain, existing, "output")
+	manager.removeDevice(chain, existing, "output")
+	expect(chain.outputs).toEqual([])
+
+	const candidate = Object.assign(synth(), { output: audioNode() })
+	candidate.output.connect(mixer)
+	factories.createOutput.mockResolvedValue(candidate)
+
+	await outputPicker({ chain, chainId: "lead", manager })
+	await runUI(async () => card("synth").click())
+	await vi.waitFor(() => expect(document.querySelector(".audition-panel")).not.toBeNull())
+	expect((manager.getOutputChannel(candidate as any) as any)?.targets).toEqual(new Set([mixer]))
+
+	panelButton("Add Synth").click()
+	await vi.waitFor(() => expect(manager.auditionChain).toBeNull())
+	expect(chain.outputs).toContain(candidate)
+	const channel = manager.getOutputChannel(candidate as any) as any
+	expect(channel).toBeTruthy()
+	expect(candidate.output.targets).toEqual(new Set([channel]))
+	expect(channel.targets).toEqual(new Set([mixer]))
+})
