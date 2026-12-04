@@ -11,6 +11,12 @@ import {
 	MIDI_DEVICE_PROFILES,
 	onMidiDeviceProfilesChanged
 } from "audiobus/hardware/midi-devices/device-profiles"
+import {
+	controlMessage,
+	type MidiDeviceProfile,
+	type MidiGuiNode
+} from "audiobus/hardware/midi-devices/device-profile-schema"
+import { noteNumberToName } from "audiobus/conversion/note-to-name"
 import type { WizardInput } from "./setup-designer"
 
 export type DetectedDeviceKind = "midi" | "gamepad" | "camera" | "microphone"
@@ -27,11 +33,19 @@ export interface DetectedDevice {
 	port?: string
 	/** What a profiled MIDI device can do, from the midi-devices library. */
 	profile?: DetectedMidiProfile
+	/** The most recent key, knob, button or stick the player used, in words. */
+	lastAction?: string
+	/** Counts every action, so a display can flash once per action. */
+	actions: number
 }
 
 export interface DetectedMidiProfile {
 	id: string
+	/** The library's product and maker names, shown to confirm the match. */
+	name: string
+	manufacturer: string
 	description: string
+	/** The profile icon, or its panel artwork when it has no icon. */
 	icon?: string
 	abilities: string[]
 	/** Hardware control groups such as "Faders" or "Transport". */
@@ -83,8 +97,10 @@ export function describeMidiPort(port: {
 		port: portName && portName !== name ? portName : undefined,
 		profile: {
 			id: profile.id,
+			name: profile.name,
+			manufacturer: profile.manufacturer,
 			description: profile.description,
-			icon: profile.icon,
+			icon: profile.icon ?? artwork(profile.gui),
 			abilities: [...profile.abilities],
 			controls: [
 				...new Set(
@@ -95,6 +111,81 @@ export function describeMidiPort(port: {
 			]
 		}
 	}
+}
+
+function artwork(node: MidiGuiNode): string | undefined {
+	if (node.type === "image" && node.src) {
+		return node.src
+	}
+	for (const child of node.children ?? []) {
+		const src = artwork(child)
+		if (src) {
+			return src
+		}
+	}
+}
+
+const MIDI_MESSAGE_TYPES: Record<
+	number,
+	"note" | "cc" | "programChange" | "channelPressure" | "pitchBend"
+> = {
+	0x90: "note",
+	0xb0: "cc",
+	0xc0: "programChange",
+	0xd0: "channelPressure",
+	0xe0: "pitchBend"
+}
+
+/**
+ * Says in words what a MIDI message did, naming the key, pad or knob from the
+ * device's midi-devices profile when it lists that control.
+ */
+export function describeMidiMessage(
+	data: ArrayLike<number>,
+	profile?: MidiDeviceProfile
+): string | undefined {
+	const status = data[0] & 0xf0
+	const channel = (data[0] & 0x0f) + 1
+	const type = MIDI_MESSAGE_TYPES[status]
+	if (data[0] >= 0xf0 || (status === 0x90 && !data[2])) {
+		return
+	}
+	const number = type === "note" || type === "cc" ? data[1] : undefined
+	const control = profile?.controls.find((item) =>
+		(item.messages ?? [controlMessage(item)]).some(
+			(message) =>
+				message.type === type &&
+				(message.number === undefined || message.number === number) &&
+				(message.channel === undefined || message.channel === channel)
+		)
+	)
+	const label = control?.label
+	const action =
+		status === 0x90
+			? `${label ? `${label} · ` : ""}Note ${noteNumberToName(data[1])}, velocity ${data[2]}`
+			: status === 0xb0
+				? `${label ?? `Control ${data[1]}`} → ${data[2]}${label ? ` (CC ${data[1]})` : ""}`
+				: status === 0xe0
+					? `${label ?? "Pitch bend"} → ${((data[2] << 7) | data[1]) - 8192}`
+					: status === 0xc0
+						? `${label ?? "Program"} ${data[1] + 1}`
+						: status === 0xd0
+							? `${label ?? "Pressure"} → ${data[1]}`
+							: status === 0xa0
+								? `Key pressure ${noteNumberToName(data[1])} → ${data[2]}`
+								: undefined
+	return action && `${action} · channel ${channel}`
+}
+
+const STICKS = ["Left stick", "Left stick", "Right stick", "Right stick"]
+/** Names gamepad buttons and sticks by their standard-layout position. */
+export function describeGamepadAction(buttons: number[], axes: number[]) {
+	return [
+		...buttons.map((index) => `Button ${index + 1}`),
+		...axes.map((index) => STICKS[index] ?? `Axis ${index + 1}`)
+	]
+		.filter((name, index, all) => all.indexOf(name) === index)
+		.join(" + ")
 }
 
 const gamepadName = (id: string) => id.replace(/\s*\(.*\)\s*$/, "").trim() || "Game controller"
@@ -131,21 +222,25 @@ export function createDeviceDetector(options: DetectorOptions) {
 		}
 		return changed
 	}
-	const add = (device: Omit<DetectedDevice, "activity">) => {
+	const add = (device: Omit<DetectedDevice, "activity" | "actions">) => {
 		if (devices.has(device.id)) {
 			return false
 		}
-		devices.set(device.id, { ...device, activity: 0 })
+		devices.set(device.id, { ...device, activity: 0, actions: 0 })
 		return true
 	}
-	const register = (id: string, count = 1) => {
+	// Every action is shown; only the first few count towards choosing the device.
+	const register = (id: string, action: string | undefined, count = 1) => {
 		const device = devices.get(id)
-		if (stopped || !device || device.activity >= threshold) {
+		if (stopped || !device) {
 			return
 		}
+		device.lastAction = action ?? device.lastAction
+		device.actions++
+		const choosing = device.activity < threshold
 		device.activity = Math.min(threshold, device.activity + count)
 		emit()
-		if (device.activity >= threshold) {
+		if (choosing && device.activity >= threshold) {
 			options.onActive(device)
 		}
 	}
@@ -183,7 +278,14 @@ export function createDeviceDetector(options: DetectorOptions) {
 					const status = data[0] & 0xf0
 					const noteOff = status === 0x80 || (status === 0x90 && (data[2] ?? 0) === 0)
 					if (data[0] < 0xf0 && !noteOff) {
-						register(id)
+						const profileId = devices.get(id)?.profile?.id
+						register(
+							id,
+							describeMidiMessage(
+								data,
+								profileId ? MIDI_DEVICE_PROFILES[profileId] : undefined
+							)
+						)
 					}
 				}
 				input.addEventListener(EVENT_MIDIMESSAGE, listener)
@@ -278,16 +380,24 @@ export function createDeviceDetector(options: DetectorOptions) {
 			padStates.set(pad.index, { buttons, axes })
 			if (!previous) {
 				// A pad that appears with a button down was revealed by that press.
-				if (buttons.some(Boolean)) {
-					register(`gamepad:${pad.index}`)
+				const held = buttons.flatMap((pressed, index) => (pressed ? [index] : []))
+				if (held.length) {
+					register(`gamepad:${pad.index}`, describeGamepadAction(held, []))
 				}
 				continue
 			}
-			const presses =
-				buttons.filter((pressed, index) => pressed && !previous.buttons[index]).length +
-				axes.filter((moved, index) => moved && !previous.axes[index]).length
-			if (presses) {
-				register(`gamepad:${pad.index}`, presses)
+			const pressed = buttons.flatMap((down, index) =>
+				down && !previous.buttons[index] ? [index] : []
+			)
+			const moved = axes.flatMap((tilted, index) =>
+				tilted && !previous.axes[index] ? [index] : []
+			)
+			if (pressed.length + moved.length) {
+				register(
+					`gamepad:${pad.index}`,
+					describeGamepadAction(pressed, moved),
+					pressed.length + moved.length
+				)
 			}
 		}
 		frame = requestFrame(poll)

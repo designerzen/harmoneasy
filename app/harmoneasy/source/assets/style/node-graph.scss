@@ -4146,6 +4146,17 @@ dialog.add-output-dialog {
 		gap: 2px;
 	}
 
+	.audition-composer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: var(--gap);
+	}
+
+	.audition-genre {
+		min-width: 10rem;
+	}
+
 	.audition-key {
 		padding-inline: 0;
 		touch-action: none;

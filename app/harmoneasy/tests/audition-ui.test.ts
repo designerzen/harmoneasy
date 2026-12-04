@@ -29,6 +29,41 @@ vi.mock("audiobus/hardware/midi-devices/device-profiles", () => ({
 	onMidiDeviceProfilesChanged: () => () => {}
 }))
 
+const composers = vi.hoisted(() => [] as any[])
+/** A composer that plays E4 when started and releases it when stopped */
+vi.mock("audiobus/io/inputs/input-composer", async () => {
+	const { INPUT_EVENT } = await import("../../../packages/audiobus/events/event-constants")
+	const { NOTE_ON, NOTE_OFF } = await import("../../../packages/audiobus/commands/commands")
+	const emit = (target: EventTarget, type: string) =>
+		target.dispatchEvent(
+			Object.assign(new Event(INPUT_EVENT), {
+				command: { type, number: 64, velocity: type === NOTE_ON ? 90 : 0, channel: 1 }
+			})
+		)
+	return {
+		default: class extends EventTarget {
+			options: any
+			destroyed = false
+			constructor(options: any) {
+				super()
+				this.options = options
+				composers.push(this)
+			}
+			startClock() {
+				emit(this, NOTE_ON)
+			}
+			updateTime() {}
+			stopClock() {
+				emit(this, NOTE_OFF)
+			}
+			destroy() {
+				this.destroyed = true
+			}
+		}
+	}
+})
+vi.mock("audiobus-input-composer", () => ({ GENRES: ["pop", "techno", "dnb"] }))
+
 const views: Array<{ destroy(): void }> = []
 afterEach(() => {
 	views.splice(0).forEach((view) => view.destroy())
@@ -301,4 +336,42 @@ it("keeps an output routed to the mixer after removing all outputs and committin
 	expect(channel).toBeTruthy()
 	expect(candidate.output.targets).toEqual(new Set([channel]))
 	expect(channel.targets).toEqual(new Set([mixer]))
+})
+
+it("lets procedural music from the composer play a trial, in a chosen style", async () => {
+	composers.length = 0
+	const { chain, context } = setup()
+	const device = synth()
+	chain.addOutput(device as any)
+	const picker = createTransformerPicker(context, { dialog: true })
+	views.push(picker)
+	document.body.append(picker.element)
+	card("Transposer").click()
+	await vi.waitFor(() =>
+		expect(document.querySelector(".audition-panel .audition-genre")).not.toBeNull()
+	)
+	expect(document.querySelector(".audition-genre")!.textContent).toContain("Drum and bass")
+	const toggle = panelButton("Play composer")
+	toggle.click()
+	await vi.waitFor(() => expect(device.noteOn).toHaveBeenCalled())
+	expect(composers[0].options.composer.genre).toBe("pop")
+	expect(toggle.getAttribute("aria-pressed")).toBe("true")
+	panelButton("Stop composer").click()
+	await vi.waitFor(() => expect(device.noteOff).toHaveBeenCalled())
+	expect(composers[0].destroyed).toBe(true)
+	expect(toggle.getAttribute("aria-pressed")).toBe("false")
+})
+
+it("stops the composer when the trial closes", async () => {
+	composers.length = 0
+	const { manager, context } = setup()
+	const picker = createTransformerPicker(context, { dialog: true })
+	views.push(picker)
+	document.body.append(picker.element)
+	card("Transposer").click()
+	panelButton("Play composer").click()
+	await vi.waitFor(() => expect(composers).toHaveLength(1))
+	panelButton("Cancel").click()
+	expect(composers[0].destroyed).toBe(true)
+	expect(manager.auditionChain).toBeNull()
 })

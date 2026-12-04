@@ -2,6 +2,8 @@
 import { afterEach, expect, it, vi } from "vitest"
 import {
 	createDeviceDetector,
+	describeGamepadAction,
+	describeMidiMessage,
 	describeMidiPort,
 	type DetectedDevice
 } from "../source/services/device-detector"
@@ -78,7 +80,12 @@ const apcMini = {
 	portNames: ["APC mini mk2"],
 	icon: "http://profiles.test/akai/apc-mini-mk2/icon.svg",
 	abilities: ["64 RGB clip buttons", "Nine faders"],
-	hardwareControls: ["CLIP BUTTONS: Row 1 clip 1", "FADERS: Track 1", "FADERS: Master"]
+	hardwareControls: ["CLIP BUTTONS: Row 1 clip 1", "FADERS: Track 1", "FADERS: Master"],
+	controls: [
+		{ id: "fader-1", label: "Track 1 fader", cc: 48 },
+		{ id: "clip-1", label: "Clip 1", message: { type: "note", number: 0 } }
+	],
+	gui: { type: "column", children: [] }
 } as unknown as MidiDeviceProfile
 
 const flush = () => new Promise((resolve) => setTimeout(resolve))
@@ -221,6 +228,70 @@ it("ticks a connected instrument without waiting for it to be played", async () 
 	next()
 	expect(dialog.querySelector<HTMLInputElement>('input[value="midi"]')!.checked).toBe(true)
 })
+it("says in words which key, knob or button was used, using profile control names", () => {
+	expect(describeMidiMessage([0x90, 60, 100])).toBe("Note C4, velocity 100 · channel 1")
+	expect(describeMidiMessage([0x90, 60, 0])).toBeUndefined()
+	expect(describeMidiMessage([0xf8])).toBeUndefined()
+	expect(describeMidiMessage([0xb1, 74, 64])).toBe("Control 74 → 64 · channel 2")
+	expect(describeMidiMessage([0xb0, 48, 90], apcMini)).toBe(
+		"Track 1 fader → 90 (CC 48) · channel 1"
+	)
+	expect(describeMidiMessage([0x90, 0, 127], apcMini)).toBe(
+		"Clip 1 · Note C-1, velocity 127 · channel 1"
+	)
+	expect(describeMidiMessage([0xe0, 0, 64])).toBe("Pitch bend → 0 · channel 1")
+	expect(describeMidiMessage([0xc0, 4])).toBe("Program 5 · channel 1")
+	expect(describeGamepadAction([0], [1, 2])).toBe("Button 1 + Left stick + Right stick")
+})
+
+it("shows each device's match, the input it ticks and what was just played", async () => {
+	MIDI_DEVICE_PROFILES[apcMini.id] = apcMini
+	const keys = new FakeMidiInput("a", "APC mini mk2", "AKAI")
+	stubMidi(keys, new FakeMidiInput("b", "Loopback"))
+	const trigger = document.createElement("button")
+	document.body.append(trigger)
+	const wizard = createSetupWizard(trigger, vi.fn())
+	stop = wizard.destroy
+	const dialog = wizard.element
+	dialog.showModal = vi.fn(() => dialog.setAttribute("open", ""))
+	trigger.click()
+	dialog.querySelector<HTMLInputElement>('input[value="play"]')!.click()
+	dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
+	dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
+	await flush()
+	const row = (id: string) => dialog.querySelector<HTMLElement>(`[data-device="midi:${id}"]`)!
+	expect(row("a").querySelector(".wizard-device-match")!.textContent).toBe(
+		'Recognised in the device library: Akai APC mini MK2 (port "APC mini mk2")'
+	)
+	expect(row("a").querySelector<HTMLImageElement>("img.wizard-device-icon")!.src).toBe(
+		apcMini.icon
+	)
+	expect(row("b").querySelector(".wizard-device-match")!.textContent).toContain(
+		"Not in the device library"
+	)
+	expect(row("b").querySelector("img")).toBeNull()
+	expect(row("a").textContent).toContain('Ticks "')
+	const before = row("a")
+	keys.send(0xb0, 48, 90)
+	expect(row("a")).toBe(before)
+	expect(row("a").querySelector(".wizard-device-action")!.textContent).toBe(
+		"You just used: Track 1 fader → 90 (CC 48) · channel 1"
+	)
+	expect(row("a").dataset.pulse).toBe("1")
+	keys.send(0x90, 0, 127)
+	expect(row("a").dataset.pulse).toBe("0")
+	expect(row("a").querySelector(".wizard-device-action")!.textContent).toContain("Clip 1")
+	expect(row("b").querySelector(".wizard-device-action")).toBeNull()
+	// Playing on after the device is chosen still reports what was used.
+	keys.send(0x90, 0, 127)
+	keys.send(0xb0, 48, 10)
+	expect(row("a").querySelector(".wizard-device-action")!.textContent).toContain("→ 10")
+	dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
+	const found = dialog.querySelector(".wizard-found")!
+	expect(found.textContent).toContain("Akai APC mini MK2")
+	expect(found.querySelector<HTMLImageElement>("img")!.src).toBe(apcMini.icon)
+})
+
 it("names MIDI ports from their midi-devices profile and lists what they can do", () => {
 	MIDI_DEVICE_PROFILES[apcMini.id] = apcMini
 	expect(describeMidiPort({ id: "x", name: "APC mini mk2", manufacturer: "AKAI" })).toEqual({
@@ -228,6 +299,8 @@ it("names MIDI ports from their midi-devices profile and lists what they can do"
 		port: "APC mini mk2",
 		profile: {
 			id: "akai-apc-mini-mk2",
+			name: "APC mini MK2",
+			manufacturer: "Akai",
 			description: "Clip launcher",
 			icon: apcMini.icon,
 			abilities: ["64 RGB clip buttons", "Nine faders"],

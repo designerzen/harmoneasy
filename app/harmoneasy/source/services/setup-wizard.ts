@@ -89,6 +89,21 @@ const DEVICE_ICONS: Record<DetectedDeviceKind, string> = {
 	camera: "hand",
 	microphone: "microphone"
 }
+const inputLabel = (input: WizardInput) => WIZARD_INPUTS.find((item) => item.id === input)!.label
+
+/** The device's midi-devices icon or artwork when matched, otherwise an icon for its kind. */
+function deviceIcon(device: DetectedDevice): HTMLElement {
+	if (!device.profile?.icon) {
+		return wizardIcon(DEVICE_ICONS[device.kind])
+	}
+	const image = document.createElement("img")
+	image.className = "wizard-device-icon"
+	image.src = device.profile.icon
+	// The name is written beside the picture, so the picture itself stays silent.
+	image.alt = ""
+	return image
+}
+
 const CONFIDENCE_LABELS: Record<SetupInterpretation["confidence"], string> = {
 	high: "a close match",
 	medium: "a likely match",
@@ -154,7 +169,7 @@ export function createSetupWizard(
 	// Devices the player chose by using them; each chooses its input only once per visit.
 	let claimed = new Set<string>()
 	// Plugged-in instruments found on the Connect step, which tick their input once per visit.
-	let discovered = new Map<string, { name: string; input: WizardInput }>()
+	let discovered = new Map<string, DetectedDevice & { input: WizardInput }>()
 	const stopDetector = () => {
 		detector?.stop()
 		detector = undefined
@@ -527,6 +542,22 @@ export function createSetupWizard(
 				paragraph(
 					`Ticked for the instruments you connected: ${found.map(({ name }) => name).join(", ")}.`
 				)
+				const list = document.createElement("ul")
+				list.className = "wizard-found"
+				list.setAttribute("aria-label", "Connected instruments and the inputs they ticked")
+				for (const device of found) {
+					const item = document.createElement("li")
+					item.dataset.device = device.id
+					const text = document.createElement("span")
+					const name = document.createElement("strong")
+					name.textContent = device.name
+					const input = document.createElement("small")
+					input.textContent = `Plays through: ${inputLabel(device.input)}`
+					text.append(name, input)
+					item.append(deviceIcon(device), text)
+					list.append(item)
+				}
+				question.append(list)
 			}
 			paragraph("Choose all that you want to use. You can play with more than one input.")
 			choices(
@@ -660,56 +691,103 @@ export function createSetupWizard(
 						? `Heard ${device.activity} of ${DEVICE_ACTIVITY_THRESHOLD}`
 						: "Waiting for you to play it"
 					: "Available"
+		const match = (device: DetectedDevice) =>
+			device.kind !== "midi"
+				? undefined
+				: device.profile
+					? `Recognised in the device library: ${device.profile.manufacturer} ${device.profile.name}${device.port ? ` (port "${device.port}")` : ""}`
+					: "Not in the device library yet, so shown by the name your browser reports"
+		const line = (parent: HTMLElement, className: string, text?: string) => {
+			let element = parent.querySelector<HTMLElement>(`.${className}`)
+			if (!text) {
+				element?.remove()
+				return
+			}
+			if (!element) {
+				element = document.createElement("small")
+				element.className = className
+				parent.append(element)
+			}
+			element.textContent = text
+		}
+		// Rows update in place, so a stream of notes does not rebuild images or move focus.
+		const rows = new Map<string, HTMLLIElement>()
+		const row = (device: DetectedDevice) => {
+			let item = rows.get(device.id)
+			if (!item) {
+				item = document.createElement("li")
+				item.dataset.device = device.id
+				const name = document.createElement("span")
+				name.className = "wizard-device-text"
+				name.append(document.createElement("strong"))
+				item.append(document.createElement("span"), name)
+				rows.set(device.id, item)
+			}
+			item.dataset.state = claimed.has(device.id)
+				? "chosen"
+				: device.activity
+					? "active"
+					: "idle"
+			if (device.actions) {
+				item.dataset.pulse = String(device.actions % 2)
+			}
+			const iconKey = device.profile?.icon ?? device.kind
+			if (item.dataset.icon !== iconKey) {
+				item.dataset.icon = iconKey
+				item.firstElementChild!.replaceWith(deviceIcon(device))
+			}
+			const text = item.querySelector<HTMLElement>(".wizard-device-text")!
+			text.querySelector("strong")!.textContent = device.name
+			line(text, "wizard-device-match", match(device))
+			line(
+				text,
+				"wizard-device-state",
+				[
+					state(device),
+					device.input ? `Ticks "${inputLabel(device.input)}"` : undefined,
+					device.kind === "midi" && !device.profile ? undefined : device.port
+				]
+					.filter(Boolean)
+					.join(" · ")
+			)
+			const features = device.profile
+				? device.profile.abilities.length
+					? device.profile.abilities
+					: device.profile.controls
+				: []
+			line(
+				text,
+				"wizard-device-abilities",
+				features.length ? features.join(" · ") : device.profile?.description
+			)
+			line(
+				text,
+				"wizard-device-action",
+				device.lastAction ? `You just used: ${device.lastAction}` : undefined
+			)
+			return item
+		}
 		const show = (devices: readonly DetectedDevice[]) => {
 			if (!devices.length) {
+				rows.clear()
 				const empty = document.createElement("li")
 				empty.textContent =
 					"No devices found yet. Connect one, or press a button on a game controller to wake it."
 				list.replaceChildren(empty)
 				return
 			}
-			list.replaceChildren(
-				...devices.map((device) => {
-					const item = document.createElement("li")
-					item.dataset.device = device.id
-					item.dataset.state = claimed.has(device.id)
-						? "chosen"
-						: device.activity
-							? "active"
-							: "idle"
-					const name = document.createElement("span")
-					name.textContent = device.name
-					const detail = document.createElement("small")
-					detail.textContent = [state(device), device.port].filter(Boolean).join(" · ")
-					name.append(detail)
-					const features = device.profile
-						? device.profile.abilities.length
-							? device.profile.abilities
-							: device.profile.controls
-						: []
-					if (features.length) {
-						const abilities = document.createElement("small")
-						abilities.className = "wizard-device-abilities"
-						abilities.textContent = features.join(" · ")
-						name.append(abilities)
-					} else if (device.profile?.description) {
-						const about = document.createElement("small")
-						about.className = "wizard-device-abilities"
-						about.textContent = device.profile.description
-						name.append(about)
-					}
-					let icon: HTMLElement = wizardIcon(DEVICE_ICONS[device.kind])
-					if (device.profile?.icon) {
-						const image = document.createElement("img")
-						image.className = "wizard-device-icon"
-						image.src = device.profile.icon
-						image.alt = ""
-						icon = image
-					}
-					item.append(icon, name)
-					return item
-				})
-			)
+			for (const id of rows.keys()) {
+				if (!devices.some((device) => device.id === id)) {
+					rows.delete(id)
+				}
+			}
+			const items = devices.map(row)
+			if (
+				items.length !== list.children.length ||
+				items.some((item, index) => list.children[index] !== item)
+			) {
+				list.replaceChildren(...items)
+			}
 		}
 		show([])
 		const discover = (devices: readonly DetectedDevice[]) => {
@@ -722,7 +800,7 @@ export function createSetupWizard(
 				) {
 					continue
 				}
-				discovered.set(device.id, { name: device.name, input: device.input })
+				discovered.set(device.id, device as DetectedDevice & { input: WizardInput })
 				if (!answers.inputs.includes(device.input)) {
 					answers.inputs = [...answers.inputs, device.input]
 					interpretation = undefined
@@ -739,7 +817,7 @@ export function createSetupWizard(
 					return
 				}
 				claimed.add(device.id)
-				const label = WIZARD_INPUTS.find((item) => item.id === device.input)!.label
+				const label = inputLabel(device.input)
 				if (!answers.inputs.includes(device.input)) {
 					answers.inputs = [...answers.inputs, device.input]
 					interpretation = undefined
@@ -752,7 +830,7 @@ export function createSetupWizard(
 					checkbox.checked = true
 				}
 				next.disabled = false
-				status.textContent = `${device.name} chosen: ${label}.`
+				status.textContent = `${device.name} chosen: it ticks "${label}".`
 				show(detector?.devices() ?? [])
 			}
 		})

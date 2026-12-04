@@ -9,13 +9,14 @@ import {
 	INPUT_EVENT
 } from "audiobus/events/event-constants"
 import { NOTE_OFF, NOTE_ON } from "audiobus/commands/commands"
-import { musicalCommand } from "audiobus/io/event-clip"
+import { clipCommand, musicalCommand } from "audiobus/io/event-clip"
 import { noteNumberToName } from "audiobus/conversion/note-to-name"
 import type IOChain from "audiobus/io/IO-chain"
 import type { IAudioCommand } from "audiobus/commands/audio-command-interface"
 import { announceLive } from "../../libs/dialog-utils"
 import type { ChainUIContext } from "./chain-ui-context"
 import { mountDeviceGui } from "./device-gui-views"
+import { createAuditionComposer } from "./audition-composer"
 import { element, button } from "./dom"
 
 export type AuditionKind = "input" | "output" | "effect" | "transformer"
@@ -55,6 +56,7 @@ export function createAuditionPanel(
 	let connecting: Promise<void> | undefined
 	let destroyed = false
 	let releaseGui = () => {}
+	let composer: ReturnType<typeof createAuditionComposer> | undefined
 
 	const panel = element("section", "audition-panel nodrag nopan nowheel")
 	panel.id = `audition-${crypto.randomUUID()}`
@@ -64,7 +66,7 @@ export function createAuditionPanel(
 		"audition-status",
 		kind === "input"
 			? `Play ${name} to hear it. ${chain.options.name ?? "This chain"} is muted while you try it.`
-			: `Play a note to hear ${name}. ${chain.options.name ?? "This chain"} is muted while you try it.`
+			: `Play a note, or the composer, to hear ${name}. ${chain.options.name ?? "This chain"} is muted while you try it.`
 	)
 	status.setAttribute("role", "status")
 	panel.append(status)
@@ -159,7 +161,16 @@ export function createAuditionPanel(
 			)
 			keys.append(key)
 		}
-		row.append(keys)
+		// Or let procedural music play it, in a style of your choosing.
+		composer = createAuditionComposer({
+			name,
+			bpm: () => audition.timer.BPM ?? 120,
+			play: (command) =>
+				void send([clipCommand(command, audition.timer.now)]).catch((error) =>
+					announceLive(`Could not play ${name}: ${String(error)}`, "assertive")
+				)
+		})
+		row.append(keys, composer.element)
 	}
 
 	const connectable =
@@ -253,6 +264,7 @@ export function createAuditionPanel(
 	return {
 		element: panel,
 		commit,
+		composer,
 		/** Settles once any connect or disconnect in progress has finished */
 		settled: () => connecting ?? Promise.resolve(),
 		/** End the audition; the caller then adds or discards the candidate. */
@@ -260,6 +272,8 @@ export function createAuditionPanel(
 			if (destroyed) {
 				return
 			}
+			// The composer releases its notes while the audition can still play them.
+			composer?.destroy()
 			destroyed = true
 			abort.abort()
 			timers.forEach(clearTimeout)

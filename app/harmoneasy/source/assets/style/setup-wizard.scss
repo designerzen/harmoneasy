@@ -141,14 +141,23 @@
 			border: 1px dashed var(--col-line-strong);
 			border-radius: var(--radius-md);
 		}
-		.wizard-device-icon {
-			width: 1.6rem;
-			height: 1.6rem;
-			flex: 0 0 1.6rem;
-			object-fit: contain;
+		.wizard-device-text {
+			display: grid;
+			gap: 0.1rem;
+			min-width: 0;
 		}
 		.wizard-device-abilities {
 			@include readable-text(var(--col-bg), var(--col-fg));
+		}
+		.wizard-device-action {
+			font-variant-numeric: tabular-nums;
+			font-weight: 600;
+		}
+		li[data-pulse="0"] {
+			animation: wizard-device-pulse-even 0.4s ease-out;
+		}
+		li[data-pulse="1"] {
+			animation: wizard-device-pulse-odd 0.4s ease-out;
 		}
 		li[data-state="active"] {
 			border-style: solid;
@@ -161,6 +170,29 @@
 			small {
 				@include readable-text(var(--col-accent-soft), var(--col-muted));
 			}
+		}
+	}
+	.wizard-device-icon {
+		width: 2.5rem;
+		height: 2.5rem;
+		flex: 0 0 2.5rem;
+		object-fit: contain;
+	}
+	.wizard-found {
+		display: grid;
+		gap: 0.4rem;
+		list-style: none;
+		padding: 0;
+		li {
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
+			padding: 0.5rem 0.8rem;
+			border: 1px solid var(--col-accent);
+			border-radius: var(--radius-md);
+		}
+		span {
+			display: grid;
 		}
 	}
 	.wizard-describe-actions,
@@ -306,5 +338,21 @@
 		.wizard-body {
 			padding-inline: 0.75rem;
 		}
+	}
+}
+// Two identical animations, alternated per action, so every action restarts the flash.
+@keyframes wizard-device-pulse-even {
+	from {
+		box-shadow: 0 0 0 3px var(--col-accent);
+	}
+}
+@keyframes wizard-device-pulse-odd {
+	from {
+		box-shadow: 0 0 0 3px var(--col-accent);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.wizard-devices li[data-pulse] {
+		animation: none;
 	}
 }
