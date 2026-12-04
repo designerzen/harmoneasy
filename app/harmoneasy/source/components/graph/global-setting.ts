@@ -11,11 +11,26 @@ const GLOBAL_OFF_HINT = "Turning global off keeps it in this chain only."
 export function createGlobalSwitch(
 	checked: boolean,
 	onChange: (global: boolean) => void,
-	{ label = "Global", hint = GLOBAL_HINT }: { label?: string; hint?: string } = {}
+	{
+		label = "Global",
+		hint = GLOBAL_HINT,
+		compact = false
+	}: { label?: string; hint?: string; compact?: boolean } = {}
 ) {
-	const host = element("div", "global-setting")
+	const host = element(
+		"div",
+		compact ? "global-setting global-setting-compact" : "global-setting"
+	)
 	const toggle = gadgetSwitch(label, checked, onChange)
-	const description = element("p", "global-setting-hint", hint)
+	// Compact switches sit in a title bar, so the hint is a tooltip and a screen reader description.
+	const description = element(
+		"p",
+		compact ? "global-setting-hint sr-only" : "global-setting-hint",
+		hint
+	)
+	if (compact) {
+		host.title = hint
+	}
 	description.id = `global-hint-${crypto.randomUUID()}`
 	toggle.control.setAttribute("aria-describedby", description.id)
 	host.append(toggle.host, description)

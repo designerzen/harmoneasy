@@ -3,6 +3,7 @@ import { createTransformerPicker } from "./Transformers"
 import { createDevicePicker } from "./DevicePicker"
 import type { ChainUIContext } from "./chain-ui-context"
 import { element, button, icon, type NativeView } from "./dom"
+import { createPickerHeader } from "./picker-header"
 
 export function createChainSidebar(context: ChainUIContext) {
 	const tabs = ["Inputs", "Transformers", "Outputs", "Effects"]
@@ -87,14 +88,16 @@ export function createChainSidebar(context: ChainUIContext) {
 		close.setAttribute("aria-label", "Close sidebar")
 		close.title = `Close ${tabs[index]}`
 		const content = element("div", "chain-sidebar-content")
+		const slots = createPickerHeader(tabs[index])
 		picker =
 			index === 1
-				? createTransformerPicker(context)
+				? createTransformerPicker(context, slots)
 				: createDevicePicker(context, {
 						direction: index === 0 ? "input" : "output",
-						audioProcessorsOnly: index === 3
+						audioProcessorsOnly: index === 3,
+						...slots
 					})
-		content.append(picker.element)
+		content.append(slots.header, picker.element)
 		panels[index].append(close, content)
 		update()
 	}

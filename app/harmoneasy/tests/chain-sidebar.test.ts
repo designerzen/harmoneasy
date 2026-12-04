@@ -27,6 +27,7 @@ vi.mock("audiobus/midi/shared-webmidi", () => ({ sharedWebMidi: mocks.midi }))
 const context = {
 	chainId: "lead",
 	chain: {
+		options: {},
 		inputManager: { getFactories: mocks.inputs },
 		outputManager: { getFactories: mocks.outputs },
 		transformerManager: { activeTransformers: [] },
@@ -38,9 +39,34 @@ const context = {
 		outputMixer: { context: "audio" },
 		addDevice: mocks.addDevice,
 		addTransformer: mocks.addTransformer,
-		attachDevice: mocks.attachDevice
+		attachDevice: mocks.attachDevice,
+		auditionChain: null as any,
+		transportRunning: false,
+		/** Dialog cards open a trial in a stand-in copy of the chain */
+		beginAudition(_chainId: string, place: (copy: any) => void) {
+			const copy = Object.assign(new EventTarget(), {
+				timer: { now: 0 },
+				isDestroyed: false,
+				addInput() {},
+				addOutput() {},
+				removeInput() {},
+				removeOutput() {},
+				setTransformers() {},
+				transformerManager: { getTransformers: () => [] }
+			})
+			place(copy)
+			this.auditionChain = copy
+			return copy
+		},
+		endAudition() {
+			this.auditionChain = null
+		},
+		discardDevice() {}
 	})
 } as any
+/** Confirm the trial a dialog card opened */
+const addTried = () =>
+	runUI(async () => document.querySelector<HTMLButtonElement>(".audition-commit")!.click())
 vi.mock("audiobus/io/input-factory", () => ({ createInputById: mocks.input }))
 vi.mock("audiobus/io/output-factory", () => ({ createOutputById: mocks.output }))
 vi.mock("audiobus/instruments/instrument-factory-ui.ts", () => ({
@@ -50,7 +76,14 @@ vi.mock("audiobus/instruments/instrument-factory-ui.ts", () => ({
 vi.mock("audiobus/io/transformer-factory", async (importOriginal) => ({
 	...(await importOriginal<typeof import("audiobus/io/transformer-factory")>()),
 	TRANSFORMERS: ["Transposer", "Chordifier"],
-	tranformerFactory: (type: string) => ({ type })
+	tranformerFactory: (type: string) =>
+		Object.defineProperties(
+			{ type },
+			{
+				exportConfig: { value: () => JSON.stringify({ type }) },
+				destroy: { value: () => {} }
+			}
+		)
 }))
 
 let view: { element: HTMLElement; destroy(): void }
@@ -281,7 +314,9 @@ it("groups output engines with instruments and combines type, subtype, category 
 	expect(mocks.output).toHaveBeenCalledWith("supersonic", expect.anything())
 	await selectFilter(host, "type:visual")
 	expect(host.querySelectorAll(".choice-group")).toHaveLength(0)
-	expect(host.querySelector('[role="status"]')?.textContent).toContain("No outputs match")
+	expect(host.querySelector('.device-picker [role="status"]')?.textContent).toContain(
+		"No outputs match"
+	)
 })
 
 it.each(["input", "output"] as const)(
@@ -317,6 +352,8 @@ it.each(["input", "output"] as const)(
 		)
 		await runUI(async () => cards[0].click())
 		expect(direction === "input" ? mocks.input : mocks.instrument).toHaveBeenCalled()
+		expect(close).not.toHaveBeenCalled()
+		await addTried()
 		expect(close).toHaveBeenCalledOnce()
 	}
 )
@@ -374,6 +411,8 @@ it.each(["input", "output"] as const)(
 			})
 		)
 		expect(connect).toHaveBeenCalledOnce()
+		expect(mocks.addDevice).not.toHaveBeenCalled()
+		await addTried()
 		expect(mocks.addDevice).toHaveBeenCalledWith(expect.anything(), created, direction, {
 			global: false
 		})
@@ -487,6 +526,7 @@ it("filters transformer groups in both the sidebar and dialog", async () => {
 	expect(button.querySelector("span:last-of-type")?.textContent).toBe("Transposer")
 	expect(button.querySelector(".item-description")?.textContent).toContain("Shifts notes")
 	await runUI(async () => button.click())
+	await addTried()
 	expect(mocks.addTransformer).toHaveBeenCalledWith(
 		context.chain,
 		{ type: "Transposer" },

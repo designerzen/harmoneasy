@@ -122,6 +122,33 @@
 			gap: 0.75rem;
 		}
 	}
+	.wizard-devices {
+		margin-top: 1rem;
+		ul {
+			display: grid;
+			gap: 0.4rem;
+			list-style: none;
+			padding: 0;
+		}
+		li {
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
+			margin: 0;
+			padding: 0.5rem 0.8rem;
+			border: 1px dashed var(--col-line-strong);
+			border-radius: var(--radius-md);
+		}
+		li[data-state="active"] {
+			border-style: solid;
+			border-color: var(--col-accent);
+		}
+		li[data-state="chosen"] {
+			border-style: solid;
+			border-color: var(--col-accent);
+			background: var(--col-accent-soft);
+		}
+	}
 	.wizard-describe-actions,
 	.wizard-alternatives {
 		display: flex;

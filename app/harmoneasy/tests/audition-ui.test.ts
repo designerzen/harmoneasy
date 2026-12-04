@@ -59,10 +59,9 @@ const synth = () =>
 		},
 		{ factory: "output", type: "synth" }
 	)
-const tryButton = (name: string) =>
-	[...document.querySelectorAll<HTMLButtonElement>(".device-try")].find((button) =>
-		button.getAttribute("aria-label")?.startsWith(`Try ${name} `)
-	)!
+/** In the add dialogs a card opens its trial inline */
+const card = (id: string) =>
+	document.querySelector<HTMLButtonElement>(`.grid-item[data-choice="${id}"]`)!
 const panelButton = (text: string) =>
 	[...document.querySelectorAll<HTMLButtonElement>(".audition-panel button")].find(
 		(button) => button.textContent === text
@@ -87,24 +86,28 @@ async function outputPicker(context: ReturnType<typeof setup>["context"]) {
 	const picker = createDevicePicker(context, { direction: "output", dialog: true, onAdded })
 	views.push(picker)
 	document.body.append(picker.element)
-	await vi.waitFor(() => expect(tryButton("Synth")).toBeTruthy())
+	await vi.waitFor(() => expect(card("synth")).toBeTruthy())
 	return { picker, onAdded }
 }
 
-it("tries an output in a muted copy of the chain, then adds it exactly as configured", async () => {
+it("opens a trial inline under the chosen card, then adds the device exactly as configured", async () => {
 	const { manager, chain, context } = setup()
 	const device = synth()
 	factories.createOutput.mockResolvedValue(device)
 	const { onAdded } = await outputPicker(context)
-	await runUI(async () => tryButton("Synth").click())
+	await runUI(async () => card("synth").click())
 	await vi.waitFor(() => expect(document.querySelector(".audition-panel")).not.toBeNull())
+	expect(card("synth").closest("li")!.querySelector(".audition-panel")).not.toBeNull()
+	expect(card("synth").getAttribute("aria-expanded")).toBe("true")
 	expect(manager.auditionChain?.outputs).toContain(device)
 	expect(chain.isActive).toBe(false)
 	expect(chain.outputs).not.toContain(device)
 	expect(document.querySelectorAll(".audition-key")).toHaveLength(8)
+	// One clear primary action
+	expect(document.querySelectorAll(".audition-panel button.primary")).toHaveLength(1)
+	expect(document.querySelector(".device-try")).toBeNull()
 	panelButton("Add Synth").click()
 	await vi.waitFor(() => expect(manager.auditionChain).toBeNull())
-	expect(manager.auditionChain).toBeNull()
 	expect(chain.isActive).toBe(true)
 	expect(chain.outputs).toContain(device)
 	expect(manager.isGlobalDevice(device)).toBe(false)
@@ -112,14 +115,15 @@ it("tries an output in a muted copy of the chain, then adds it exactly as config
 	expect(device.destroy).not.toHaveBeenCalled()
 })
 
-it("adds a tried output to every chain when Global is switched on in the audition", async () => {
+it("adds a tried output to every chain when the header Global switch is on", async () => {
 	const { manager, chain, other, context } = setup()
 	const device = synth()
 	factories.createOutput.mockResolvedValue(device)
-	await outputPicker(context)
-	await runUI(async () => tryButton("Synth").click())
+	const { picker } = await outputPicker(context)
+	await runUI(async () => card("synth").click())
 	await vi.waitFor(() => expect(document.querySelector(".audition-panel")).not.toBeNull())
-	setGlobal(document.querySelector(".audition-panel")!, true)
+	expect(document.querySelector(".audition-panel ui-switch")).toBeNull()
+	setGlobal(picker.element, true)
 	panelButton("Add Synth").click()
 	await vi.waitFor(() => expect(manager.auditionChain).toBeNull())
 	expect(manager.isGlobalDevice(device)).toBe(true)
@@ -127,30 +131,33 @@ it("adds a tried output to every chain when Global is switched on in the auditio
 	expect(other.outputs).toContain(device)
 })
 
-it("discards a tried output when going back to the list", async () => {
+it("discards a tried output on Cancel", async () => {
 	const { manager, chain, context } = setup()
 	const device = synth()
 	factories.createOutput.mockResolvedValue(device)
 	await outputPicker(context)
-	await runUI(async () => tryButton("Synth").click())
+	await runUI(async () => card("synth").click())
 	await vi.waitFor(() => expect(document.querySelector(".audition-panel")).not.toBeNull())
-	panelButton("Back to list").click()
+	panelButton("Cancel").click()
 	expect(document.querySelector(".audition-panel")).toBeNull()
+	expect(card("synth").getAttribute("aria-expanded")).toBe("false")
 	expect(manager.auditionChain).toBeNull()
 	expect(chain.isActive).toBe(true)
 	expect(chain.outputs).not.toContain(device)
 	await vi.waitFor(() => expect(device.destroy).toHaveBeenCalled())
 })
 
-it("adds the global switch to the dialog header and applies it to quick adds", async () => {
-	const { manager, other, context } = setup()
+it("closes the trial when its card is chosen again", async () => {
+	const { manager, context } = setup()
 	const device = synth()
 	factories.createOutput.mockResolvedValue(device)
-	const { picker } = await outputPicker(context)
-	setGlobal(picker.element, true)
-	await runUI(async () => document.querySelector<HTMLButtonElement>(".grid-item")!.click())
-	await vi.waitFor(() => expect(manager.isGlobalDevice(device)).toBe(true))
-	expect(other.outputs).toContain(device)
+	await outputPicker(context)
+	await runUI(async () => card("synth").click())
+	await vi.waitFor(() => expect(document.querySelector(".audition-panel")).not.toBeNull())
+	await runUI(async () => card("synth").click())
+	expect(document.querySelector(".audition-panel")).toBeNull()
+	expect(manager.auditionChain).toBeNull()
+	await vi.waitFor(() => expect(device.destroy).toHaveBeenCalled())
 })
 
 it("tries a transformer with its settings and adds a copy configured the same way", () => {
@@ -159,13 +166,14 @@ it("tries a transformer with its settings and adds a copy configured the same wa
 	const picker = createTransformerPicker(context, { dialog: true, onAdded })
 	views.push(picker)
 	document.body.append(picker.element)
-	tryButton("Transposer").click()
+	card("Transposer").click()
 	const audition = manager.auditionChain!
 	const [candidate] = audition.transformerManager.getTransformers()
 	expect(candidate.type).toBe("Transposer")
 	expect(chain.isActive).toBe(false)
+	expect(card("Transposer").closest("li")!.querySelector(".audition-panel")).not.toBeNull()
 	candidate.setControlValue("distance", 12)
-	setGlobal(document.querySelector(".audition-panel")!, true)
+	setGlobal(picker.element, true)
 	panelButton("Add Transposer").click()
 	expect(manager.auditionChain).toBeNull()
 	const [added] = chain.transformerManager.getTransformers()
@@ -176,11 +184,28 @@ it("tries a transformer with its settings and adds a copy configured the same wa
 	expect(onAdded).toHaveBeenCalledOnce()
 })
 
+it("keeps the trial open while searching, and ends it when its card is filtered out", () => {
+	const { manager, context } = setup()
+	const picker = createTransformerPicker(context, { dialog: true })
+	views.push(picker)
+	document.body.append(picker.element)
+	card("Transposer").click()
+	const search = picker.element.querySelector<HTMLInputElement>("input")!
+	search.value = "Trans"
+	search.dispatchEvent(new Event("input"))
+	expect(card("Transposer").closest("li")!.querySelector(".audition-panel")).not.toBeNull()
+	expect(manager.auditionChain).not.toBeNull()
+	search.value = "Chordifier"
+	search.dispatchEvent(new Event("input"))
+	expect(document.querySelector(".audition-panel")).toBeNull()
+	expect(manager.auditionChain).toBeNull()
+})
+
 it("ends the audition when the dialog closes", () => {
 	const { manager, chain, context } = setup()
 	const picker = createTransformerPicker(context, { dialog: true })
 	document.body.append(picker.element)
-	tryButton("Transposer").click()
+	card("Transposer").click()
 	expect(manager.auditionChain).not.toBeNull()
 	picker.destroy()
 	expect(manager.auditionChain).toBeNull()
@@ -188,15 +213,15 @@ it("ends the audition when the dialog closes", () => {
 	expect(chain.transformerManager.getTransformers()).toEqual([])
 })
 
-it("hides the Global switch when swapping, since the replacement keeps the original's setting", () => {
+it("offers no Global switch when swapping, since the replacement keeps the original's setting", () => {
 	const { manager, chain, other, context } = setup()
 	const original = tranformerFactory("Transposer") as any
 	manager.addTransformer(chain, original, { global: true })
 	const picker = createTransformerPicker(context, { dialog: true, replacing: original })
 	views.push(picker)
 	document.body.append(picker.element)
-	tryButton("Chordifier").click()
-	expect(document.querySelector(".audition-panel ui-switch")).toBeNull()
+	card("Chordifier").click()
+	expect(document.querySelector("ui-switch")).toBeNull()
 	panelButton("Swap in Chordifier").click()
 	expect(chain.transformerManager.getTransformers()[0].type).toBe("Chordifier")
 	expect(other.transformerManager.getTransformers()[0].type).toBe("Chordifier")
@@ -211,10 +236,11 @@ it("balances note-offs when test notes overlap", async () => {
 		const picker = createTransformerPicker(context, { dialog: true })
 		views.push(picker)
 		document.body.append(picker.element)
-		tryButton("Transposer").click()
-		panelButton("Play test phrase").click()
+		card("Transposer").click()
+		const key = document.querySelector<HTMLButtonElement>(".audition-key")!
+		key.dispatchEvent(new MouseEvent("click", { detail: 0 }))
 		await vi.advanceTimersByTimeAsync(100)
-		panelButton("Play test phrase").click()
+		key.dispatchEvent(new MouseEvent("click", { detail: 0 }))
 		await vi.advanceTimersByTimeAsync(5000)
 		expect(device.noteOn.mock.calls.length).toBeGreaterThan(0)
 		expect(device.noteOff.mock.calls.length).toBe(device.noteOn.mock.calls.length)

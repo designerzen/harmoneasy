@@ -16,6 +16,7 @@ import { createCommandPalette } from "./services/command-palette"
 import { registerInterfaceCommands } from "./services/interface-commands"
 import { registerApplicationCommands } from "./services/application-commands"
 import { createRemoteControlButton } from "./services/remote-control-window"
+import { createAppFullscreen } from "./services/app-fullscreen"
 import { createThemeControls } from "./services/theme"
 import {
 	applySensoryPreset,
@@ -118,6 +119,7 @@ createHelpMenu(document, { openAbout: about.open, openPluginGuide: pluginGuide.o
 createCommandPalette(document)
 registerInterfaceCommands(document)
 createRemoteControlButton(document)
+createAppFullscreen(document)
 
 const storage = hasOPFS() ? new OPFSStorage() : null
 const recorder: AudioEventRecorder = new AudioEventRecorder()

@@ -37,7 +37,8 @@ export function createClassificationFilter({
 			update(items, search)
 			onChange(selection())
 		}
-		wrapper.append(element("span"), select)
+		// The field name is in the first option and the accessible name, so it needs no visible label.
+		wrapper.append(element("span", "sr-only"), select)
 		host.append(wrapper)
 		controls.set(field, { label: wrapper, select })
 	}
@@ -53,6 +54,7 @@ export function createClassificationFilter({
 			}
 			control.label.querySelector("span")!.textContent = group.label
 			control.select.setAttribute("aria-label", `${label}: ${group.label}`)
+			control.select.title = group.label
 			const allLabel =
 				field === "category"
 					? "All categories"

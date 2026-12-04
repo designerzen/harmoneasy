@@ -5,6 +5,7 @@ import {
 	EVENT_POINTER_DOWN,
 	EVENT_POINTER_LEAVE,
 	EVENT_POINTER_UP,
+	EVENT_TOGGLE,
 	INPUT_EVENT
 } from "audiobus/events/event-constants"
 import { NOTE_OFF, NOTE_ON } from "audiobus/commands/commands"
@@ -15,7 +16,6 @@ import type { IAudioCommand } from "audiobus/commands/audio-command-interface"
 import { announceLive } from "../../libs/dialog-utils"
 import type { ChainUIContext } from "./chain-ui-context"
 import { mountDeviceGui } from "./device-gui-views"
-import { createGlobalSwitch } from "./global-setting"
 import { element, button } from "./dom"
 
 export type AuditionKind = "input" | "output" | "effect" | "transformer"
@@ -23,30 +23,24 @@ export type AuditionKind = "input" | "output" | "effect" | "transformer"
 export interface AuditionOptions {
 	kind: AuditionKind
 	name: string
-	description?: string
 	/** The device or transformer being tried */
 	candidate: any
 	/** Put the candidate into the audition chain (a copy of the current chain) */
 	place(chain: IOChain): void
-	/** Omit for swaps: a replacement keeps the replaced item's global setting */
-	global?: boolean
-	onGlobalChange(global: boolean): void
 	commitLabel: string
 	/** Add the candidate, as configured, to the real chain */
 	onCommit(): Promise<void> | void
-	onBack(): void
+	onCancel(): void
 }
 
 /** One octave from middle C, for trying outputs, effects and transformers */
 const TEST_NOTES = [60, 62, 64, 65, 67, 69, 71, 72]
-const PHRASE = [60, 64, 67, 72, 67, 64, 60]
 const NOTE_LENGTH = 350
-const PHRASE_STEP = 220
 
 /**
- * Try a device or transformer before adding it. It plays in a copy of the
- * current chain (the chain itself is muted meanwhile), shows its full controls,
- * and is added exactly as configured.
+ * Try a device or transformer inline, beneath its card, before adding it. It
+ * plays through a copy of the current chain (the chain itself is muted
+ * meanwhile), offers its full settings, and is added exactly as configured.
  */
 export function createAuditionPanel(
 	{ chain, chainId, manager }: ChainUIContext,
@@ -63,19 +57,16 @@ export function createAuditionPanel(
 	let releaseGui = () => {}
 
 	const panel = element("section", "audition-panel nodrag nopan nowheel")
+	panel.id = `audition-${crypto.randomUUID()}`
 	panel.setAttribute("aria-label", `Try ${name}`)
-	const heading = element("h3", "audition-title", `Trying ${name}`)
-	heading.tabIndex = -1
 	const status = element(
 		"p",
 		"audition-status",
-		`Playing through a copy of ${chain.options.name ?? "this chain"}. The chain is muted until you add ${name} or go back.`
+		kind === "input"
+			? `Play ${name} to hear it. ${chain.options.name ?? "This chain"} is muted while you try it.`
+			: `Play a note to hear ${name}. ${chain.options.name ?? "This chain"} is muted while you try it.`
 	)
 	status.setAttribute("role", "status")
-	panel.append(heading)
-	if (options.description) {
-		panel.append(element("p", "audition-description", options.description))
-	}
 	panel.append(status)
 
 	const send = async (commands: IAudioCommand[]) => {
@@ -115,32 +106,28 @@ export function createAuditionPanel(
 			})
 		]).catch((error) => announceLive(`Could not play ${name}: ${String(error)}`, "assertive"))
 	}
-	const later = (action: () => void, delay: number) => {
+	const tap = (number: number) => {
+		note(number, true)
 		const timer = setTimeout(() => {
 			timers.delete(timer)
-			action()
-		}, delay)
+			note(number, false)
+		}, NOTE_LENGTH)
 		timers.add(timer)
 	}
-	const tap = (number: number, at = 0) => {
-		later(() => note(number, true), at)
-		later(() => note(number, false), at + NOTE_LENGTH)
-	}
 
+	const row = element("div", "audition-play")
 	if (kind === "input") {
-		const heard = element("p", "audition-heard", `Play ${name} to hear it through this chain.`)
-		heard.setAttribute("aria-live", "polite")
+		status.setAttribute("aria-live", "polite")
 		audition.addEventListener(
 			INPUT_EVENT,
 			(event) => {
 				const command = (event as Event & { command?: IAudioCommand }).command
 				if (command?.type === NOTE_ON) {
-					heard.textContent = `Receiving: ${noteNumberToName(command.number)}`
+					status.textContent = `Receiving ${noteNumberToName(command.number)}`
 				}
 			},
 			{ signal: abort.signal }
 		)
-		panel.append(heard)
 	} else {
 		const keys = element("div", "audition-keys")
 		keys.setAttribute("role", "group")
@@ -172,12 +159,7 @@ export function createAuditionPanel(
 			)
 			keys.append(key)
 		}
-		const phrase = button(
-			"Play test phrase",
-			() => PHRASE.forEach((number, index) => tap(number, index * PHRASE_STEP)),
-			"audition-phrase"
-		)
-		panel.append(keys, phrase)
+		row.append(keys)
 	}
 
 	const connectable =
@@ -225,26 +207,37 @@ export function createAuditionPanel(
 			}
 		}
 		label()
-		panel.append(connection)
+		row.append(connection)
+	}
+	if (row.childElementCount) {
+		panel.append(row)
 	}
 
-	const controls = element("div", "audition-controls")
-	controls.setAttribute("role", "group")
-	controls.setAttribute("aria-label", `${name} settings`)
+	// Every setting stays available, folded away so playing and adding lead.
 	if (candidate.createGui) {
-		releaseGui = mountDeviceGui(candidate, controls, true)
-	} else {
-		controls.textContent = `${name} has no settings to adjust.`
-	}
-	panel.append(controls)
-
-	if (options.global !== undefined) {
-		panel.append(createGlobalSwitch(options.global, options.onGlobalChange).element)
+		const settings = element("details", "audition-settings")
+		const summary = element("summary", "", "Settings")
+		const controls = element("div", "audition-controls")
+		controls.setAttribute("role", "group")
+		controls.setAttribute("aria-label", `${name} settings`)
+		settings.append(summary, controls)
+		settings.addEventListener(
+			EVENT_TOGGLE,
+			() => {
+				if (settings.open && !destroyed) {
+					releaseGui()
+					releaseGui = mountDeviceGui(candidate, controls, true)
+				}
+			},
+			{ once: true, signal: abort.signal }
+		)
+		panel.append(settings)
 	}
 
 	const actions = element("div", "audition-actions")
-	const back = button("Back to list", () => options.onBack(), "audition-back")
-	const commit = button(options.commitLabel, () => void add(), "cta audition-commit")
+	const cancel = button("Cancel", () => options.onCancel(), "tertiary audition-cancel")
+	cancel.setAttribute("aria-label", `Cancel trying ${name}`)
+	const commit = button(options.commitLabel, () => void add(), "primary audition-commit")
 	const add = async () => {
 		commit.disabled = true
 		try {
@@ -254,12 +247,12 @@ export function createAuditionPanel(
 			announceLive(String(error), "assertive")
 		}
 	}
-	actions.append(back, commit)
+	actions.append(cancel, commit)
 	panel.append(actions)
-	queueMicrotask(() => heading.focus())
 
 	return {
 		element: panel,
+		commit,
 		/** Settles once any connect or disconnect in progress has finished */
 		settled: () => connecting ?? Promise.resolve(),
 		/** End the audition; the caller then adds or discards the candidate. */

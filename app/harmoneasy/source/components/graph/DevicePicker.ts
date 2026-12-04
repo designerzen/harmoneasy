@@ -32,7 +32,8 @@ import { createSharedDevices } from "./SharedDevices"
 import { createAuditionPanel } from "./audition-panel"
 import { createGlobalSwitch } from "./global-setting"
 import { createLoader } from "../../libs/loader"
-import { element, button, icon, searchReset } from "./dom"
+import { element, button, icon } from "./dom"
+import { createPickerSearch } from "./picker-header"
 
 type Choice = ClassifiedChoice & {
 	kind: "input" | "output"
@@ -60,14 +61,18 @@ export function createDevicePicker(
 		replacing,
 		audioProcessorsOnly = false,
 		dialog = false,
-		filterHeader,
+		header,
+		titleBar,
 		onAdded
 	}: {
 		direction: "input" | "output"
 		audioProcessorsOnly?: boolean
 		replacing?: AbstractInput | IAudioOutput
 		dialog?: boolean
-		filterHeader?: HTMLElement | null
+		/** Holds the search and filter row; defaults to the picker itself */
+		header?: HTMLElement
+		/** Holds the global switch; offering it outside dialogs */
+		titleBar?: HTMLElement
 		onAdded?: () => void
 	}
 ) {
@@ -85,18 +90,10 @@ export function createDevicePicker(
 		destroyed = false,
 		revision = 0,
 		global = false,
-		audition: { view: ReturnType<typeof createAuditionPanel>; device: any } | undefined
+		audition:
+			| { id: string; view: ReturnType<typeof createAuditionPanel>; device: any }
+			| undefined
 	const host = element("div", "device-picker")
-	const row = element("div", "picker-filter-row")
-	const label = element("div", dialog ? "dialog-filter" : "filter-label")
-	const search = element("input", dialog ? "filter-input-global" : "")
-	search.type = "search"
-	search.autofocus = dialog
-	search.placeholder = `Search ${choiceLabel}…`
-	search.setAttribute("aria-label", `Search ${choiceLabel}`)
-	label.innerHTML =
-		'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6" /><path d="m15 15 5 5" /></svg>'
-	label.append(search)
 	const filter = createClassificationFilter({
 		choices: [],
 		value: "",
@@ -106,21 +103,26 @@ export function createDevicePicker(
 			render()
 		}
 	})
-	const updateReset = searchReset(label, search, () => {
-		search.value = ""
-		filter.clear()
+	const { row, search, updateReset } = createPickerSearch({
+		choiceLabel,
+		autofocus: dialog,
+		filter: filter.element,
+		onReset: () => filter.clear()
 	})
-	row.append(label, filter.element)
-	;(filterHeader ?? host).append(row)
+	;(header ?? host).append(row)
 	// Swapping keeps the replaced device's global setting, so only adding offers it.
 	const globalSetting =
-		dialog && !replacing
-			? createGlobalSwitch(global, (value) => {
-					global = value
-				})
+		(dialog || titleBar) && !replacing
+			? createGlobalSwitch(
+					global,
+					(value) => {
+						global = value
+					},
+					{ compact: true }
+				)
 			: undefined
 	if (globalSetting) {
-		;(filterHeader ?? host).append(globalSetting.element)
+		;(titleBar ?? header ?? host).append(globalSetting.element)
 	}
 	const results = element("div")
 	host.append(results)
@@ -149,15 +151,16 @@ export function createDevicePicker(
 			// A connection still opening would outlive an earlier disposal.
 			void settled.then(() => manager.discardDevice(current.device))
 		}
-		row.hidden = false
-		results.hidden = false
-		if (globalSetting) {
-			globalSetting.element.hidden = false
-			globalSetting.control.checked = global
-		}
 	}
+	/** A card opens its trial inline; choosing it again, or another card, closes it. */
 	const tryChoice = async (choice: Choice) => {
 		if (adding || choice.missing.length) {
+			return
+		}
+		const reopen = audition?.id !== choice.id
+		closeAudition(true)
+		if (!reopen) {
+			render()
 			return
 		}
 		const device = await run(choice)
@@ -177,7 +180,6 @@ export function createDevicePicker(
 							? "effect"
 							: "output",
 				name: choice.name,
-				description: choice.description,
 				candidate: device,
 				place(copy) {
 					if (direction === "input") {
@@ -192,10 +194,6 @@ export function createDevicePicker(
 						copy.addOutput(device as IAudioOutput)
 					}
 				},
-				global: replacing ? undefined : global,
-				onGlobalChange(value) {
-					global = value
-				},
 				commitLabel: replacing ? `Swap in ${choice.name}` : `Add ${choice.name}`,
 				async onCommit() {
 					// Add only once a connection in progress has settled.
@@ -208,15 +206,18 @@ export function createDevicePicker(
 						render()
 					}
 				},
-				onBack: () => closeAudition(true)
+				onCancel: () => {
+					closeAudition(true)
+					render()
+					results
+						.querySelector<HTMLElement>(`[data-choice="${CSS.escape(choice.id)}"]`)
+						?.focus()
+				}
 			})
-			audition = { view, device }
-			row.hidden = true
-			results.hidden = true
-			if (globalSetting) {
-				globalSetting.element.hidden = true
-			}
-			host.append(view.element)
+			audition = { id: choice.id, view, device }
+			render()
+			view.commit.focus({ preventScroll: true })
+			view.element.scrollIntoView?.({ block: "nearest", behavior: "smooth" })
 		} catch (failure) {
 			manager.discardDevice(device)
 			error = String(failure)
@@ -314,8 +315,13 @@ export function createDevicePicker(
 	}
 	function choiceItem(choice: Choice) {
 		const item = element("li")
-		const node = button("", () => void add(choice), dialog ? "grid-item" : "element-choice")
+		const node = button(
+			"",
+			() => void (dialog ? tryChoice(choice) : add(choice)),
+			dialog ? "grid-item" : "element-choice"
+		)
 		node.disabled = busy
+		node.dataset.choice = choice.id
 		node.title = choice.title
 			? `${choice.title}: ${choice.description}`
 			: elementDescription(choice.kind, choice.id, choice.name, choice.description)
@@ -340,17 +346,19 @@ export function createDevicePicker(
 			markUnavailable(node, choice.missing)
 		}
 		item.append(node)
-		if (dialog && !choice.missing.length) {
-			const trial = button("Try", () => void tryChoice(choice), "device-try")
-			trial.disabled = busy
-			trial.title = `Try ${choice.name} in this chain before ${replacing ? "swapping" : "adding"} it`
-			trial.setAttribute("aria-label", trial.title)
-			item.append(trial)
-		}
 		if (dialog) {
 			item.append(
 				createDeviceDetails({ ...choice, id: choice.factoryId ?? choice.id }, choice.kind)
 			)
+			if (!choice.missing.length) {
+				const open = audition?.id === choice.id
+				node.setAttribute("aria-expanded", String(open))
+				if (open) {
+					item.classList.add("is-trying")
+					node.setAttribute("aria-controls", audition!.view.element.id)
+					item.append(audition!.view.element)
+				}
+			}
 		}
 		return item
 	}
@@ -433,8 +441,13 @@ export function createDevicePicker(
 		filter.update(menuChoices, search.value)
 		host.setAttribute("aria-busy", String(loading || busy))
 		const focusedEl = document.activeElement
+		// Re-rendering moves the open trial; keep focus where it was inside it.
+		const focusedTrial =
+			focusedEl instanceof HTMLElement && audition?.view.element.contains(focusedEl)
+				? focusedEl
+				: undefined
 		const focusedChoice =
-			focusedEl instanceof HTMLElement && results.contains(focusedEl)
+			!focusedTrial && focusedEl instanceof HTMLElement && results.contains(focusedEl)
 				? (focusedEl.querySelector("span")?.textContent ?? focusedEl.textContent)
 				: undefined
 		results.replaceChildren()
@@ -506,6 +519,11 @@ export function createDevicePicker(
 				createUnavailableSection(unavailable.map(choiceItem), dialog, choiceLabel)
 			)
 		}
+		if (audition && !audition.view.element.isConnected) {
+			// Its card was filtered out of the list.
+			closeAudition(true)
+		}
+		focusedTrial?.focus({ preventScroll: true })
 		if (focusedChoice) {
 			const match = [
 				...results.querySelectorAll<HTMLButtonElement>("button:not([disabled])")
@@ -615,6 +633,7 @@ export function createDevicePicker(
 			sharedWebMidi.removeEventListener(EVENT_DEVICE_LIST_CHANGED, changed)
 			sharedWebMidi.removeEventListener(EVENT_READY, changed)
 			row.remove()
+			globalSetting?.element.remove()
 			host.remove()
 		}
 	}
