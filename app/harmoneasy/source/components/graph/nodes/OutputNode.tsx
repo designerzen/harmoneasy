@@ -24,8 +24,8 @@ export function OutputNode(props: any) {
 	const hasControls = hasConnectMethod || hasDisconnectMethod
 
 	const removeNode = useCallback(() => {
-		chain.removeOutput(output)
-	}, [output, chain])
+		ioManager.removeDevice(chain, output, "output")
+	}, [output, chain, ioManager])
 
 	const connectToOutput = useCallback(async () => {
 		try {
@@ -85,8 +85,11 @@ export function OutputNode(props: any) {
 				onExpand={handleFullscreen}
 				onRemove={removeNode}
 			/>
-			{(ioManager.devices.find((entry) => entry.device === output)?.chains.size ?? 0) > 1 && (
-				<small>Shared device</small>
+			{ioManager.isGlobalDevice(output) ? (
+				<small>Global device</small>
+			) : (
+				(ioManager.devices.find((entry) => entry.device === output)?.chains.size ?? 0) >
+					1 && <small>Shared device</small>
 			)}
 			<p className="sr-only">{props.data.label}</p>
 			{hasConnectMethod && !output.isConnected && (
@@ -124,7 +127,9 @@ export function OutputNode(props: any) {
 					position={isVertical ? Position.Top : Position.Left}
 					tabIndex={0}
 					role="button"
-					aria-label={output.audioInput ? `${output.name} audio in` : `${output.name} input`}
+					aria-label={
+						output.audioInput ? `${output.name} audio in` : `${output.name} input`
+					}
 				/>
 			)}
 			{!isFullscreen && (

@@ -96,7 +96,7 @@ const edgeTypes = {
 }
 
 function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusRequest: number }) {
-	const { chain, chainId } = useChain()
+	const { chain, chainId, manager } = useChain()
 	const [nodes, setNodes] = useState(initialNodes)
 	const [edges, setEdges] = useState(initialEdges)
 	const [layoutMode, setLayoutMode] = useState(chain.options.graphLayout ?? DEFAULT_LAYOUT_MODE)
@@ -261,10 +261,10 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 			const source = nodes.find((node) => node.id === edge.source)
 			const target = nodes.find((node) => node.id === edge.target)
 			if (source?.data.input) {
-				chain.removeInput(source.data.input)
+				manager.removeDevice(chain, source.data.input, "input")
 			}
 			if (target?.data.output) {
-				chain.removeOutput(target.data.output)
+				manager.removeDevice(chain, target.data.output, "output")
 			}
 		}
 	}
@@ -275,13 +275,13 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 				continue
 			}
 			if (node.data.input) {
-				chain.removeInput(node.data.input)
+				manager.removeDevice(chain, node.data.input, "input")
 			}
 			if (node.data.output) {
-				chain.removeOutput(node.data.output)
+				manager.removeDevice(chain, node.data.output, "output")
 			}
 			if (node.data.element) {
-				chain.removeTransformer(node.data.element)
+				manager.removeTransformer(chain, node.data.element)
 			}
 		}
 	}

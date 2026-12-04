@@ -8,6 +8,11 @@ import { TransformerHarmoniser } from "../../../packages/audiobus/io/transformer
 import { componentBindings } from "../../../packages/audiobus/io/component-ui"
 import { EVENT_CONFIGURATION_CHANGED } from "../../../packages/audiobus/events/event-constants"
 
+const manager = Object.assign(new EventTarget(), {
+	isGlobalDevice: () => false,
+	isGlobalTransformer: () => false
+})
+
 vi.mock("@xyflow/react", () => ({ Handle: () => null, Position: {} }))
 vi.mock("../source/components/graph/GraphDialogs", () => ({ TransformerDialog: () => null }))
 vi.mock("../source/components/graph/element-icons", () => ({
@@ -30,7 +35,7 @@ it.each([true, 1])(
 		try {
 			await act(async () =>
 				root.render(
-					<ChainContext.Provider value={{ chain, chainId: "test" } as any}>
+					<ChainContext.Provider value={{ chain, chainId: "test", manager } as any}>
 						<TransformerNode
 							id="harmoniser"
 							data={{

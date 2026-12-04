@@ -152,3 +152,24 @@ it("persists and restores the impulse and wet mix, and retains the previous filt
 	await output.destroy()
 	await restored.destroy()
 })
+it("runs a global effect after each chain's own effects so chains never share a downstream route", () => {
+	const { context, node, mixer, source, first: global, second: local, routing, chain } = setup()
+	// Chain A lists the global effect before its local one; chain B has only the global effect.
+	const other: any = Object.assign(new EventTarget(), {
+		name: "Bass",
+		output: node(),
+		noteOn() {},
+		noteOff() {},
+		allNotesOff() {}
+	})
+	other.output.connect(mixer)
+	const outputs = new OutputManager()
+	;[other, global].forEach((output) => outputs.add(output))
+	const chainB: any = { ...chain, outputManager: outputs, outputs: outputs.outputs }
+	routing.sync([chain, chainB], [global])
+	expect((routing.getChannel(source) as any).targets).toEqual(new Set([local.audioInput]))
+	expect((routing.getChannel(local) as any).targets).toEqual(new Set([global.audioInput]))
+	expect((routing.getChannel(other) as any).targets).toEqual(new Set([global.audioInput]))
+	expect((routing.getChannel(global) as any).targets).toEqual(new Set([mixer]))
+	expect(context).toBeTruthy()
+})

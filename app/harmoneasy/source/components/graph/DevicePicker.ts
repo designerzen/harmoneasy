@@ -29,6 +29,8 @@ import type { IAudioOutput } from "audiobus/io/outputs/output-interface"
 
 import type { ChainUIContext } from "./chain-ui-context"
 import { createSharedDevices } from "./SharedDevices"
+import { createAuditionPanel } from "./audition-panel"
+import { createGlobalSwitch } from "./global-setting"
 import { createLoader } from "../../libs/loader"
 import { element, button, icon, searchReset } from "./dom"
 
@@ -81,7 +83,9 @@ export function createDevicePicker(
 		adding = false,
 		error = "",
 		destroyed = false,
-		revision = 0
+		revision = 0,
+		global = false,
+		audition: { view: ReturnType<typeof createAuditionPanel>; device: any } | undefined
 	const host = element("div", "device-picker")
 	const row = element("div", "picker-filter-row")
 	const label = element("div", dialog ? "dialog-filter" : "filter-label")
@@ -108,6 +112,16 @@ export function createDevicePicker(
 	})
 	row.append(label, filter.element)
 	;(filterHeader ?? host).append(row)
+	// Swapping keeps the replaced device's global setting, so only adding offers it.
+	const globalSetting =
+		dialog && !replacing
+			? createGlobalSwitch(global, (value) => {
+					global = value
+				})
+			: undefined
+	if (globalSetting) {
+		;(filterHeader ?? host).append(globalSetting.element)
+	}
 	const results = element("div")
 	host.append(results)
 	const select = (device: IAudioInput | IAudioOutput) => {
@@ -118,14 +132,113 @@ export function createDevicePicker(
 		if (replacing) {
 			manager.replaceDevice(chain, replacing, device, direction)
 		} else {
-			manager.addDevice(chain, device, direction)
+			manager.addDevice(chain, device, direction, { global })
 		}
 		onAdded?.()
+	}
+	/** Leave the audition; the tried device is discarded unless it was added. */
+	const closeAudition = (discard: boolean) => {
+		const current = audition
+		if (!current) {
+			return
+		}
+		audition = undefined
+		const settled = current.view.settled()
+		current.view.destroy()
+		if (discard) {
+			// A connection still opening would outlive an earlier disposal.
+			void settled.then(() => manager.discardDevice(current.device))
+		}
+		row.hidden = false
+		results.hidden = false
+		if (globalSetting) {
+			globalSetting.element.hidden = false
+			globalSetting.control.checked = global
+		}
+	}
+	const tryChoice = async (choice: Choice) => {
+		if (adding || choice.missing.length) {
+			return
+		}
+		const device = await run(choice)
+		if (!device) {
+			return
+		}
+		if (destroyed || chain.isDestroyed) {
+			manager.discardDevice(device)
+			return
+		}
+		try {
+			const view = createAuditionPanel(context, {
+				kind:
+					direction === "input"
+						? "input"
+						: (device as IAudioOutput).audioInput
+							? "effect"
+							: "output",
+				name: choice.name,
+				description: choice.description,
+				candidate: device,
+				place(copy) {
+					if (direction === "input") {
+						if (replacing) {
+							copy.removeInput(replacing as IAudioInput)
+						}
+						copy.addInput(device as IAudioInput)
+					} else {
+						if (replacing) {
+							copy.removeOutput(replacing as IAudioOutput)
+						}
+						copy.addOutput(device as IAudioOutput)
+					}
+				},
+				global: replacing ? undefined : global,
+				onGlobalChange(value) {
+					global = value
+				},
+				commitLabel: replacing ? `Swap in ${choice.name}` : `Add ${choice.name}`,
+				async onCommit() {
+					// Add only once a connection in progress has settled.
+					await audition?.view.settled()
+					closeAudition(false)
+					try {
+						select(device)
+					} catch (failure) {
+						error = String(failure)
+						render()
+					}
+				},
+				onBack: () => closeAudition(true)
+			})
+			audition = { view, device }
+			row.hidden = true
+			results.hidden = true
+			if (globalSetting) {
+				globalSetting.element.hidden = true
+			}
+			host.append(view.element)
+		} catch (failure) {
+			manager.discardDevice(device)
+			error = String(failure)
+			render()
+		}
 	}
 	const add = async (choice: Choice) => {
 		if (adding || choice.missing.length) {
 			return
 		}
+		const device = await run(choice)
+		if (device) {
+			try {
+				select(device)
+			} catch (failure) {
+				error = String(failure)
+				render()
+			}
+		}
+	}
+	/** Create (and for MIDI, connect) the device a choice describes */
+	const run = async (choice: Choice): Promise<IAudioInput | IAudioOutput | undefined> => {
 		adding = true
 		busy = true
 		render()
@@ -164,38 +277,33 @@ export function createDevicePicker(
 			}
 			if (choice.kind === "input") {
 				const { createInputById } = await import("audiobus/io/input-factory")
-				select(
-					await ready(
-						await createInputById(
-							choice.factoryId ?? choice.id,
-							choice.midiOptions
-								? { ...manager.deviceOptions, ...choice.midiOptions }
-								: manager.deviceOptions
-						)
+				return await ready(
+					await createInputById(
+						choice.factoryId ?? choice.id,
+						choice.midiOptions
+							? { ...manager.deviceOptions, ...choice.midiOptions }
+							: manager.deviceOptions
 					)
 				)
-			} else {
-				const audioContext = manager.audioContext || (manager.outputMixer as any)?.context
-				const options = manager.outputMixer
-					? { mixer: manager.outputMixer, audioContext }
-					: undefined
-				if (choice.instrumentId) {
-					select(await createInstrumentById(audioContext, choice.instrumentId, options))
-				} else {
-					const { createOutputById } = await import("audiobus/io/output-factory")
-					select(
-						await ready(
-							await createOutputById(
-								choice.factoryId ?? choice.id,
-								choice.midiOptions ? { ...options, ...choice.midiOptions } : options
-							)
-						)
-					)
-				}
 			}
+			const audioContext = manager.audioContext || (manager.outputMixer as any)?.context
+			const options = manager.outputMixer
+				? { mixer: manager.outputMixer, audioContext }
+				: undefined
+			if (choice.instrumentId) {
+				return await createInstrumentById(audioContext, choice.instrumentId, options)
+			}
+			const { createOutputById } = await import("audiobus/io/output-factory")
+			return await ready(
+				await createOutputById(
+					choice.factoryId ?? choice.id,
+					choice.midiOptions ? { ...options, ...choice.midiOptions } : options
+				)
+			)
 		} catch (failure) {
 			error = String(failure)
 			render()
+			return undefined
 		} finally {
 			adding = false
 			busy = false
@@ -232,6 +340,13 @@ export function createDevicePicker(
 			markUnavailable(node, choice.missing)
 		}
 		item.append(node)
+		if (dialog && !choice.missing.length) {
+			const trial = button("Try", () => void tryChoice(choice), "device-try")
+			trial.disabled = busy
+			trial.title = `Try ${choice.name} in this chain before ${replacing ? "swapping" : "adding"} it`
+			trial.setAttribute("aria-label", trial.title)
+			item.append(trial)
+		}
 		if (dialog) {
 			item.append(
 				createDeviceDetails({ ...choice, id: choice.factoryId ?? choice.id }, choice.kind)
@@ -492,6 +607,7 @@ export function createDevicePicker(
 	return {
 		element: host,
 		destroy() {
+			closeAudition(true)
 			destroyed = true
 			revision++
 			unsubscribe()

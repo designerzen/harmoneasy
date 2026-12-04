@@ -22,8 +22,8 @@ export function InputNode(props: any) {
 	const hasControls = hasConnectMethod || hasDisconnectMethod
 
 	const removeNode = useCallback(() => {
-		chain.removeInput(input)
-	}, [input, chain])
+		ioManager.removeDevice(chain, input, "input")
+	}, [input, chain, ioManager])
 
 	const connectToInput = useCallback(async () => {
 		try {
@@ -83,8 +83,11 @@ export function InputNode(props: any) {
 				onExpand={handleFullscreen}
 				onRemove={removeNode}
 			/>
-			{(ioManager.devices.find((entry) => entry.device === input)?.chains.size ?? 0) > 1 && (
-				<small>Shared device</small>
+			{ioManager.isGlobalDevice(input) ? (
+				<small>Global device</small>
+			) : (
+				(ioManager.devices.find((entry) => entry.device === input)?.chains.size ?? 0) >
+					1 && <small>Shared device</small>
 			)}
 			<p className="sr-only">{props.data.label}</p>
 			{hasConnectMethod && !input.isConnected && (

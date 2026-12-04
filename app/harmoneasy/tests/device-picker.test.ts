@@ -68,13 +68,17 @@ it("lists shared plugins once as outputs and keeps instrument-only outputs playa
 	])
 	expect(picker.element.textContent).toContain("2 matching outputs")
 	choices.find((button) => button.textContent === plugin.name)!.click()
-	await vi.waitFor(() => expect(manager.addDevice).toHaveBeenCalledWith(chain, output, "output"))
+	await vi.waitFor(() =>
+		expect(manager.addDevice).toHaveBeenCalledWith(chain, output, "output", { global: false })
+	)
 	expect(factories.createOutput).toHaveBeenCalledWith(plugin.id, { audioContext, mixer })
 	;[...picker.element.querySelectorAll<HTMLButtonElement>(".element-choice")]
 		.find((button) => button.textContent === synth.name)!
 		.click()
 	await vi.waitFor(() =>
-		expect(manager.addDevice).toHaveBeenCalledWith(chain, instrument, "output")
+		expect(manager.addDevice).toHaveBeenCalledWith(chain, instrument, "output", {
+			global: false
+		})
 	)
 	expect(factories.createInstrument).toHaveBeenCalledWith(audioContext, synth.id, {
 		audioContext,

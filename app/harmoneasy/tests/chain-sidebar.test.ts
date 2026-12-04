@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
 	instrument: vi.fn(),
 	addDevice: vi.fn(),
 	appendTransformer: vi.fn(),
+	addTransformer: vi.fn(),
 	inputs: vi.fn(),
 	outputs: vi.fn(),
 	instruments: vi.fn(),
@@ -36,6 +37,7 @@ const context = {
 		deviceOptions: { clock: "test" },
 		outputMixer: { context: "audio" },
 		addDevice: mocks.addDevice,
+		addTransformer: mocks.addTransformer,
 		attachDevice: mocks.attachDevice
 	})
 } as any
@@ -202,7 +204,8 @@ it("keeps effects in their own menu and adds them to the chain", async () => {
 	expect(mocks.addDevice).toHaveBeenCalledWith(
 		context.chain,
 		{ name: "Created output" },
-		"output"
+		"output",
+		{ global: false }
 	)
 })
 
@@ -371,7 +374,9 @@ it.each(["input", "output"] as const)(
 			})
 		)
 		expect(connect).toHaveBeenCalledOnce()
-		expect(mocks.addDevice).toHaveBeenCalledWith(expect.anything(), created, direction)
+		expect(mocks.addDevice).toHaveBeenCalledWith(expect.anything(), created, direction, {
+			global: false
+		})
 		expect(connect.mock.invocationCallOrder[0]).toBeLessThan(
 			mocks.addDevice.mock.invocationCallOrder[0]
 		)
@@ -482,7 +487,11 @@ it("filters transformer groups in both the sidebar and dialog", async () => {
 	expect(button.querySelector("span:last-of-type")?.textContent).toBe("Transposer")
 	expect(button.querySelector(".item-description")?.textContent).toContain("Shifts notes")
 	await runUI(async () => button.click())
-	expect(mocks.appendTransformer).toHaveBeenCalledWith({ type: "Transposer" })
+	expect(mocks.addTransformer).toHaveBeenCalledWith(
+		context.chain,
+		{ type: "Transposer" },
+		{ global: false }
+	)
 })
 
 it("applies the same classification filter to shared devices and excludes devices already in the chain", async () => {
@@ -563,14 +572,19 @@ it("filters inputs and adds a device to the current chain using its device optio
 	expect(mocks.addDevice).toHaveBeenCalledWith(
 		expect.anything(),
 		{ name: "Created input" },
-		"input"
+		"input",
+		{ global: false }
 	)
 })
 
 it("adds transformers, outputs and instruments through their respective factories", async () => {
 	await choose("Transformers")
 	await add("Chordifier")
-	expect(mocks.appendTransformer).toHaveBeenCalledWith({ type: "Chordifier" })
+	expect(mocks.addTransformer).toHaveBeenCalledWith(
+		context.chain,
+		{ type: "Chordifier" },
+		{ global: false }
+	)
 	await choose("Outputs")
 	await add("MIDI output")
 	expect(mocks.output).toHaveBeenCalledWith(
@@ -591,7 +605,8 @@ it("adds transformers, outputs and instruments through their respective factorie
 	expect(mocks.addDevice).toHaveBeenLastCalledWith(
 		expect.anything(),
 		{ name: "Created instrument" },
-		"output"
+		"output",
+		{ global: false }
 	)
 })
 
