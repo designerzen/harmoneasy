@@ -8,6 +8,11 @@ import InputManager from "../../../packages/audiobus/io/input-manager"
 import OutputManager from "../../../packages/audiobus/io/output-manager"
 import AbstractInput from "../../../packages/audiobus/io/inputs/abstract-input"
 
+const manager = Object.assign(new EventTarget(), {
+	isGlobalDevice: () => false,
+	isGlobalTransformer: () => false
+})
+
 vi.mock("../source/components/graph/element-icons", () => ({
 	deviceIcon: () => "",
 	deviceDescription: () => "Plays test notes"
@@ -36,7 +41,7 @@ it("exposes labelled title controls and updates the toggle when the manager chan
 	try {
 		await act(async () =>
 			root.render(
-				<ChainContext.Provider value={{ chain } as any}>
+				<ChainContext.Provider value={{ chain, manager } as any}>
 					<DeviceTitleBar
 						device={input}
 						direction="input"
@@ -51,7 +56,8 @@ it("exposes labelled title controls and updates the toggle when the manager chan
 		)
 		const buttons = host.querySelectorAll("button")
 		const toggle = host.querySelector<HTMLButtonElement>(".device-toggle")!
-		expect(buttons).toHaveLength(6)
+		// Title controls plus the ☰ menu items (including Global)
+		expect(buttons).toHaveLength(7)
 		expect(buttons[0]).toBe(toggle)
 		expect(buttons[buttons.length - 1].className).toBe("device-expand")
 		const details = host.querySelector("header")!.lastElementChild!
@@ -62,7 +68,7 @@ it("exposes labelled title controls and updates the toggle when the manager chan
 		expect(host.querySelector(".device-swap")!.textContent).toBe("Swap")
 		expect(host.querySelector(".node-actions-left")!.querySelectorAll("button")).toHaveLength(1)
 		expect(host.querySelector(".node-actions-right")!.querySelectorAll("button")).toHaveLength(
-			5
+			6
 		)
 		const minimise = host.querySelector<HTMLButtonElement>(".device-minimise")!
 		expect(minimise.getAttribute("aria-label")).toBe("Minimise input")
@@ -86,7 +92,7 @@ it("exposes labelled title controls and updates the toggle when the manager chan
 		expect(onRemove).toHaveBeenCalledOnce()
 		await act(async () =>
 			root.render(
-				<ChainContext.Provider value={{ chain } as any}>
+				<ChainContext.Provider value={{ chain, manager } as any}>
 					<DeviceTitleBar
 						device={input}
 						direction="input"

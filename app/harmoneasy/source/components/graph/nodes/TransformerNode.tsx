@@ -1,7 +1,7 @@
 import { useChain } from "../ChainContext"
 import { Handle, Position } from "@xyflow/react"
-import React, { useCallback, useEffect, useState, useSyncExternalStore } from "react"
-import { EVENT_CONFIGURATION_CHANGED } from "audiobus/events/event-constants"
+import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
+import { EVENT_CHAINS_UPDATED, EVENT_CONFIGURATION_CHANGED } from "audiobus/events/event-constants"
 import { elementDescription, elementIcon } from "../element-icons"
 import { ElementIcon } from "../ElementIcon"
 import { NodeHeader } from "../NodeHeader"
@@ -45,7 +45,7 @@ function TransformerStatus({ element }: { element: { status: string; statusState
  * @param props - The props for the TransformerNode component
  */
 export function TransformerNode(props: any) {
-	const { chain, chainId } = useChain()
+	const { chain, chainId, manager } = useChain()
 	const [swapping, setSwapping] = useState(false)
 	const element = props.data.element
 	const name = element.options.displayName || props.data.label
@@ -54,6 +54,21 @@ export function TransformerNode(props: any) {
 	const enabled = useSyncExternalStore(
 		useCallback((callback) => element.subscribeControls(callback), [element]),
 		() => Boolean(element.options.enabled)
+	)
+	const global = useSyncExternalStore(
+		useCallback(
+			(callback) => {
+				manager.addEventListener(EVENT_CHAINS_UPDATED, callback)
+				return () => manager.removeEventListener(EVENT_CHAINS_UPDATED, callback)
+			},
+			[manager]
+		),
+		() => manager.isGlobalTransformer(element)
+	)
+	const actions = useMemo(
+		() => transformerActions(chain, element, manager),
+		// global changes the menu's Global label
+		[chain, element, manager, global]
 	)
 	const toggle = () => {
 		const value = typeof element.options.enabled === "boolean" ? !enabled : Number(!enabled)
@@ -69,8 +84,8 @@ export function TransformerNode(props: any) {
 	)
 
 	const removeNode = useCallback(() => {
-		chain.transformerManager.removeTransformer(props.data.element)
-	}, [props.data.element])
+		manager.removeTransformer(chain, props.data.element)
+	}, [props.data.element, chain, manager])
 
 	const moveBack = useCallback(() => {
 		chain.transformerManager.moveOneStepBefore(props.data.element)
@@ -106,9 +121,9 @@ export function TransformerNode(props: any) {
 		>
 			<NodeHeader
 				enabled={enabled}
-				actions={transformerActions(chain, element)}
+				actions={actions}
 				description={props.data.description || description}
-				removeLabel="Delete transformer"
+				removeLabel={global ? "Delete transformer from all chains" : "Delete transformer"}
 				onRemove={removeNode}
 				onSwap={() => setSwapping(true)}
 				onMove={!isFullscreen && onMoveNode ? () => onMoveNode(props.id) : undefined}
@@ -165,6 +180,7 @@ export function TransformerNode(props: any) {
 				/>
 			)}
 
+			{global && <small>Global transformer</small>}
 			{typeof props.data.element.status === "string" && (
 				<TransformerStatus element={props.data.element} />
 			)}

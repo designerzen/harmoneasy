@@ -46,7 +46,8 @@ it("clones next to the original with independent MIDI identity and persists rena
 			}
 		}
 	})
-	const actions = transformerActions(chain as any, original)
+	const manager = { isGlobalTransformer: () => false, setTransformerGlobal: () => {} }
+	const actions = transformerActions(chain as any, original, manager as any)
 	const edit = (label: string, value: string) => {
 		actions.find((action) => action.label === label)!.run()
 		const dialog = document.querySelector("dialog")!,

@@ -4102,3 +4102,98 @@ dialog.add-output-dialog {
 	box-shadow: var(--shadow-md);
 	text-align: center;
 }
+// Global switch and audition panel in the add dialogs
+.add-input-dialog,
+.add-output-dialog,
+.add-transformer-dialog {
+	.picker-filter-row[hidden],
+	.global-setting[hidden],
+	.dialog-content [hidden] {
+		display: none;
+	}
+
+	.global-setting {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 1rem;
+		margin-top: 0.5rem;
+		min-height: var(--control-height);
+	}
+
+	.global-setting-hint {
+		margin: 0;
+		font-size: var(--text-sm);
+		@include readable-text(var(--col-surface), var(--col-muted));
+	}
+
+	.items-grid > li {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		min-width: 0;
+	}
+
+	.device-try {
+		align-self: stretch;
+		min-height: var(--control-height);
+		min-width: var(--control-height);
+		@include readable(var(--col-surface-sunken));
+	}
+
+	.audition-panel {
+		display: grid;
+		gap: var(--pad);
+		min-width: 0;
+	}
+
+	.audition-title {
+		margin: 0;
+	}
+
+	.audition-description,
+	.audition-status,
+	.audition-heard {
+		margin: 0;
+	}
+
+	.audition-status {
+		font-size: var(--text-sm);
+		@include readable-text(var(--col-surface), var(--col-muted));
+	}
+
+	.audition-keys {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(var(--control-height), 1fr));
+		gap: 0.25rem;
+	}
+
+	.audition-key {
+		min-height: calc(var(--control-height) * 1.5);
+		min-width: var(--control-height);
+		touch-action: none;
+		user-select: none;
+		@include readable(var(--col-surface-sunken));
+	}
+
+	.audition-phrase,
+	.audition-connect,
+	.audition-actions > button {
+		min-height: var(--control-height);
+	}
+
+	.audition-controls {
+		min-width: 0;
+		padding: var(--pad);
+		border: var(--border);
+		border-radius: var(--radius-md);
+		@include readable(var(--col-surface));
+	}
+
+	.audition-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: var(--gap);
+	}
+}

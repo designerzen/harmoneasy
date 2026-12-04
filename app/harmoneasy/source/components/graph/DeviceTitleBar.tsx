@@ -1,5 +1,9 @@
 import React, { useMemo, useState, useSyncExternalStore } from "react"
-import { EVENT_INPUTS_UPDATED, EVENT_OUTPUTS_UPDATED } from "audiobus/events/event-constants"
+import {
+	EVENT_CHAINS_UPDATED,
+	EVENT_INPUTS_UPDATED,
+	EVENT_OUTPUTS_UPDATED
+} from "audiobus/events/event-constants"
 import type AbstractInput from "audiobus/io/inputs/abstract-input"
 import type { IAudioOutput } from "audiobus/io/outputs/output-interface"
 import {
@@ -7,6 +11,7 @@ import {
 	describeOutputReceiveChannels
 } from "audiobus/io/outputs/output-channel-filter"
 import { openNodeSettings, type NodeMenuAction } from "./node-menu"
+import { globalMenuAction } from "./global-setting"
 import { useChain } from "./ChainContext"
 import { deviceDescription, deviceIcon } from "./element-icons"
 import { ElementIcon } from "./ElementIcon"
@@ -35,7 +40,7 @@ export function DeviceTitleBar({
 	onMove?: () => void
 	isMoving?: boolean
 }) {
-	const { chain } = useChain()
+	const { chain, manager: ioManager } = useChain()
 	const [swapping, setSwapping] = useState(false)
 	const inputs = direction === "input"
 	const manager = inputs ? chain.inputManager : chain.outputManager
@@ -50,6 +55,13 @@ export function DeviceTitleBar({
 				? chain.inputManager.isEnabled(device as AbstractInput)
 				: chain.outputManager.isEnabled(device as IAudioOutput)
 	)
+	const global = useSyncExternalStore(
+		(callback) => {
+			ioManager.addEventListener(EVENT_CHAINS_UPDATED, callback)
+			return () => ioManager.removeEventListener(EVENT_CHAINS_UPDATED, callback)
+		},
+		() => ioManager.isGlobalDevice(device)
+	)
 	const toggle = () => {
 		if (inputs) {
 			chain.setInputEnabled(device as AbstractInput, !enabled)
@@ -63,8 +75,11 @@ export function DeviceTitleBar({
 	const description = deviceDescription(device, direction)
 	const [channelsLabel, setChannelsLabel] = useState(() => describeOutputReceiveChannels(device))
 	const actions = useMemo<NodeMenuAction[]>(
-		() =>
-			inputs
+		() => [
+			globalMenuAction(device.name, global, (next) =>
+				ioManager.setDeviceGlobal(chain, device, direction, next)
+			),
+			...(inputs
 				? []
 				: [
 						{
@@ -77,15 +92,16 @@ export function DeviceTitleBar({
 									() => setChannelsLabel(describeOutputReceiveChannels(device))
 								)
 						}
-					],
-		[inputs, device, channelsLabel]
+					])
+		],
+		[inputs, device, channelsLabel, global, ioManager, chain, direction]
 	)
 	return (
 		<>
 			<NodeHeader
 				enabled={enabled}
 				description={description}
-				removeLabel={`Remove ${direction}`}
+				removeLabel={global ? `Remove ${direction} from all chains` : `Remove ${direction}`}
 				onRemove={onRemove}
 				onSwap={() => setSwapping(true)}
 				actions={actions}
