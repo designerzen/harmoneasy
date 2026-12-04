@@ -10,13 +10,15 @@ import {
 	EVENT_HARMONY_CHANGED,
 	EVENT_HARMONY_SETTINGS_CHANGED
 } from "audiobus/events/event-constants"
-import { action, element, field } from "./music-tools-dom"
+import { action, element } from "./music-tools-dom"
+import { checkField, remember, textField, type SettingStore } from "./gadget-fields"
 
 export function mountDawBridge(
 	host: HTMLElement,
 	manager: IOChainManager,
 	getBpm: () => number,
-	setTempo: (bpm: number) => void
+	setTempo: (bpm: number) => void,
+	settings?: SettingStore
 ) {
 	const abort = new AbortController()
 	const status = element("p")
@@ -31,10 +33,10 @@ export function mountDawBridge(
 			"To play DAW tracks through HarmonEasy, turn on “Process notes in HarmonEasy” in the plugin and add an OSC Bridge input and output on ws://127.0.0.1:9122. To follow the DAW’s tempo and transport, turn on “Send DAW transport as clock” and choose MIDI clock from OSC Bridge."
 		)
 	)
-	const url = field(host, "Local bridge", element("input"))
-	url.value = "ws://127.0.0.1:9122"
-	const follow = field(host, "Follow DAW tempo", element("input"))
-	follow.type = "checkbox"
+	const url = textField(host, "Local bridge", "ws://127.0.0.1:9122")
+	const follow = checkField(host, "Follow DAW tempo")
+	remember(url, "url", settings)
+	remember(follow, "followTempo", settings)
 	let socket: WebSocket | undefined
 	let applying = false
 	const send = (address: string, args: Array<string | number>) => {
@@ -56,7 +58,7 @@ export function mountDawBridge(
 		const project = JSON.stringify(manager.musicTools)
 		if (new TextEncoder().encode(project).length > 48000) {
 			status.textContent =
-				"This harmonic project exceeds the DAW bridge’s 48 KB limit. Export its sketchpad to keep a copy."
+				"This harmonic project exceeds the DAW bridge’s 48 KB limit. Shorten its progression or macros."
 			return
 		}
 		send("/harmoneasy/project", [project])

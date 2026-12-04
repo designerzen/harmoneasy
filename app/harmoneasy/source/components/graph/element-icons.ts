@@ -49,6 +49,9 @@ export function deviceDescription(
 }
 
 const INPUT_ICONS: Partial<Record<InputId, string>> = {
+	"session-progression": "clock",
+	"daw-harmony": "midi",
+	"flex-data-harmony": "midi",
 	"step-sequencer": "clock",
 	pads: "drums",
 	"microphone-trigger": "microphone",
@@ -90,6 +93,7 @@ const OUTPUT_ICONS: Record<
 	| typeof KLATTSCH_OUTPUT_ID,
 	string
 > = {
+	"fretboard-guide": "keyboard",
 	protocol: "midi",
 	"impulse-response": "spectrum",
 	sion: "synth",

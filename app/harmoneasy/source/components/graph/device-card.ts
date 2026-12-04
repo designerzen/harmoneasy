@@ -67,6 +67,24 @@ export const INPUT_GUIDANCE: Record<InputId, Guidance> = {
 			)
 		])
 	) as Record<AIInputId, Guidance>),
+	"session-progression": guide(
+		"Prog",
+		"Set the session key and chord from a timeline or from what you play.",
+		"Chord progressions and song sections that every device follows.",
+		"Turn on the progression switch and start the transport."
+	),
+	"daw-harmony": guide(
+		"DAW",
+		"Exchange key, chord and tempo with the Harmoneasy DAW plugin.",
+		"Keeping a DAW session and this one in the same harmony.",
+		"Run the local harmony bridge; see Help, DAW plugin guide."
+	),
+	"flex-data-harmony": guide(
+		"Flex",
+		"Exchange key, chord and tempo as MIDI 2.0 Flex Data.",
+		"Hardware and software that speak MIDI 2.0.",
+		"The desktop app with a MIDI 2.0 port."
+	),
 	"step-sequencer": guide(
 		"Seq",
 		"Edit a repeating sixteen-step note pattern.",
@@ -395,6 +413,12 @@ export const OUTPUT_GUIDANCE: Record<
 		"Capture this chain’s musical commands as a replayable loop.",
 		"Reusing a performance with different transformations or instruments.",
 		"Record notes, download the event-loop JSON and load it in an Event Loop input."
+	),
+	"fretboard-guide": guide(
+		"Frets",
+		"See fretboards, chord shapes and fingering for the session key.",
+		"Learning and playing along on guitar, bass, mandolin or piano.",
+		"Nothing; it makes no sound of its own."
 	),
 	osc: guide(
 		"OSC",

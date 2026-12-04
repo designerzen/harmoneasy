@@ -151,7 +151,7 @@ describe("contextual musical controls", () => {
 				(target) => target.id === "performance-macro-0:INPUT:value"
 			)
 		).toBe(true)
-		const track = new TransformerChordTrack({ role: "chords" })
+		const track = new TransformerChordTrack({ source: "track", role: "chords" })
 		s.chain.appendTransformer(track)
 		const gui = await track.createGui()
 		document.body.append(gui)

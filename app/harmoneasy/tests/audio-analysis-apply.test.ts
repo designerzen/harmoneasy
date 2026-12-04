@@ -694,7 +694,7 @@ describe("shared harmony from the detected key", () => {
 		expect(
 			planAnalysis(analysis(), context(harmonyControl(undefined, { sections: true }))).harmony
 				.reason
-		).toMatch(/Song sections/)
+		).toMatch(/session progression/)
 		const already = harmonyControl(harmonyForKey({ key: 2, scale: "minor" }))
 		expect(planAnalysis(analysis(), context(already)).harmony.reason).toBe(
 			"The shared harmony is already D minor."

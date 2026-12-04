@@ -5,6 +5,9 @@ import { OUTPUT_FACTORIES } from "audiobus/io/output-factory"
 import { INPUT_FACTORIES } from "audiobus/io/input-factory"
 import { getInstrumentFactories } from "audiobus/instruments/instrument-factory-ui"
 import { TRANSFORMERS, tranformerFactory } from "audiobus/io/transformer-factory"
+import IOChain from "audiobus/io/IO-chain"
+import IOChainManager from "audiobus/io/IO-chain-manager"
+import { bindSessionTool } from "../source/services/session-tools"
 
 configureAudiobus()
 const host = document.querySelector<HTMLElement>("#capture")!
@@ -41,6 +44,15 @@ const entries = [
 				: kind === "instrument"
 					? await (entry.factory as any).create(context, options)
 					: await entry.factory!.create(options)
+		// Harmony devices only have tools once they belong to a session.
+		if (typeof device.bindTools === "function") {
+			const timer = { now: 0, BPM: 120, isRunning: false } as any
+			const manager = new IOChainManager({ timer, outputMixer: mixer })
+			const chain = new IOChain(timer)
+			manager.addChain(chain, "preview")
+			manager.addDevice(chain, device, kind as "input" | "output")
+			bindSessionTool(device, { manager, context, getBpm: () => 120, setTempo: () => {} })
+		}
 		if (!device.createGui) {
 			throw new Error("No GUI")
 		}

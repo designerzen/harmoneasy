@@ -1,3 +1,9 @@
+import {
+	applySessionKey,
+	setSessionKeySource,
+	supportsSessionKey,
+	usesSessionKey
+} from "audiobus/io/transformers/apply-key"
 import { appendDevicePreview } from "./device-preview"
 import { TRANSFORMER_DEFINITIONS } from "audiobus/io/transformer-definitions"
 import { createClassificationFilter } from "./ClassificationFilter"
@@ -74,10 +80,17 @@ export function createTransformerPicker(
 		;(titleBar ?? header ?? host).append(globalSetting.element)
 	}
 	host.append(error, results)
+	// New transformers follow the session key; a swap keeps the replaced one's choice.
+	const adoptKeySource = (next: Transformer<any>) => {
+		if (supportsSessionKey(next) && (!replacing || usesSessionKey(replacing))) {
+			setSessionKeySource(next, true)
+		}
+	}
 	const place = (next: Transformer<any>) => {
 		if (chain.isDestroyed) {
 			throw new Error("This chain has been deleted")
 		}
+		adoptKeySource(next)
 		if (replacing) {
 			manager.replaceTransformer(chain, replacing, next)
 		} else {
@@ -111,6 +124,10 @@ export function createTransformerPicker(
 			return
 		}
 		const candidate = tranformerFactory(choice.id) as Transformer<any>
+		adoptKeySource(candidate)
+		if (usesSessionKey(candidate)) {
+			applySessionKey(candidate, manager.harmony)
+		}
 		try {
 			if (replacing && !chain.transformerManager.getTransformers().includes(replacing)) {
 				throw new Error("This transformer has been removed")

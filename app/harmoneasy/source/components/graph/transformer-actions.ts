@@ -5,6 +5,7 @@ import { tranformerFactory } from "audiobus/io/transformer-factory"
 import { EVENT_CONFIGURATION_CHANGED } from "audiobus/events/event-constants"
 import { editNodeValue, type NodeMenuAction } from "./node-menu"
 import { globalMenuAction } from "./global-setting"
+import { keyMenuActions } from "./key-setting"
 
 export function transformerActions(
 	chain: IOChain,
@@ -17,6 +18,7 @@ export function transformerActions(
 		chain.dispatchEvent(new Event(EVENT_CONFIGURATION_CHANGED))
 	}
 	return [
+		...keyMenuActions(config().displayName || transformer.name, chain, transformer, manager),
 		globalMenuAction(
 			config().displayName || transformer.name,
 			manager.isGlobalTransformer(transformer),

@@ -3,6 +3,7 @@ import type AudioEventRecorder from "audiobus/events/audio-event-recorder"
 import type { IAudioCommand } from "audiobus/commands/audio-command-interface"
 import { NOTE_ON, NOTE_OFF, INPUT_EVENT } from "audiobus/commands/commands"
 import {
+	EVENT_ADD_DAW_LINK,
 	EVENT_CLOSE,
 	EVENT_PAGE_HIDE,
 	EVENT_TRANSPORT_CHANGED,
@@ -31,7 +32,9 @@ import { mountMicrophoneTempoControls } from "./microphone-tempo-controls"
 import { TransformerChordTrack } from "audiobus/io/transformers/transformer-chord-track"
 import InputEventLoop from "audiobus/io/inputs/input-event-loop"
 import InputScaleExplorer from "audiobus/io/inputs/input-scale-explorer"
-import { mountHarmonyWorkspace } from "./harmony-workspace"
+import { mountSessionKey } from "./session-key"
+import { bindSessionTool } from "./session-tools"
+import { addDawLink } from "./daw-link"
 
 export interface MusicalFeatureOptions {
 	manager: IOChainManager
@@ -92,12 +95,13 @@ function finishClip(commands: IAudioCommand[], duration: number): EventClip {
 export function createMusicalFeatureControls(options: MusicalFeatureOptions) {
 	const { manager, context, master } = options
 	const abort = new AbortController()
-	const harmonyWorkspace = mountHarmonyWorkspace(
+	const sessionKey = mountSessionKey(manager)
+	const sessionTools = {
 		manager,
 		context,
-		options.getBpm,
-		options.setTempo
-	)
+		getBpm: () => options.getBpm(),
+		setTempo: (bpm: number) => options.setTempo(bpm)
+	}
 	const status = element("p")
 	status.setAttribute("role", "status")
 	const mounts: HTMLElement[] = []
@@ -215,7 +219,11 @@ export function createMusicalFeatureControls(options: MusicalFeatureOptions) {
 	const bindings = new Map<object, () => void>()
 	const bindNodes = () => {
 		const present = new Set<object>(
-			manager.chains.flatMap((chain) => [...chain.inputs, ...chain.transformers])
+			manager.chains.flatMap((chain) => [
+				...chain.inputs,
+				...chain.transformers,
+				...chain.outputs
+			])
 		)
 		for (const [node, release] of bindings) {
 			if (!present.has(node)) {
@@ -234,6 +242,14 @@ export function createMusicalFeatureControls(options: MusicalFeatureOptions) {
 					transformer.destroyGui()
 					transformer.mountProgression = undefined
 				})
+			}
+			for (const device of [...chain.inputs, ...chain.outputs]) {
+				if (!bindings.has(device)) {
+					const release = bindSessionTool(device, sessionTools)
+					if (release) {
+						bindings.set(device, release)
+					}
+				}
 			}
 			for (const input of chain.inputs) {
 				if (bindings.has(input)) {
@@ -374,7 +390,7 @@ export function createMusicalFeatureControls(options: MusicalFeatureOptions) {
 		{ signal: abort.signal }
 	)
 	const destroy = () => {
-		harmonyWorkspace.destroy()
+		sessionKey.destroy()
 		abort.abort()
 		diagnostics?.stop()
 		performance?.destroy()
@@ -388,6 +404,9 @@ export function createMusicalFeatureControls(options: MusicalFeatureOptions) {
 		bindings.forEach((release) => release())
 		bindings.clear()
 	}
+	document.addEventListener(EVENT_ADD_DAW_LINK, () => void addDawLink(manager), {
+		signal: abort.signal
+	})
 	window.addEventListener(EVENT_PAGE_HIDE, destroy, { once: true, signal: abort.signal })
 	return {
 		async followMicrophone(enabled: boolean) {
