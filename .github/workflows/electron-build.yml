@@ -112,6 +112,9 @@ jobs:
                   LDFLAGS: "-L/usr/lib"
                   LD_LIBRARY_PATH: "/usr/lib"
 
+            - name: Number this release
+              run: node scripts/release-version.mjs
+
             - name: Build Electron app
               shell: bash
               run: |
@@ -191,6 +194,10 @@ jobs:
         steps:
             - uses: actions/checkout@v7.0.1
 
+            - name: Number this release
+              run: node scripts/release-version.mjs
+
+            # Only a re-run of a published workflow run finds its release already there.
             - name: Check release version
               id: version
               uses: actions/github-script@v8
@@ -203,7 +210,7 @@ jobs:
                       try {
                         await github.rest.repos.getReleaseByTag({ ...context.repo, tag });
                         core.setOutput('publish', 'false');
-                        core.info(`${tag} is already published. Bump the app version to release an update.`);
+                        core.info(`${tag} is already published.`);
                       } catch (error) {
                         if (error.status !== 404) throw error;
                         core.setOutput('publish', 'true');
