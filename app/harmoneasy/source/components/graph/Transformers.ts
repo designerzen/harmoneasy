@@ -6,7 +6,8 @@ import { elementDescription, elementIcon } from "./element-icons"
 import type { Transformer } from "audiobus/io/transformers/abstract-transformer"
 import { tranformerFactory, TRANSFORMERS } from "audiobus/io/transformer-factory"
 import type { ChainUIContext } from "./chain-ui-context"
-import { element, button, icon, searchReset } from "./dom"
+import { element, button, icon } from "./dom"
+import { createPickerSearch } from "./picker-header"
 import { deviceAvailability } from "audiobus/io/device-requirements"
 import { createUnavailableSection, markUnavailable } from "./unavailable-choices"
 import { createAuditionPanel } from "./audition-panel"
@@ -17,9 +18,15 @@ export function createTransformerPicker(
 	{
 		dialog = false,
 		replacing,
+		header,
+		titleBar,
 		onAdded
 	}: {
 		dialog?: boolean
+		/** Holds the search and filter row; defaults to the picker itself */
+		header?: HTMLElement
+		/** Holds the global switch; offering it outside dialogs */
+		titleBar?: HTMLElement
 		replacing?: Transformer<any>
 		onAdded?: () => void
 	} = {}
@@ -29,16 +36,6 @@ export function createTransformerPicker(
 	const error = element("p")
 	error.setAttribute("role", "alert")
 	error.hidden = true
-	const row = element("div", "picker-filter-row")
-	const searchLabel = element("div", dialog ? "dialog-filter" : "filter-label filter-transformer")
-	const search = element("input", dialog ? "filter-input-global" : "")
-	search.type = "search"
-	search.placeholder = "Search transformers…"
-	search.autofocus = dialog
-	search.setAttribute("aria-label", "Search transformers")
-	searchLabel.innerHTML =
-		'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6" /><path d="m15 15 5 5" /></svg>'
-	searchLabel.append(search)
 	const choices = TRANSFORMERS.map((id) => TRANSFORMER_DEFINITIONS[id]).flatMap((definition) => {
 		const { hidden, missing } = deviceAvailability(definition)
 		return hidden ? [] : [{ ...definition, missing }]
@@ -53,21 +50,30 @@ export function createTransformerPicker(
 			render()
 		}
 	})
-	const updateReset = searchReset(searchLabel, search, () => {
-		search.value = ""
-		filter.clear()
+	const { row, search, updateReset } = createPickerSearch({
+		choiceLabel: "transformers",
+		autofocus: dialog,
+		filter: filter.element,
+		onReset: () => filter.clear()
 	})
-	row.append(searchLabel, filter.element)
+	;(header ?? host).append(row)
 	const results = element("div")
 	let global = false
 	// Swapping keeps the replaced transformer's global setting, so only adding offers it.
 	const globalSetting =
-		dialog && !replacing
-			? createGlobalSwitch(global, (value) => {
-					global = value
-				})
+		(dialog || titleBar) && !replacing
+			? createGlobalSwitch(
+					global,
+					(value) => {
+						global = value
+					},
+					{ compact: true }
+				)
 			: undefined
-	host.append(error, row, ...(globalSetting ? [globalSetting.element] : []), results)
+	if (globalSetting) {
+		;(titleBar ?? header ?? host).append(globalSetting.element)
+	}
+	host.append(error, results)
 	const place = (next: Transformer<any>) => {
 		if (chain.isDestroyed) {
 			throw new Error("This chain has been deleted")
@@ -90,28 +96,28 @@ export function createTransformerPicker(
 			showError(failure)
 		}
 	}
-	let audition: ReturnType<typeof createAuditionPanel> | undefined
+	let audition: { id: string; view: ReturnType<typeof createAuditionPanel> } | undefined
 	const closeAudition = () => {
-		audition?.destroy()
+		audition?.view.destroy()
 		audition = undefined
-		row.hidden = false
-		results.hidden = false
-		if (globalSetting) {
-			globalSetting.element.hidden = false
-			globalSetting.control.checked = global
-		}
 	}
+	/** A card opens its trial inline; choosing it again, or another card, closes it. */
 	const tryTransformer = (choice: (typeof choices)[number]) => {
 		error.hidden = true
+		const reopen = audition?.id !== choice.id
+		closeAudition()
+		if (!reopen) {
+			render()
+			return
+		}
 		const candidate = tranformerFactory(choice.id) as Transformer<any>
 		try {
 			if (replacing && !chain.transformerManager.getTransformers().includes(replacing)) {
 				throw new Error("This transformer has been removed")
 			}
-			audition = createAuditionPanel(context, {
+			const view = createAuditionPanel(context, {
 				kind: "transformer",
 				name: choice.name,
-				description: choice.description,
 				candidate,
 				place(copy) {
 					// The copy holds its own transformers in the same order as the chain.
@@ -125,10 +131,6 @@ export function createTransformerPicker(
 							: [...transformers, candidate]
 					)
 				},
-				global: replacing ? undefined : global,
-				onGlobalChange(value) {
-					global = value
-				},
 				commitLabel: replacing ? `Swap in ${choice.name}` : `Add ${choice.name}`,
 				onCommit() {
 					// The tried copy ends with the audition; add a fresh one with its settings.
@@ -140,30 +142,36 @@ export function createTransformerPicker(
 						place(tranformerFactory(choice.id, settings) as Transformer<any>)
 					} catch (failure) {
 						showError(failure)
+						render()
 					}
 				},
-				onBack: closeAudition
+				onCancel() {
+					closeAudition()
+					render()
+					resultsHost
+						.querySelector<HTMLElement>(`[data-choice="${CSS.escape(choice.id)}"]`)
+						?.focus()
+				}
 			})
+			audition = { id: choice.id, view }
 		} catch (failure) {
 			candidate.destroy()
 			showError(failure)
 			return
 		}
-		row.hidden = true
-		results.hidden = true
-		if (globalSetting) {
-			globalSetting.element.hidden = true
-		}
-		host.append(audition.element)
+		render()
+		audition.view.commit.focus({ preventScroll: true })
+		audition.view.element.scrollIntoView?.({ block: "nearest", behavior: "smooth" })
 	}
 
 	function choiceItem(choice: (typeof choices)[number]) {
 		const item = element("li")
 		const node = button(
 			"",
-			onAdd(choice.id),
+			dialog ? () => tryTransformer(choice) : onAdd(choice.id),
 			dialog ? "grid-item transformer-choice" : "element-choice"
 		)
+		node.dataset.choice = choice.id
 		node.title = elementDescription("transformer", choice.id, choice.name, choice.description)
 		const choiceIcon = icon(elementIcon("transformer", choice.id), node.title)
 		node.append(choiceIcon, element("span", "", choice.name))
@@ -178,10 +186,13 @@ export function createTransformerPicker(
 		}
 		item.append(node)
 		if (dialog && !choice.missing.length) {
-			const trial = button("Try", () => tryTransformer(choice), "device-try")
-			trial.title = `Try ${choice.name} in this chain before ${replacing ? "swapping" : "adding"} it`
-			trial.setAttribute("aria-label", trial.title)
-			item.append(trial)
+			const open = audition?.id === choice.id
+			node.setAttribute("aria-expanded", String(open))
+			if (open) {
+				item.classList.add("is-trying")
+				node.setAttribute("aria-controls", audition!.view.element.id)
+				item.append(audition!.view.element)
+			}
 		}
 		return item
 	}
@@ -195,6 +206,12 @@ export function createTransformerPicker(
 	function render() {
 		updateReset(Boolean(search.value || classification))
 		filter.update(choices, search.value)
+		const focused = document.activeElement
+		// Re-rendering moves the open trial; keep focus where it was inside it.
+		const focusedTrial =
+			focused instanceof HTMLElement && audition?.view.element.contains(focused)
+				? focused
+				: undefined
 		resultsHost.replaceChildren()
 		const matching = choices.filter((choice) =>
 			choiceMatches(choice, search.value, classification)
@@ -223,6 +240,11 @@ export function createTransformerPicker(
 		if (!filtered.length && !unavailable.length) {
 			resultsHost.append(element("p", "", "No transformers match the selected filters"))
 		}
+		if (audition && !audition.view.element.isConnected) {
+			// Its card was filtered out of the list.
+			closeAudition()
+		}
+		focusedTrial?.focus({ preventScroll: true })
 	}
 	search.oninput = render
 	render()
@@ -230,6 +252,8 @@ export function createTransformerPicker(
 		element: host,
 		destroy() {
 			closeAudition()
+			row.remove()
+			globalSetting?.element.remove()
 			host.remove()
 		}
 	}

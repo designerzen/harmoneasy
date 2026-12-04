@@ -62,8 +62,22 @@
 	}
 	// Shared room and Settings sit at the far right, beside the always-reachable panic button.
 	> .btn-shared-room,
-	> .btn-settings {
+	> .btn-settings,
+	> .app-fullscreen {
 		order: 98;
+	}
+	> .app-fullscreen {
+		flex: none;
+		button {
+			min-height: var(--control-height);
+			padding-inline: 0.5rem;
+			white-space: nowrap;
+			background: transparent;
+			border-color: transparent;
+			&:hover:not(:disabled) {
+				background: var(--col-hover);
+			}
+		}
 	}
 	> .btn-shared-room {
 		margin-left: auto;

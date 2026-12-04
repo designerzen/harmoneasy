@@ -7,23 +7,25 @@ import type { IAudioOutput } from "audiobus/io/outputs/output-interface"
 import type { Transformer } from "audiobus/io/transformers/abstract-transformer"
 import type { ChainUIContext } from "./chain-ui-context"
 import { element, type NativeView } from "./dom"
+import { createPickerHeader } from "./picker-header"
 
 function createPickerDialog(
 	title: string,
 	className: string,
 	cancelLabel: string,
 	onClose: () => void,
-	createPicker: (header: HTMLElement, close: () => void) => NativeView,
-	titleInHeader = false
+	createPicker: (
+		slots: { header: HTMLElement; titleBar: HTMLElement },
+		close: () => void
+	) => NativeView
 ) {
 	const restoreFocus = captureFocusReturn()
 	const dialog = element("dialog", `${className} nodrag nopan nowheel`)
 	dialog.setAttribute("aria-label", title)
 	dialog.setAttribute("closedby", "any")
-	const header = element("header", titleInHeader ? "" : "device-picker-header")
+	const { header, titleBar } = createPickerHeader(title)
 	const content = element("div", "dialog-content")
-	header.append(element("h2", titleInHeader ? "" : "device-picker-title", title))
-	const picker = createPicker(header, () => dialog.close())
+	const picker = createPicker({ header, titleBar }, () => dialog.close())
 	content.append(picker.element)
 	const form = element("form")
 	form.method = "dialog"
@@ -77,13 +79,13 @@ export function createDeviceDialog(
 		`add-${direction}-dialog`,
 		`Cancel ${replacing ? "swapping" : "adding"} ${deviceLabel}`,
 		onClose,
-		(header, close) =>
+		(slots, close) =>
 			createDevicePicker(context, {
 				direction,
 				replacing,
 				audioProcessorsOnly,
 				dialog: true,
-				filterHeader: header,
+				...slots,
 				onAdded: close
 			})
 	)
@@ -97,7 +99,7 @@ export function createTransformerDialog(
 		"add-transformer-dialog",
 		`Cancel ${replacing ? "swapping" : "adding"} transformer`,
 		onClose,
-		(_, close) => createTransformerPicker(context, { dialog: true, replacing, onAdded: close }),
-		true
+		(slots, close) =>
+			createTransformerPicker(context, { dialog: true, replacing, ...slots, onAdded: close })
 	)
 }
