@@ -26,6 +26,12 @@ import {
 	type SpeechRecogniserId
 } from "../libs/speech-recognisers"
 import { interpretSetupDescription, type SetupInterpretation } from "./setup-interpreter"
+import {
+	createDeviceDetector,
+	DEVICE_ACTIVITY_THRESHOLD,
+	type DetectedDevice,
+	type DetectedDeviceKind
+} from "./device-detector"
 
 type Step =
 	| "goal"
@@ -77,6 +83,12 @@ const CHOICE_ICONS: Record<string, string> = {
 	"remix-bass": "synth",
 	"midi-to-score": "notation",
 	convert: "input"
+}
+const DEVICE_ICONS: Record<DetectedDeviceKind, string> = {
+	midi: "midi",
+	gamepad: "gamepad",
+	camera: "hand",
+	microphone: "microphone"
 }
 const CONFIDENCE_LABELS: Record<SetupInterpretation["confidence"], string> = {
 	high: "a close match",
@@ -139,6 +151,13 @@ export function createSetupWizard(
 	let speechOptions: Promise<SpeechRecogniser[]> | undefined
 	let speechChoice: SpeechRecogniserId | undefined
 	let interpretation: SetupInterpretation | undefined
+	let detector: ReturnType<typeof createDeviceDetector> | undefined
+	// Devices the player chose by using them; each chooses its input only once per visit.
+	let claimed = new Set<string>()
+	const stopDetector = () => {
+		detector?.stop()
+		detector = undefined
+	}
 	const steps = (): Step[] => [
 		"goal",
 		"recipe",
@@ -237,6 +256,7 @@ export function createSetupWizard(
 		const step = sequence[position]
 		speech?.abort()
 		speech = undefined
+		stopDetector()
 		question.replaceChildren()
 		status.textContent = ""
 		updateProgress()
@@ -517,6 +537,7 @@ export function createSetupWizard(
 				},
 				true
 			)
+			detectDevices()
 		} else if (step === "feedback") {
 			choices("wizard-feedback", WIZARD_FEEDBACK, answers.feedback, (value) => {
 				answers.feedback = value as WizardAnswers["feedback"]
@@ -615,6 +636,79 @@ export function createSetupWizard(
 		}
 		heading.focus()
 	}
+	const detectDevices = () => {
+		const section = document.createElement("section")
+		section.className = "wizard-devices"
+		section.setAttribute("aria-labelledby", "wizard-devices-title")
+		const title = document.createElement("h4")
+		title.id = "wizard-devices-title"
+		title.textContent = "Connected devices"
+		const help = document.createElement("p")
+		help.textContent = `To choose a music keyboard or game controller, press its keys, buttons or sticks ${DEVICE_ACTIVITY_THRESHOLD} times.`
+		const list = document.createElement("ul")
+		section.append(title, help, list)
+		question.append(section)
+		const state = (device: DetectedDevice) =>
+			claimed.has(device.id)
+				? "Chosen"
+				: device.kind === "midi" || device.kind === "gamepad"
+					? device.activity
+						? `Heard ${device.activity} of ${DEVICE_ACTIVITY_THRESHOLD}`
+						: "Waiting for you to play it"
+					: "Available"
+		const show = (devices: readonly DetectedDevice[]) => {
+			if (!devices.length) {
+				const empty = document.createElement("li")
+				empty.textContent =
+					"No devices found yet. Connect one, or press a button on a game controller to wake it."
+				list.replaceChildren(empty)
+				return
+			}
+			list.replaceChildren(
+				...devices.map((device) => {
+					const item = document.createElement("li")
+					item.dataset.device = device.id
+					item.dataset.state = claimed.has(device.id)
+						? "chosen"
+						: device.activity
+							? "active"
+							: "idle"
+					const name = document.createElement("span")
+					name.textContent = device.name
+					const detail = document.createElement("small")
+					detail.textContent = state(device)
+					name.append(detail)
+					item.append(wizardIcon(DEVICE_ICONS[device.kind]), name)
+					return item
+				})
+			)
+		}
+		show([])
+		detector = createDeviceDetector({
+			onChange: show,
+			onActive: (device) => {
+				if (!device.input || claimed.has(device.id)) {
+					return
+				}
+				claimed.add(device.id)
+				const label = WIZARD_INPUTS.find((item) => item.id === device.input)!.label
+				if (!answers.inputs.includes(device.input)) {
+					answers.inputs = [...answers.inputs, device.input]
+					interpretation = undefined
+					updateProgress()
+				}
+				const checkbox = question.querySelector<HTMLInputElement>(
+					`input[name="wizard-input"][value="${device.input}"]`
+				)
+				if (checkbox) {
+					checkbox.checked = true
+				}
+				next.disabled = false
+				status.textContent = `${device.name} chosen: ${label}.`
+				show(detector?.devices() ?? [])
+			}
+		})
+	}
 	const describeInterpretation = (result: SetupInterpretation) => {
 		paragraph(
 			`${result.source === "ai" ? "Local AI read your description" : "This setup was read from your description"} as ${CONFIDENCE_LABELS[result.confidence]}. Use Back to check or change any answer.`
@@ -681,11 +775,15 @@ export function createSetupWizard(
 	}
 	const close = () => {
 		cancelRequest()
+		stopDetector()
 		dialog.close()
 	}
 	dialog.querySelector("header button")!.addEventListener(EVENT_CLICK, close)
 	dialog.addEventListener(EVENT_CANCEL, cancelRequest)
-	dialog.addEventListener(EVENT_CLOSE, cancelRequest)
+	dialog.addEventListener(EVENT_CLOSE, () => {
+		cancelRequest()
+		stopDetector()
+	})
 	back.addEventListener(EVENT_CLICK, () => {
 		cancelRequest()
 		position--
@@ -705,6 +803,7 @@ export function createSetupWizard(
 	const open = () => {
 		// A browser speech pack may have finished installing since the wizard was last open.
 		speechOptions = undefined
+		claimed = new Set()
 		position = 0
 		dialog.showModal()
 		render()
@@ -714,6 +813,7 @@ export function createSetupWizard(
 		element: dialog,
 		destroy: () => {
 			cancelRequest()
+			stopDetector()
 			trigger.removeEventListener(EVENT_CLICK, open)
 			dialog.remove()
 		}
