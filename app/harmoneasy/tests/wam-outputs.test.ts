@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest"
 import OutputWAM2 from "../../../packages/audiobus/io/outputs/output-wam2"
 import OutputYoshimi from "../../../packages/audiobus/io/outputs/output-yoshimi"
@@ -182,5 +183,56 @@ describe("WAM2 instruments added from the factory", () => {
 			audioContext: context()
 		})
 		expect(connect).toHaveBeenCalledOnce()
+	})
+	it("hides the WAM2 loader controls when an instrument is already loaded and exposes them in settings", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => ({ ok: false }))
+		)
+		const synthFace = document.createElement("div")
+		synthFace.className = "dx7-face"
+		const output = new TestOutput(context(), "https://example.com/dx7.js", "dx7 (WAM2)")
+		output.plugins[0] = {
+			...output.plugins[0],
+			createGui: vi.fn(async () => synthFace)
+		} as any
+		await output.connect()
+		expect(output.requiresConnectionControl).toBe(false)
+		expect(output.settingsMenuLabel).toBe("Change WAM2 instrument…")
+		const gui = await output.createGui()
+		expect(gui.querySelector(".dx7-face")).toBe(synthFace)
+		expect(gui.querySelector("ag-select")).toBeNull()
+		expect(gui.querySelector("ag-input")).toBeNull()
+		expect(gui.textContent).not.toContain("Load instrument")
+		expect(gui.textContent).not.toContain("Load plugin URL")
+
+		const settings = await output.createSettingsGui()
+		expect(settings.querySelector("ag-select")).not.toBeNull()
+		expect(settings.querySelectorAll("ag-input")).toHaveLength(2)
+		expect(settings.textContent).toContain("Load instrument")
+		expect(settings.textContent).toContain("Load plugin URL")
+		expect(settings.textContent).toContain("Disconnect")
+		await output.destroy()
+	})
+	it("shows the loader inline when no instrument is loaded and hides it after loading", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => ({ ok: false }))
+		)
+		const synthFace = document.createElement("div")
+		synthFace.className = "loaded-face"
+		const output = new TestOutput(context())
+		output.plugins[0] = {
+			...output.plugins[0],
+			createGui: vi.fn(async () => synthFace)
+		} as any
+		expect(output.settingsMenuLabel).toBe("Load WAM2 instrument…")
+		const gui = await output.createGui()
+		expect(gui.querySelector("ag-select")).not.toBeNull()
+		await output.loadPlugin(WAM2_INSTRUMENTS[0])
+		expect(output.settingsMenuLabel).toBe("Change WAM2 instrument…")
+		expect(gui.querySelector(".loaded-face")).toBe(synthFace)
+		expect(gui.querySelector<HTMLElement>("ag-select")!.closest("[hidden]")).not.toBeNull()
+		await output.destroy()
 	})
 })

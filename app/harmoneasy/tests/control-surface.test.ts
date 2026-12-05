@@ -1088,14 +1088,16 @@ describe("surface interaction and bindings", () => {
 			new KeyboardEvent(EVENT_KEY_DOWN, { key: "ArrowDown", bubbles: true })
 		)
 		expect(saved.widgets[0]).toMatchObject({ span: 2, height: 196 })
+		button("a options").click()
 		button("Rotate a").click()
 		expect(saved.widgets[0].rotation).toBe(90)
 		expect(surface.element.querySelector<HTMLElement>(".cs-widget")!.style.transform).toBe(
 			"rotate(90deg)"
 		)
+		button("a options").click()
 		button("Move later a").click()
 		expect(saved.widgets.map((w) => w.key)).toEqual([b.key, a.key])
-		expect(document.activeElement).toBe(button("Move later a"))
+		expect(document.activeElement).toBe(button("a options"))
 		expect(change).toHaveBeenCalled()
 		expect(validSurfaces([saved])).toBe(true)
 		saved.widgets[1].span = 6
@@ -1558,16 +1560,31 @@ describe("surface interaction and bindings", () => {
 		const name = toolbarHost.querySelector<HTMLInputElement>(".cs-title")!
 		expect(name.hidden).toBe(false)
 		expect(name.readOnly).toBe(true)
-		const edit = toolbarHost.querySelector<HTMLButtonElement>("button")!
-		const add = [...toolbarHost.querySelectorAll<HTMLButtonElement>("button")].find(
-			(button) => button.textContent === "Add"
-		)!
+		expect(toolbarHost.querySelector(".cs-toolbar")!.firstElementChild).toBe(name)
+		const findButton = (text: string) =>
+			[...toolbarHost.querySelectorAll<HTMLButtonElement>("button")].find(
+				(button) => button.textContent === text
+			)!
+		const edit = toolbarHost.querySelector<HTMLButtonElement>(".cs-edit-toggle")!
+		const add = findButton("Add")
+		const arrange = findButton("Auto arrange")
+		const vr = findButton("Enter VR")
 		expect(add.hidden).toBe(true)
+		expect(arrange.hidden).toBe(true)
+		expect(vr.hidden).toBe(true)
 		expect(edit.textContent).toBe("Edit layout")
+		expect(
+			toolbarHost.querySelector(".cs-toolbar")!.lastElementChild!.classList.contains(
+				"cs-settings"
+			)
+		).toBe(true)
 		edit.click()
 		expect(surface.isEditing).toBe(true)
 		expect(name.readOnly).toBe(false)
 		expect(add.hidden).toBe(false)
+		expect(arrange.hidden).toBe(false)
+		expect(edit.textContent).toBe("Done")
+		expect(edit.classList.contains("cs-primary-action")).toBe(true)
 		name.value = "  My performance  "
 		name.dispatchEvent(new Event("change"))
 		expect(saved.name).toBe("My performance")
@@ -1575,14 +1592,6 @@ describe("surface interaction and bindings", () => {
 		name.value = "   "
 		name.dispatchEvent(new Event("change"))
 		expect(name.value).toBe("My performance")
-		const buttons = [...toolbarHost.querySelectorAll<HTMLButtonElement>("button")]
-		expect(buttons[0].textContent).toBe("Perform")
-		expect(toolbarHost.querySelector(".cs-toolbar")!.lastElementChild!.textContent).toBe(
-			"Enter VR"
-		)
-		expect(
-			toolbarHost.querySelector(".cs-toolbar")!.children[1].classList.contains("cs-settings")
-		).toBe(true)
 		const settings = toolbarHost.querySelector<HTMLButtonElement>(
 			'[aria-label="Surface settings"]'
 		)!
@@ -1605,15 +1614,44 @@ describe("surface interaction and bindings", () => {
 		expect(menu.hidden).toBe(true)
 		edit.click()
 		expect(add.hidden).toBe(true)
+		expect(arrange.hidden).toBe(true)
 		expect(name.readOnly).toBe(true)
+		expect(edit.textContent).toBe("Edit layout")
 		settings.click()
-		expect(menu.querySelector("label")!.hidden).toBe(true)
+		expect(menu.querySelector('[aria-label="Surface theme"]')).not.toBeNull()
 		expect(menu.textContent).not.toContain("Remove control surface")
 		expect(menu.textContent).toContain("Open another surface")
 		settings.dispatchEvent(new KeyboardEvent(EVENT_KEY_DOWN, { key: "Escape", bubbles: true }))
 		expect(menu.hidden).toBe(true)
 		surface.destroy()
 		expect(toolbarHost.children).toHaveLength(0)
+	})
+	it("only shows Enter VR when WebXR with WebGPU immersive-vr is supported", async () => {
+		const saved = state()
+		const originalXR = (navigator as unknown as { xr?: unknown }).xr
+		const originalBinding = (globalThis as unknown as { XRGPUBinding?: unknown }).XRGPUBinding
+		try {
+			Object.defineProperty(navigator, "xr", {
+				value: { isSessionSupported: vi.fn().mockResolvedValue(true) },
+				configurable: true
+			})
+			;(globalThis as unknown as { XRGPUBinding?: unknown }).XRGPUBinding = function () {}
+			const surface = new ControlSurface({ state: saved, bindings: [], change: vi.fn() })
+			views.push(surface)
+			await settle()
+			const vr = [...surface.element.querySelectorAll<HTMLButtonElement>("button")].find(
+				(button) => button.textContent === "Enter VR"
+			)!
+			expect(vr.hidden).toBe(false)
+			const edit = surface.element.querySelector<HTMLButtonElement>(".cs-edit-toggle")!
+			edit.click()
+			expect(vr.hidden).toBe(true)
+			edit.click()
+			expect(vr.hidden).toBe(false)
+		} finally {
+			Object.defineProperty(navigator, "xr", { value: originalXR, configurable: true })
+			;(globalThis as unknown as { XRGPUBinding?: unknown }).XRGPUBinding = originalBinding
+		}
 	})
 	it("starts dial gestures throughout the whole panel and keeps dragging outside its bounds", async () => {
 		const dial = bind("cutoff"),

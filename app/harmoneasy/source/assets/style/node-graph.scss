@@ -3590,12 +3590,17 @@ dialog.add-output-dialog {
 		}
 
 		.surface-viewport-exit {
-			margin-left: auto;
+			margin-left: 0;
+			flex: none;
 		}
 
 		.cs-toolbar {
 			margin: 0;
 		}
+	}
+
+	&[data-view="pads"] > .surface-viewport-header .surface-viewport-exit {
+		margin-left: auto;
 	}
 
 	> .surface-viewport-content {
