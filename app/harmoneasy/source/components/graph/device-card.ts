@@ -383,6 +383,12 @@ export const OUTPUT_GUIDANCE: Record<
 		"Choose a groove and tuning note, then start the global transport. Busy playing adds subtle variations.",
 		audio
 	),
+	amenator: guide(
+		"Amen",
+		"Add a chopped Amen break to any track, Amiga style.",
+		"Pick a pattern and timestretch mode, then start the global transport. Rework chops, fire stabs and scratch, or load your own break.",
+		audio + " AudioWorklet support."
+	),
 	"note-monitor": guide(
 		"Notes",
 		"Display transformed pitches, channels and durations.",

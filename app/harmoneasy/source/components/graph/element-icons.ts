@@ -142,7 +142,8 @@ const OUTPUT_ICONS: Record<
 	"audio-click": "clock",
 	butterchurn: "visualizer",
 	aquarium: "visualizer",
-	"drum-accompaniment": "drums"
+	"drum-accompaniment": "drums",
+	amenator: "drums"
 }
 
 export function elementIcon(kind: ElementKind, id: string): string {
