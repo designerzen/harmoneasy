@@ -64,7 +64,7 @@ async function fixture(options: Record<string, any> = {}) {
 	const plays = () => messages.filter((message) => message.type === "play")
 	const tick = (step: number, bpm = 170) =>
 		output.onClockTick({ step, bpm, triggerAt: step, stepDuration: 15 / bpm })
-	return { output, messages, plays, tick }
+	return { output, messages, plays, tick, audioContext }
 }
 
 describe("Amen patterns", () => {
@@ -158,6 +158,17 @@ describe("Amenator output", () => {
 		expect(first.rate).toBe(1)
 		expect(first.grain).toBeGreaterThan(0)
 		expect(second.start).toBeCloseTo(output.slicePoints[1])
+	})
+	it("quantises live chops to the transport and plays immediately when stopped", async () => {
+		const { output, plays, audioContext } = await fixture({ quantise: "8", playBreak: false })
+		output.onClockTick({ step: 4, bpm: 120, triggerAt: 1, stepDuration: 0.125 })
+		audioContext.currentTime = 1.07
+		await output.auditionChop(3)
+		expect(plays().at(-1)).toMatchObject({ manual: true, at: 1.25 })
+		output.stopClock()
+		await output.auditionChop(3)
+		expect(plays().at(-1).at).toBe(1.07)
+		expect(output.options.quantise).toBe("8")
 	})
 	it("repitches like an Amiga, and slices without stretching", async () => {
 		const { output, plays, tick } = await fixture({ chaos: 0, stretch: "repitch" })
@@ -288,7 +299,7 @@ describe("Amenator worklet", () => {
 			}
 			return result
 		}
-		return { send, render }
+		return { send, render, processor }
 	}
 	const crossings = (data: Float32Array) =>
 		data.reduce((count, value, i) => count + (i && data[i - 1] < 0 && value >= 0 ? 1 : 0), 0)
@@ -306,6 +317,14 @@ describe("Amenator worklet", () => {
 		pan: 0
 	}
 
+	it("prefers the live chop over a sequenced chop at the same boundary", () => {
+		const { send, processor } = worklet()
+		send({ ...play, at: 1 })
+		send({ ...play, at: 1, manual: true, start: 0.25 })
+		send({ ...play, at: 1 })
+		expect(processor.events).toHaveLength(1)
+		expect(processor.events[0]).toMatchObject({ manual: true, start: 0.25 })
+	})
 	it("keeps pitch when stretching and raises it when repitching", () => {
 		const stretched = worklet()
 		stretched.send({ type: "sound", sound: { machine: "clean" } })
