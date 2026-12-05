@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises"
 import { dirname, resolve, relative } from "node:path"
 import { createServer } from "vite"
-import ts from "typescript"
 import { packageDocumentationAssets } from "./package-docs.js"
 
 const repository = resolve(import.meta.dirname, "../../..")
@@ -35,87 +34,184 @@ function loaderSource(loader, directory) {
 	return /^\/[A-Za-z]:/.test(path) ? path.slice(1) : path
 }
 
-function configurationContract(text, path) {
-	const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
-	const declarations = []
-	const visit = (node) => {
-		if (
-			(ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) &&
-			/config|options|settings/i.test(node.name.text)
-		) {
-			declarations.push(node.getText(source))
-		}
-		if (
-			ts.isVariableDeclaration(node) &&
-			/default|options|config/i.test(node.name.getText(source)) &&
-			node.initializer &&
-			ts.isObjectLiteralExpression(node.initializer)
-		) {
-			declarations.push(node.getText(source))
-		}
-		ts.forEachChild(node, visit)
+function skipStringOrComment(text, index) {
+	const char = text[index]
+	const next = text[index + 1]
+	if (char === "/" && next === "/") {
+		const end = text.indexOf("\n", index + 2)
+		return end === -1 ? text.length : end + 1
 	}
-	visit(source)
+	if (char === "/" && next === "*") {
+		const end = text.indexOf("*/", index + 2)
+		return end === -1 ? text.length : end + 2
+	}
+	if (char === '"' || char === "'" || char === "`") {
+		let i = index + 1
+		while (i < text.length) {
+			if (text[i] === "\\") {
+				i += 2
+				continue
+			}
+			if (text[i] === char) {
+				return i + 1
+			}
+			i++
+		}
+		return text.length
+	}
+	return index
+}
+
+function readBalanced(text, start, open = "{", close = "}") {
+	let depth = 0
+	let i = start
+	while (i < text.length) {
+		const skipped = skipStringOrComment(text, i)
+		if (skipped !== i) {
+			i = skipped
+			continue
+		}
+		if (text[i] === open) {
+			depth++
+		} else if (text[i] === close) {
+			depth--
+			if (depth === 0) {
+				return i + 1
+			}
+		}
+		i++
+	}
+	return text.length
+}
+
+function readStatementEnd(text, start) {
+	let brace = 0
+	let paren = 0
+	let bracket = 0
+	let i = start
+	while (i < text.length) {
+		const skipped = skipStringOrComment(text, i)
+		if (skipped !== i) {
+			i = skipped
+			continue
+		}
+		const char = text[i]
+		if (char === "{") {
+			brace++
+		} else if (char === "}") {
+			brace--
+		} else if (char === "(") {
+			paren++
+		} else if (char === ")") {
+			paren--
+		} else if (char === "[") {
+			bracket++
+		} else if (char === "]") {
+			bracket--
+		} else if (brace === 0 && paren === 0 && bracket === 0) {
+			if (char === ";") {
+				return i + 1
+			}
+			if (char === "\n") {
+				const rest = text.slice(i + 1).trimStart()
+				if (
+					rest &&
+					!/^[|&?:.]/.test(rest) &&
+					!/^(?:extends|implements)\b/.test(rest)
+				) {
+					return i
+				}
+			}
+		}
+		i++
+	}
+	return text.length
+}
+
+function configurationContract(text) {
+	const declarations = []
+	const iface = /\b(?:export\s+)?interface\s+([A-Za-z_$][\w$]*)[^{]*\{/g
+	for (const match of text.matchAll(iface)) {
+		if (!/config|options|settings/i.test(match[1])) {
+			continue
+		}
+		const braceStart = match.index + match[0].length - 1
+		const end = readBalanced(text, braceStart)
+		declarations.push(text.slice(match.index, end).trim())
+	}
+	const typeAlias = /\b(?:export\s+)?type\s+([A-Za-z_$][\w$]*)(?:<[^>]*>)?\s*=/g
+	for (const match of text.matchAll(typeAlias)) {
+		if (!/config|options|settings/i.test(match[1])) {
+			continue
+		}
+		const end = readStatementEnd(text, match.index + match[0].length)
+		declarations.push(text.slice(match.index, end).trim())
+	}
+	const variable =
+		/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)(?:\s*:\s*[^=]+)?\s*=\s*\{/g
+	for (const match of text.matchAll(variable)) {
+		if (!/default|options|config/i.test(match[1])) {
+			continue
+		}
+		const braceStart = match.index + match[0].length - 1
+		const end = readBalanced(text, braceStart)
+		const nameStart = match.index + match[0].indexOf(match[1])
+		declarations.push(text.slice(nameStart, end).trim())
+	}
 	return declarations
 }
 
 /** Resolve switch-based factories without creating inputs, audio engines or requesting permissions. */
 async function factorySources(file, constants) {
 	const path = resolve(repository, file)
-	const source = ts.createSourceFile(
-		path,
-		await readFile(path, "utf8"),
-		ts.ScriptTarget.Latest,
-		true
-	)
+	const text = await readFile(path, "utf8")
 	const imports = new Map()
-	for (const statement of source.statements) {
-		if (
-			ts.isImportDeclaration(statement) &&
-			statement.importClause?.namedBindings &&
-			ts.isNamedImports(statement.importClause.namedBindings)
-		) {
-			for (const name of statement.importClause.namedBindings.elements) {
-				imports.set(name.name.text, statement.moduleSpecifier.text)
+	for (const match of text.matchAll(
+		/\bimport\s+(?:type\s+)?\{([^}]+)\}\s+from\s+["']([^"']+)["']/g
+	)) {
+		const specifier = match[2]
+		for (const item of match[1].split(",")) {
+			const cleaned = item.trim().replace(/^type\s+/, "")
+			if (!cleaned) {
+				continue
+			}
+			const alias = cleaned.split(/\s+as\s+/).at(-1)?.trim()
+			if (alias) {
+				imports.set(alias, specifier)
 			}
 		}
 	}
 	const result = new Map()
-	const visit = (node) => {
-		if (ts.isCaseBlock(node)) {
-			let pending = []
-			for (const clause of node.clauses) {
-				if (!ts.isCaseClause(clause)) {
-					continue
+	for (const switchMatch of text.matchAll(/\bswitch\s*\([^)]*\)\s*\{/g)) {
+		const blockStart = switchMatch.index + switchMatch[0].length - 1
+		const blockEnd = readBalanced(text, blockStart)
+		const body = text.slice(blockStart + 1, blockEnd - 1)
+		const clauses = [...body.matchAll(/\bcase\s+([^:]+):/g)]
+		let pending = []
+		for (let i = 0; i < clauses.length; i++) {
+			const clause = clauses[i]
+			const key = clause[1].trim().split(".").at(-1)
+			pending.push(constants[key])
+			const sliceStart = clause.index + clause[0].length
+			const sliceEnd = clauses[i + 1]?.index ?? body.length
+			const segment = body.slice(sliceStart, sliceEnd)
+			let module
+			const dynamicImport = segment.match(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/)
+			if (dynamicImport) {
+				module = dynamicImport[1]
+			}
+			const constructed = segment.match(/\bnew\s+([A-Za-z_$][\w$]*)\s*\(/)
+			if (constructed) {
+				module = imports.get(constructed[1]) ?? module
+			}
+			if (module) {
+				for (const id of pending.filter(Boolean)) {
+					result.set(id, resolve(dirname(path), module))
 				}
-				const key = clause.expression.getText(source).split(".").at(-1)
-				pending.push(constants[key])
-				let module
-				const find = (child) => {
-					if (
-						ts.isCallExpression(child) &&
-						child.expression.kind === ts.SyntaxKind.ImportKeyword &&
-						ts.isStringLiteral(child.arguments[0])
-					) {
-						module = child.arguments[0].text
-					}
-					if (ts.isNewExpression(child)) {
-						module = imports.get(child.expression.getText(source)) ?? module
-					}
-					ts.forEachChild(child, find)
-				}
-				clause.statements.forEach(find)
-				if (module) {
-					for (const id of pending.filter(Boolean)) {
-						result.set(id, resolve(dirname(path), module))
-					}
-					pending = []
-				}
+				pending = []
 			}
 		}
-		ts.forEachChild(node, visit)
 	}
-	visit(source)
 	return result
 }
 
@@ -268,12 +364,10 @@ export async function agentDocumentationAssets(base = "/") {
 			const source = await sourceUrl(path)
 			const text = assets.get(source.slice(base.length))
 			const relatedSources = {}
-			const syntax = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
-			for (const statement of syntax.statements) {
-				if (!ts.isImportDeclaration(statement)) {
-					continue
-				}
-				const module = statement.moduleSpecifier.text
+			for (const match of text.matchAll(
+				/\bimport\s+(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/g
+			)) {
+				const module = match[1]
 				if (
 					!module.startsWith(".") ||
 					!/config|setting|preset|abstract|base|controls|options/i.test(module)

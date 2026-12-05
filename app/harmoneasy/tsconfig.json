@@ -15,6 +15,7 @@
 		"useDefineForClassFields": true,
 		"module": "ESNext",
 		"lib": ["ES2022", "DOM", "DOM.Iterable"],
+		"types": ["web-bluetooth"],
 		"skipLibCheck": true,
 		"jsx": "react",
 		"moduleResolution": "bundler",

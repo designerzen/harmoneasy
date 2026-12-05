@@ -41,7 +41,7 @@ export function mountDawBridge(
 	let applying = false
 	const send = (address: string, args: Array<string | number>) => {
 		if (socket?.readyState === WebSocket.OPEN) {
-			socket.send(encodeOSC({ address, args }))
+			socket.send(encodeOSC({ address, args }) as Uint8Array<ArrayBuffer>)
 		}
 	}
 	const sendState = () => {

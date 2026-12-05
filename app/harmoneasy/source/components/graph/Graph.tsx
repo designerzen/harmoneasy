@@ -13,14 +13,12 @@ import { createPortal } from "react-dom"
 import {
 	ReactFlow,
 	ReactFlowProvider,
-	applyNodeChanges,
-	applyEdgeChanges,
-	type NodeChange,
-	type EdgeChange,
+	NodeChangeset,
+	EdgeChangeset,
 	type Edge,
 	type Connection,
 	useReactFlow,
-	useStoreApi,
+	useReactFlowStoreApi,
 	useNodesInitialized
 } from "@xyflow/react"
 
@@ -102,7 +100,7 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 	const [layoutMode, setLayoutMode] = useState(chain.options.graphLayout ?? DEFAULT_LAYOUT_MODE)
 	const { fitView, getNodes, getNodesBounds, getViewport, setViewport, screenToFlowPosition } =
 		useReactFlow()
-	const store = useStoreApi()
+	const { viewportStore } = useReactFlowStoreApi()
 	const flowWrapperRef = useRef<HTMLDivElement | null>(null)
 	const handlePointerStart = useRef<{ x: number; y: number } | null>(null)
 	const handleDragged = useRef(false)
@@ -210,7 +208,7 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 			void fitView(READABLE_FIT_OPTIONS).then(() => {
 				const { x, zoom } = getViewport()
 				const bounds = getNodesBounds(getNodes())
-				if (bounds.height * zoom > store.getState().height) {
+				if (bounds.height * zoom > viewportStore.getState().height) {
 					void setViewport({ x, y: FIT_TOP_MARGIN - bounds.y * zoom, zoom })
 				}
 			})
@@ -228,25 +226,22 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 	])
 
 	const onNodesChange = useCallback(
-		(changes: NodeChange<GraphNode>[]) => {
+		(changes: NodeChangeset<GraphNode>) => {
+			const list = changes.toArray()
+			const filtered = new NodeChangeset(list.filter((change) => change.type !== "remove"))
+			const resized = list.some((change) => change.type === "dimensions")
 			setNodes((snapshot) => {
-				const next = applyNodeChanges(
-					changes.filter((change) => change.type !== "remove"),
-					snapshot
-				)
-				const resized = changes.some((change) => change.type === "dimensions")
+				const next = filtered.applyTo(snapshot)
 				return resized && !fullscreenNodeId ? layoutMeasuredNodes(next, layoutMode) : next
 			})
 		},
 		[layoutMode, fullscreenNodeId]
 	)
-	const onEdgesChange = useCallback((changes: EdgeChange[]) => {
-		setEdges((snapshot) =>
-			applyEdgeChanges(
-				changes.filter((change) => change.type !== "remove"),
-				snapshot
-			)
+	const onEdgesChange = useCallback((changes: EdgeChangeset) => {
+		const filtered = new EdgeChangeset(
+			changes.toArray().filter((change) => change.type !== "remove")
 		)
+		setEdges((snapshot) => filtered.applyTo(snapshot))
 	}, [])
 	const detachEdges = (edges: Edge[]) => {
 		for (const edge of edges) {

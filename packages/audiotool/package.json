@@ -16,11 +16,11 @@
 		"*.ts"
 	],
 	"dependencies": {
-		"@audiotool/nexus": "^0.0.19",
+		"@audiotool/nexus": "^0.0.22",
 		"@harmoneasy/shared-config": "workspace:^",
 		"audiobus": "workspace:^"
 	},
 	"devDependencies": {
-		"typescript": "~5.9.3"
+		"typescript": "~7.0.2"
 	}
 }
