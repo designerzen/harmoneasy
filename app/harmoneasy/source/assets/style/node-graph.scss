@@ -210,6 +210,38 @@
 	}
 }
 
+.device-gui-host {
+	display: block;
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+	container: device-gui / inline-size;
+
+	h5,
+	h6,
+	p {
+		max-width: none;
+	}
+}
+
+.device-gui-host[data-expanded] {
+	--max-width: none;
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+
+	> *:not(.webclap-gui):not([data-fixed-size]):not(iframe) {
+		flex: 1 1 auto;
+		width: 100%;
+		inline-size: 100%;
+		max-width: none;
+		max-inline-size: none;
+		min-width: 0;
+		box-sizing: border-box;
+	}
+}
+
 // Visualizers use the whole viewport, with the exit controls over the canvas.
 .node-viewport-editor > .graph-node.is-fullscreen:has(.audiobus-butterchurn) {
 	--node-content-padding: 0px;
@@ -694,6 +726,20 @@
 	.transformer-controls > .component-control:only-of-type,
 	.transformer-controls fieldset > .component-control:only-of-type {
 		grid-column: 1 / -1;
+	}
+}
+
+@container transformer (min-width: 52rem) {
+	.node-transformer:has(.transformer-controls) .transformer-controls,
+	.node-transformer:has(.transformer-controls) .transformer-controls fieldset {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+@container transformer (min-width: 74rem) {
+	.node-transformer:has(.transformer-controls) .transformer-controls,
+	.node-transformer:has(.transformer-controls) .transformer-controls fieldset {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 }
 
@@ -1545,15 +1591,14 @@
 		// Style the selected node in fullscreen
 		.is-fullscreen {
 			position: absolute;
-			top: 60px;
-			left: 50%;
-			transform: translateX(-50%);
-			width: min(90vw, 900px);
-			max-height: calc(100vh - 120px);
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			max-height: none;
 			overflow: auto;
 			z-index: 10;
-			box-shadow: var(--shadow-md);
-			border-width: 2px;
+			box-shadow: none;
+			border-width: 0;
 		}
 	}
 }
@@ -3583,13 +3628,13 @@ dialog.add-output-dialog {
 
 /* Expanded nodes become focused instrument editors, not enlarged graph cards. */
 .node-viewport-editor > .graph-node.is-fullscreen {
-	--node-content-padding: clamp(1.25rem, 4vw, 3rem);
+	--node-content-padding: clamp(0.75rem, 2vw, 1.5rem);
 	--editor-accent: var(--node-accent);
 	--node-corner-size: 64px;
 	background: var(--col-bg);
 	border: 0;
 	padding: 0 var(--node-content-padding) var(--node-content-padding);
-	gap: 1.5rem;
+	gap: 1rem;
 	box-shadow: none;
 
 	> .node-actions > .btn-remove,
