@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useSyncExternalStore } from "react"
 import {
 	EVENT_CHAINS_UPDATED,
+	EVENT_CONFIGURATION_CHANGED,
 	EVENT_INPUTS_UPDATED,
 	EVENT_OUTPUTS_UPDATED
 } from "audiobus/events/event-constants"
@@ -74,6 +75,16 @@ export function DeviceTitleBar({
 	const expandLabel = expanded ? `Exit fullscreen ${direction}` : `Expand ${direction}`
 	const description = deviceDescription(device, direction)
 	const [channelsLabel, setChannelsLabel] = useState(() => describeOutputReceiveChannels(device))
+	const settingsLabel = useSyncExternalStore(
+		(callback) => {
+			if (inputs || !(device instanceof EventTarget)) {
+				return () => {}
+			}
+			device.addEventListener(EVENT_CONFIGURATION_CHANGED, callback)
+			return () => device.removeEventListener(EVENT_CONFIGURATION_CHANGED, callback)
+		},
+		() => (inputs ? undefined : (device as IAudioOutput).settingsMenuLabel)
+	)
 	const actions = useMemo<NodeMenuAction[]>(
 		() => [
 			globalMenuAction(device.name, global, (next) =>
@@ -82,6 +93,25 @@ export function DeviceTitleBar({
 			...(inputs
 				? []
 				: [
+						...(settingsLabel &&
+						typeof (device as IAudioOutput).createSettingsGui === "function"
+							? [
+									{
+										label: settingsLabel,
+										icon: "control",
+										run: () => {
+											void Promise.resolve(
+												(device as IAudioOutput).createSettingsGui!()
+											).then((content) =>
+												openNodeSettings(
+													settingsLabel.replace(/…$/, ""),
+													content
+												)
+											)
+										}
+									}
+								]
+							: []),
 						{
 							label: `Channels: ${channelsLabel}`,
 							icon: "Channels",
@@ -94,7 +124,7 @@ export function DeviceTitleBar({
 						}
 					])
 		],
-		[inputs, device, channelsLabel, global, ioManager, chain, direction]
+		[inputs, device, settingsLabel, channelsLabel, global, ioManager, chain, direction]
 	)
 	return (
 		<>
