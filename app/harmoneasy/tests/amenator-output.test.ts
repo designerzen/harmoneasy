@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import OutputAmenator from "../../../packages/audiobus/io/outputs/output-amenator"
 import {
 	AMEN_SOURCE_BPM,
-	renderAmenBreak
+	AMEN_STABS,
+	renderAmenBreak,
+	renderStab,
+	type AmenStab
 } from "../../../packages/audiobus/io/outputs/amenator/amen-synth"
 import {
 	AMEN_PATTERNS,
@@ -16,6 +19,8 @@ import {
 	patternSteps,
 	planStep,
 	originalSteps,
+	randomisePattern,
+	rotatePattern,
 	type AmenPattern
 } from "../../../packages/audiobus/io/outputs/amenator/amen-pattern"
 import { defineDevice, deviceDefinition } from "../../../packages/audiobus/io/device-definition"
@@ -99,6 +104,28 @@ describe("Amen patterns", () => {
 		points.forEach((point, index) => {
 			expect(Math.abs(point - (index * seconds) / 32)).toBeLessThanOrEqual(0.036)
 		})
+	})
+	it("renders all stab types cleanly without NaN or silence", () => {
+		for (const stab of Object.keys(AMEN_STABS) as AmenStab[]) {
+			const data = renderStab(stab, 8000)
+			expect(data.length, stab).toBeGreaterThan(4000)
+			let peak = 0
+			for (const sample of data) {
+				expect(Number.isFinite(sample), stab).toBe(true)
+				peak = Math.max(peak, Math.abs(sample))
+			}
+			expect(peak, stab).toBeGreaterThan(0.2)
+		}
+	})
+	it("randomises and rotates custom patterns deterministically", () => {
+		const a = randomisePattern(32, 42)
+		const b = randomisePattern(32, 42)
+		expect(a).toHaveLength(32)
+		expect(a).toEqual(b)
+		expect(a.every((step) => step.slice >= -1 && step.slice < 32)).toBe(true)
+		const rotated = rotatePattern(originalSteps(), 1)
+		expect(rotated[0].slice).toBe(31)
+		expect(rotated[1].slice).toBe(0)
 	})
 })
 
@@ -200,6 +227,30 @@ describe("Amenator output", () => {
 		labelled("Step ")[5].click()
 		expect(output.options.pattern).toBe("custom")
 		expect(output.steps[5].slice).toBe(0)
+		const led = gui.querySelector<HTMLButtonElement>(".amenator-led-btn")!
+		expect(output.options.ledFilter).toBe(false)
+		led.click()
+		expect(output.options.ledFilter).toBe(true)
+	})
+	it("supports pattern randomisation, rotation, reset, and tone settings", async () => {
+		const { output, plays, tick } = await fixture({
+			chaos: 0,
+			decay: 0.4,
+			drive: 0.5,
+			filter: -0.4
+		})
+		expect(output.options.decay).toBe(0.4)
+		expect(output.options.drive).toBe(0.5)
+		expect(output.options.filter).toBe(-0.4)
+		tick(0)
+		expect(plays()[0].decay).toBe(0.4)
+		output.randomisePattern()
+		expect(output.options.pattern).toBe("custom")
+		const before = output.steps[0].slice
+		output.rotatePattern(1)
+		expect(output.steps[1].slice).toBe(before)
+		output.resetPattern()
+		expect(output.steps[5].slice).toBe(5)
 	})
 })
 
@@ -286,5 +337,15 @@ describe("Amenator worklet", () => {
 		expect(output[101]).toBe(output[102])
 		send({ type: "stop" })
 		expect(render(1024)[0].at(-1)).toBe(0)
+	})
+	it("shapes audio with the DJ filter, drive, and chop tightness", () => {
+		const { send, render } = worklet()
+		send({ type: "sound", sound: { machine: "clean", filter: -0.85, drive: 0.4 } })
+		send({ ...play, grain: 0, rate: 1, decay: 0.3 })
+		const output = render(4000)[0]
+		const head = Math.max(...output.subarray(0, 800).map(Math.abs))
+		const tail = Math.max(...output.subarray(3200, 3900).map(Math.abs))
+		expect(head).toBeGreaterThan(0.05)
+		expect(tail).toBeLessThan(head * 0.5)
 	})
 })
