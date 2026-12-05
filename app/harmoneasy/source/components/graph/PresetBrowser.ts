@@ -35,6 +35,7 @@ export interface PresetBrowserOptions {
 	createChain?: boolean
 	hideTrigger?: boolean
 	startup?: boolean
+	lazy?: boolean
 	onChooseSetup?: (setup: PresetSetup) => void | Promise<void>
 }
 
@@ -44,6 +45,7 @@ export function createPresetBrowser({
 	createChain = false,
 	hideTrigger = false,
 	startup = false,
+	lazy = false,
 	onChooseSetup
 }: PresetBrowserOptions) {
 	let library: PresetLibrary = {
@@ -403,9 +405,18 @@ export function createPresetBrowser({
 		trigger.className = `preset-browse${createChain ? " secondary-action" : ""}`
 		trigger.textContent = createChain ? "New" : "Apply a preset…"
 		trigger.onclick = () => {
+			if (lazy) {
+				refresh()
+			}
 			dialog.showModal()
 			const searchInput = surface.querySelector<HTMLElement>('input[type="search"]')
 			;(searchInput ?? apply).focus({ preventScroll: true })
+		}
+		if (lazy) {
+			dialog.addEventListener(EVENT_CLOSE, () => {
+				nav.replaceChildren()
+				preview.replaceChildren()
+			})
 		}
 		trigger.hidden = hideTrigger
 		if (createChain) {
@@ -867,15 +878,23 @@ export function createPresetBrowser({
 		}
 		render()
 	}
-	window.addEventListener(EVENT_PRESET_LIBRARY_UPDATED, refresh)
-	window.addEventListener(EVENT_STORAGE, refresh)
-	refresh()
+	const onExternalRefresh = () => {
+		if (lazy && dialog && !dialog.open) {
+			return
+		}
+		refresh()
+	}
+	window.addEventListener(EVENT_PRESET_LIBRARY_UPDATED, onExternalRefresh)
+	window.addEventListener(EVENT_STORAGE, onExternalRefresh)
+	if (!lazy || !dialog) {
+		refresh()
+	}
 	return {
 		element: host,
 		destroy() {
 			destroyed = true
-			window.removeEventListener(EVENT_PRESET_LIBRARY_UPDATED, refresh)
-			window.removeEventListener(EVENT_STORAGE, refresh)
+			window.removeEventListener(EVENT_PRESET_LIBRARY_UPDATED, onExternalRefresh)
+			window.removeEventListener(EVENT_STORAGE, onExternalRefresh)
 			tools.remove()
 			dialog?.remove()
 			host.remove()

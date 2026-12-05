@@ -16,6 +16,7 @@ import {
 	EVENT_POINTER_CANCEL
 } from "audiobus/events/event-constants"
 import { createMixerChannels } from "./mixer-channel"
+import { isConfigurationUpdate } from "audiobus/io/configuration-events"
 import { createMixerMeter } from "./mixer-meter"
 import { element } from "./music-tools-dom"
 
@@ -271,7 +272,11 @@ export function createMixer(manager: IOChainManager, master: GainNode, root: Doc
 	}
 	let previousFocus: HTMLElement | null = null
 	const restoreFocus = () => {
-		const target = previousFocus?.isConnected ? previousFocus : button.isConnected ? button : null
+		const target = previousFocus?.isConnected
+			? previousFocus
+			: button.isConnected
+				? button
+				: null
 		previousFocus = null
 		target?.focus()
 	}
@@ -307,8 +312,14 @@ export function createMixer(manager: IOChainManager, master: GainNode, root: Doc
 				EVENT_POINTER_MOVE,
 				(move) => {
 					const view = root.documentElement
-					const left = Math.min(Math.max(0, move.clientX - offsetX), view.clientWidth - rect.width)
-					const top = Math.min(Math.max(0, move.clientY - offsetY), view.clientHeight - rect.height)
+					const left = Math.min(
+						Math.max(0, move.clientX - offsetX),
+						view.clientWidth - rect.width
+					)
+					const top = Math.min(
+						Math.max(0, move.clientY - offsetY),
+						view.clientHeight - rect.height
+					)
 					dialog.style.inset = `${Math.max(0, top)}px auto auto ${Math.max(0, left)}px`
 				},
 				{ signal: drag.signal }
@@ -344,7 +355,10 @@ export function createMixer(manager: IOChainManager, master: GainNode, root: Doc
 	root.defaultView?.addEventListener(EVENT_PAGE_HIDE, stop, { signal: lifetime.signal })
 	manager.addEventListener(
 		EVENT_CHAINS_UPDATED,
-		() => {
+		(event) => {
+			if (isConfigurationUpdate(event)) {
+				return
+			}
 			mixChannels.prune(new Set(manager.devices.map(({ device }) => device)))
 			if (visible()) {
 				render()

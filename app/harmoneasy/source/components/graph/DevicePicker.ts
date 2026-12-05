@@ -23,6 +23,7 @@ import {
 	EVENT_READY,
 	EVENT_CHAINS_UPDATED
 } from "audiobus/events/event-constants"
+import { isConfigurationUpdate } from "audiobus/io/configuration-events"
 import type AbstractInput from "audiobus/io/inputs/abstract-input"
 import type { IAudioInput } from "audiobus/io/inputs/input-interface"
 import type { IAudioOutput } from "audiobus/io/outputs/output-interface"
@@ -616,9 +617,14 @@ export function createDevicePicker(
 			void load()
 		}
 	})
+	const onChainsUpdated = (event?: Event) => {
+		if (!isConfigurationUpdate(event)) {
+			render()
+		}
+	}
 	sharedWebMidi.addEventListener(EVENT_DEVICE_LIST_CHANGED, changed)
 	sharedWebMidi.addEventListener(EVENT_READY, changed)
-	manager.addEventListener(EVENT_CHAINS_UPDATED, render)
+	manager.addEventListener(EVENT_CHAINS_UPDATED, onChainsUpdated)
 	search.oninput = render
 	void load()
 	changed()
@@ -629,7 +635,7 @@ export function createDevicePicker(
 			destroyed = true
 			revision++
 			unsubscribe()
-			manager.removeEventListener(EVENT_CHAINS_UPDATED, render)
+			manager.removeEventListener(EVENT_CHAINS_UPDATED, onChainsUpdated)
 			sharedWebMidi.removeEventListener(EVENT_DEVICE_LIST_CHANGED, changed)
 			sharedWebMidi.removeEventListener(EVENT_READY, changed)
 			row.remove()

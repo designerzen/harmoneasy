@@ -16,6 +16,7 @@ export function createPresets(chain: IOChain, manager: IOChainManager) {
 	}
 	const browser = createPresetBrowser({
 		hideTrigger: true,
+		lazy: true,
 		manager,
 		onApply: (preset) => {
 			applyPreset(chain, preset)

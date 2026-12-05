@@ -4,11 +4,12 @@ import { createPresetBrowser } from "./PresetBrowser"
 import { presetSetup } from "./preset-catalogue"
 import { deviceId, deviceDefinition } from "audiobus/io/device-definition"
 
-export function createIOChainManagerUI(manager: IOChainManager) {
+export function createIOChainManagerUI(manager: IOChainManager, options: { lazy?: boolean } = {}) {
 	let adding = false
 	return createPresetBrowser({
 		manager,
 		createChain: true,
+		lazy: options.lazy,
 		onApply: async (preset) => {
 			if (adding) {
 				return

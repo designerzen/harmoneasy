@@ -856,6 +856,7 @@ async function startApplication(button: HTMLButtonElement, setup?: PresetSetup) 
 	try {
 		await initialiseApplication(onTick, false, setup)
 		startDialog.close()
+		startContexts.destroy()
 		await nextPaint()
 		veil.hide()
 		if (pendingSensoryPreset && ioManager) {

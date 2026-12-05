@@ -7,6 +7,7 @@ import {
 	EVENT_RECORDER_REVIEW
 } from "audiobus/events/event-constants"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
+import { isConfigurationUpdate } from "audiobus/io/configuration-events"
 import OutputRecorder from "audiobus/io/outputs/output-recorder"
 import { getAudioRecording } from "audiobus/io/recording/audio-recording"
 import { RECORDING_STATE_CHANGED, type RecordingBits } from "audiobus/io/recording/recording-format"
@@ -409,7 +410,11 @@ export function createRecordingControls(
 			void recording.stop()
 		}
 	}
-	manager?.addEventListener(EVENT_CHAINS_UPDATED, syncRecorders)
+	manager?.addEventListener(EVENT_CHAINS_UPDATED, (event) => {
+		if (!isConfigurationUpdate(event)) {
+			syncRecorders()
+		}
+	})
 	if (manager) {
 		syncRecorders()
 	}

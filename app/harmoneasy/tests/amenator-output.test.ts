@@ -348,4 +348,52 @@ describe("Amenator worklet", () => {
 		expect(head).toBeGreaterThan(0.05)
 		expect(tail).toBeLessThan(head * 0.5)
 	})
+	it("keeps the Netronome AudioWorklet clock locked to exact BPM across 128-sample quanta", () => {
+		const rate = 48000
+		let Processor: any
+		const ticks: number[] = []
+		const globals = {
+			sampleRate: rate,
+			currentTime: 0,
+			currentFrame: 0,
+			AudioWorkletProcessor: class {
+				port = {
+					onmessage: (_event: any) => {},
+					postMessage: (data: any) => {
+						if (data.event === "tick") {
+							ticks.push(data.scheduledContextTimeSeconds)
+						}
+					}
+				}
+			},
+			registerProcessor: (_name: string, value: any) => {
+				Processor = value
+			}
+		}
+		runInNewContext(
+			readFileSync(
+				"../../packages/netronome/src/worklets/timing.audioworklet-processor.js",
+				"utf8"
+			),
+			globals
+		)
+		const processor = new Processor()
+		const bpm = 128
+		const intervalMs = (60 / bpm / 24) * 1000
+		processor.port.onmessage({
+			data: { command: "start", interval: intervalMs, accurateTiming: true }
+		})
+		// Run 4 seconds of 128-sample render quanta at 48 kHz
+		const quanta = Math.ceil((4 * rate) / 128)
+		for (let q = 1; q <= quanta; q++) {
+			globals.currentFrame = q * 128
+			globals.currentTime = globals.currentFrame / rate
+			processor.process([], [])
+		}
+		// 4 seconds at 128 BPM * 24 PPQN = 204.8 ticks (+ initial tick at t=0 -> 205 ticks)
+		const expectedCount = Math.floor(4 / (60 / bpm / 24)) + 1
+		expect(ticks.length).toBe(expectedCount)
+		const measuredBpm = ((ticks.length - 1) / 24 / (ticks.at(-1)! - ticks[0])) * 60
+		expect(measuredBpm).toBeCloseTo(bpm, 3)
+	})
 })

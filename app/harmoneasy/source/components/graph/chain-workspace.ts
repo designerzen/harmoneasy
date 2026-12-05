@@ -7,6 +7,7 @@ import {
 	EVENT_CHAIN_ACTIVE_CHANGED,
 	EVENT_KEY_DOWN
 } from "audiobus/events/event-constants"
+import { isConfigurationUpdate } from "audiobus/io/configuration-events"
 import { DEFAULT_LAYOUT_MODE } from "./options"
 import { createIOChainManagerUI } from "./IOChainManagerUI"
 import { createPresets } from "./Presets"
@@ -115,7 +116,7 @@ export function createChainWorkspace(
 	const tabs = element("div")
 	tabs.setAttribute("role", "tablist")
 	tabs.setAttribute("aria-label", "Chains")
-	const newChain = createIOChainManagerUI(manager)
+	const newChain = createIOChainManagerUI(manager, { lazy: true })
 	if (!windowTab) {
 		if (navigation) {
 			navigation.append(tabs, newChain.element)
@@ -768,7 +769,12 @@ export function createChainWorkspace(
 			render()
 		}
 	}
-	manager.addEventListener(EVENT_CHAINS_UPDATED, render)
+	const onChainsUpdated = (event?: Event) => {
+		if (!isConfigurationUpdate(event)) {
+			render()
+		}
+	}
+	manager.addEventListener(EVENT_CHAINS_UPDATED, onChainsUpdated)
 	manager.addEventListener(EVENT_CHAIN_ACTIVE_CHANGED, activeChanged)
 	document.addEventListener(EVENT_KEY_DOWN, keydown)
 	const transport = document.getElementById("midi-transport-control"),
@@ -816,7 +822,7 @@ export function createChainWorkspace(
 			if (scrollFrame !== null) {
 				cancelAnimationFrame(scrollFrame)
 			}
-			manager.removeEventListener(EVENT_CHAINS_UPDATED, render)
+			manager.removeEventListener(EVENT_CHAINS_UPDATED, onChainsUpdated)
 			manager.removeEventListener(EVENT_CHAIN_ACTIVE_CHANGED, activeChanged)
 			document.removeEventListener(EVENT_KEY_DOWN, keydown)
 			observer?.disconnect()

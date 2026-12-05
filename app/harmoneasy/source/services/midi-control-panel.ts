@@ -9,6 +9,7 @@ import {
 	EVENT_CONFIGURATION_CHANGED
 } from "audiobus/events/event-constants"
 import { element, field } from "./music-tools-dom"
+import { isConfigurationUpdate } from "audiobus/io/configuration-events"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
 import type { Transformer } from "audiobus/io/transformers/abstract-transformer"
 import {
@@ -98,9 +99,9 @@ export function domMidiTargets(root: Document): MidiTarget[] {
 				) {
 					return
 				}
-				if (
-					!(element instanceof HTMLInputElement || element instanceof HTMLSelectElement)
-				) {
+				if (!(
+					element instanceof HTMLInputElement || element instanceof HTMLSelectElement
+				)) {
 					element.click()
 					return
 				}
@@ -377,7 +378,11 @@ export function createMidiControlPanel(
 			refresh()
 		}
 	})
-	manager.addEventListener(EVENT_CHAINS_UPDATED, refresh)
+	manager.addEventListener(EVENT_CHAINS_UPDATED, (event) => {
+		if (!isConfigurationUpdate(event)) {
+			refresh()
+		}
+	})
 	manager.addEventListener(EVENT_WORKSPACE_RESTORED, refresh)
 	refresh()
 	return controls

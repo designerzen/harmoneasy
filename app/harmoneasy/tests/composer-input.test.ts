@@ -220,4 +220,26 @@ describe("Composer input", () => {
 			"rompler"
 		)
 	})
+
+	it("locks composer advancement to host transport beats across tempo changes", async () => {
+		let beat = 0
+		let bpm = 128
+		const input = new InputComposer({
+			now: () => 0,
+			getBpm: () => bpm,
+			getBeat: () => beat,
+			composer: { seed: "beat-locked" }
+		})
+		inputs.push(input)
+		const panel = await input.createGui()
+		const advance = vi.spyOn(panel, "advance")
+		input.startClock()
+		expect(panel.playing).toBe(true)
+		beat = 0.25
+		input.updateTime(0.01)
+		bpm = 160
+		beat = 0.5
+		input.updateTime(0.99)
+		expect(advance.mock.calls).toEqual([[0.25], [0.25]])
+	})
 })

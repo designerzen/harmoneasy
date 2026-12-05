@@ -8,6 +8,7 @@ import {
 	EVENT_KEY_DOWN
 } from "audiobus/events/event-constants"
 import type { FocusStage, PerformanceView } from "../../services/focus-stage"
+import { isConfigurationUpdate } from "audiobus/io/configuration-events"
 import { button, element } from "./dom"
 import { mountControlSurface, removeSurface } from "./control-surfaces"
 
@@ -64,8 +65,10 @@ export function createSurfaceViewport(
 			}
 		}
 	)
-	const padsButton = viewButton("Pads", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", () =>
-		showPads()
+	const padsButton = viewButton(
+		"Pads",
+		"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+		() => showPads()
 	)
 	views.append(controlsButton, padsButton)
 	const exit = button("", () => close(), "surface-viewport-exit close-icon")
@@ -145,16 +148,22 @@ export function createSurfaceViewport(
 		if (changed || !surfaceView) {
 			surfaceView?.destroy()
 			content.replaceChildren()
-			surfaceView = mountControlSurface(content, entry.chain, entry.surface.id, toolbar, () => [
-				...(entries.length > 1
-					? entries.map((item) => ({
-							label: `Open ${item.surface.name}`,
-							icon: "open",
-							action: () => select(item)
-						}))
-					: []),
-				{ ...removeAction, editOnly: true, action: removeAction.run }
-			])
+			surfaceView = mountControlSurface(
+				content,
+				entry.chain,
+				entry.surface.id,
+				toolbar,
+				() => [
+					...(entries.length > 1
+						? entries.map((item) => ({
+								label: `Open ${item.surface.name}`,
+								icon: "open",
+								action: () => select(item)
+							}))
+						: []),
+					{ ...removeAction, editOnly: true, action: removeAction.run }
+				]
+			)
 		}
 		viewport.setAttribute("aria-label", `${entry.surface.name} controls`)
 		content.setAttribute("aria-label", entry.surface.name)
@@ -289,7 +298,12 @@ export function createSurfaceViewport(
 			}
 		}
 	}
-	manager.addEventListener(EVENT_CHAINS_UPDATED, refresh)
+	const onChainsUpdated = (event?: Event) => {
+		if (!isConfigurationUpdate(event)) {
+			refresh()
+		}
+	}
+	manager.addEventListener(EVENT_CHAINS_UPDATED, onChainsUpdated)
 	document.addEventListener(EVENT_KEY_DOWN, keydown, true)
 	refresh()
 	if (startExpanded && entries.length) {
@@ -304,7 +318,7 @@ export function createSurfaceViewport(
 		destroy() {
 			close()
 			detachStage?.()
-			manager.removeEventListener(EVENT_CHAINS_UPDATED, refresh)
+			manager.removeEventListener(EVENT_CHAINS_UPDATED, onChainsUpdated)
 			document.removeEventListener(EVENT_KEY_DOWN, keydown, true)
 			for (const abort of subscriptions.values()) {
 				abort.abort()
