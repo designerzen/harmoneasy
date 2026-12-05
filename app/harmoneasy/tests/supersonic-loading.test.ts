@@ -38,9 +38,9 @@ afterAll(async () => {
 })
 
 it.each([
-	["workers/scsynth_audio_worklet.js", "text/javascript"],
+	["workers/clockwork_audio_worklet.js", "text/javascript"],
 	["workers/osc_in_worker.js", "text/javascript"],
-	["wasm/scsynth-nrt.wasm", "application/wasm"],
+	["wasm/clockwork-scsynth.wasm", "application/wasm"],
 	["synthdefs/sonic-pi-beep.scsyndef", "application/octet-stream"]
 ])("serves %s as an engine asset", async (path, mime) => {
 	const response = await fetch(`${baseUrl}/supersonic/${path}`)
@@ -75,10 +75,10 @@ it("bundles the output without Node imports and includes runtime assets under th
 	expect(code).toContain("/harmoneasy/")
 	expect(code).not.toContain("getSynthDefPath")
 	expect([
-		...(await readFile(join(outDir, "supersonic/wasm/scsynth-nrt.wasm"))).subarray(0, 4)
+		...(await readFile(join(outDir, "supersonic/wasm/clockwork-scsynth.wasm"))).subarray(0, 4)
 	]).toEqual([0, 97, 115, 109])
 	expect(
-		(await readFile(join(outDir, "supersonic/workers/scsynth_audio_worklet.js"))).length
+		(await readFile(join(outDir, "supersonic/workers/clockwork_audio_worklet.js"))).length
 	).toBeGreaterThan(0)
 	expect(
 		(await readFile(join(outDir, "supersonic/workers/osc_in_worker.js"))).length

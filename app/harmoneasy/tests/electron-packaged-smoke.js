@@ -28,7 +28,9 @@ for (const file of [
 	"package.json",
 	"electron/electron-main.js",
 	"electron/app-protocol.js",
-	"dist-renderer/index.html"
+	"dist-renderer/index.html",
+	"dist-renderer/supersonic/wasm/clockwork-scsynth.wasm",
+	"dist-renderer/supersonic/workers/clockwork_audio_worklet.js"
 ]) {
 	const data = asar.extractFile(archive, file)
 	const info = asar.statFile(archive, file)
@@ -140,7 +142,9 @@ try {
 			}
 			if (!window.electronAPI) throw new Error('Packaged preload did not initialise');
 			const version = await fetch('./version.json').then(r => r.json());
-			await WebAssembly.compileStreaming(fetch('./supersonic/wasm/scsynth-nrt.wasm'));
+			const wasm = await fetch('./supersonic/wasm/clockwork-scsynth.wasm');
+			if (!wasm.ok) throw new Error('SuperSonic WASM fetch failed: ' + wasm.status + ' ' + wasm.url);
+			await WebAssembly.compileStreaming(wasm);
 			const missing = await fetch('./does-not-exist.js');
 			await navigator.serviceWorker.register('./coi-serviceworker.js');
 			await navigator.serviceWorker.ready;
