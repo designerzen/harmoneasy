@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { discoveryMatches } from "../source/components/graph/discovery-search"
+import { discoveryMatches, discoveryRank } from "../source/components/graph/discovery-search"
 import { choiceMatches } from "../source/components/graph/device-filters"
 
 it("supports typos, transpositions, accents and terms across fields", () => {
@@ -10,6 +10,11 @@ it("supports typos, transpositions, accents and terms across fields", () => {
 	expect(discoveryMatches("", "anything")).toBe(true)
 	expect(discoveryMatches("no such sound", "Soft Echo Trail")).toBe(false)
 	expect(discoveryMatches("cc", "acoustic")).toBe(false)
+	expect(discoveryMatches("s", "Connected Ornaments")).toBe(false)
+	expect(discoveryMatches("s", "Soft Echo Trail")).toBe(true)
+	expect(discoveryRank("s", "Soft Echo Trail")).toBeGreaterThan(
+		discoveryRank("s", "Connected Ornaments")
+	)
 })
 
 it("combines fuzzy discovery with strict classification filters", () => {

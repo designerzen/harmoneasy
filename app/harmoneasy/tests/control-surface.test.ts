@@ -44,7 +44,7 @@ import {
 	playingLayout
 } from "control-surface/model"
 import type { ControlBinding, ControlDescriptor, SurfaceState } from "control-surface/types"
-import { componentBindings, installComponentUi } from "audiobus/io/component-ui"
+import { componentBindings, installComponentUi, setControlRenderer } from "audiobus/io/component-ui"
 import { TransformerQuantise } from "audiobus/io/transformers/transformer-quantise"
 import {
 	surfaceBeat,
@@ -71,6 +71,7 @@ vi.mock("../../../packages/control-surface/src/renderer", () => ({
 }))
 const views: { destroy(): void }[] = []
 beforeEach(() => {
+	setControlRenderer(createDomGui)
 	vi.stubGlobal(
 		"requestAnimationFrame",
 		vi.fn(() => 1)
@@ -85,6 +86,7 @@ beforeEach(() => {
 	)
 })
 afterEach(() => {
+	setControlRenderer(undefined)
 	views.splice(0).forEach((view) => view.destroy())
 	document.body.replaceChildren()
 	vi.unstubAllGlobals()
@@ -1574,9 +1576,9 @@ describe("surface interaction and bindings", () => {
 		expect(vr.hidden).toBe(true)
 		expect(edit.textContent).toBe("Edit layout")
 		expect(
-			toolbarHost.querySelector(".cs-toolbar")!.lastElementChild!.classList.contains(
-				"cs-settings"
-			)
+			toolbarHost
+				.querySelector(".cs-toolbar")!
+				.lastElementChild!.classList.contains("cs-settings")
 		).toBe(true)
 		edit.click()
 		expect(surface.isEditing).toBe(true)
@@ -1599,7 +1601,7 @@ describe("surface interaction and bindings", () => {
 		expect(menu.hidden).toBe(true)
 		settings.click()
 		expect(menu.hidden).toBe(false)
-		expect(menu.querySelector('[aria-label="Surface theme"]')).not.toBeNull()
+		expect(menu.querySelector("ag-select.cs-theme-setting ui-select")).not.toBeNull()
 		expect(menu.textContent).not.toContain("Add Synth")
 		expect(menu.textContent).toContain("Remove control surface")
 		settings.dispatchEvent(new KeyboardEvent(EVENT_KEY_DOWN, { key: "Escape", bubbles: true }))
@@ -1618,7 +1620,7 @@ describe("surface interaction and bindings", () => {
 		expect(name.readOnly).toBe(true)
 		expect(edit.textContent).toBe("Edit layout")
 		settings.click()
-		expect(menu.querySelector('[aria-label="Surface theme"]')).not.toBeNull()
+		expect(menu.querySelector("ag-select.cs-theme-setting ui-select")).not.toBeNull()
 		expect(menu.textContent).not.toContain("Remove control surface")
 		expect(menu.textContent).toContain("Open another surface")
 		settings.dispatchEvent(new KeyboardEvent(EVENT_KEY_DOWN, { key: "Escape", bubbles: true }))
@@ -1887,6 +1889,141 @@ describe("surface interaction and bindings", () => {
 	})
 })
 
+describe("TouchOSC-style gadget properties", () => {
+	const entryOf = (surface: ControlSurface, key: string) =>
+		(surface as any).entries.find((e: any) => e.config.key === key)
+	const buttonNamed = (root: ParentNode, name: string) =>
+		[...root.querySelectorAll<HTMLButtonElement>("button")].find(
+			(b) => b.getAttribute("aria-label") === name || b.textContent === name
+		)!
+	it("validates per-gadget name, colour, behaviour, steps and lock", () => {
+		const saved = state()
+		saved.widgets = [
+			{
+				key: "a",
+				label: "Cutoff",
+				color: "#ff453a",
+				momentary: true,
+				response: "relative",
+				steps: 5,
+				locked: true
+			}
+		]
+		expect(validSurfaces([saved])).toBe(true)
+		for (const invalid of [
+			{ color: "red" },
+			{ steps: 1 },
+			{ steps: 49 },
+			{ response: "sideways" },
+			{ label: "x".repeat(61) },
+			{ locked: "yes" }
+		]) {
+			expect(validSurfaces([{ ...saved, widgets: [{ key: "a", ...invalid }] }])).toBe(false)
+		}
+	})
+	it("renames, recolours and snaps a gadget without changing its control", async () => {
+		const level = bind("level", { widget: "slider" }),
+			saved = state()
+		saved.widgets = [{ key: level.key, label: "Drive", color: "#30d158", steps: 5 }]
+		const surface = new ControlSurface({ state: saved, bindings: [level], change: vi.fn() })
+		views.push(surface)
+		await settle()
+		const entry = entryOf(surface, level.key)
+		expect(entry.binding.descriptor.label).toBe("Drive")
+		expect(entry.visual.color).toEqual([48 / 255, 209 / 255, 88 / 255])
+		expect(entry.element.style.getPropertyValue("--cs-source")).toBe("#30d158")
+		expect(surface.follow(level.key, "x", 0.6)).toBe(true)
+		await settle()
+		expect(level.write).toHaveBeenLastCalledWith(0.5)
+	})
+	it("holds momentary toggles only while pressed", async () => {
+		const loop = bind("loop", { widget: "toggle" }, false),
+			saved = state()
+		saved.widgets = [{ key: loop.key, momentary: true }]
+		const surface = new ControlSurface({ state: saved, bindings: [loop], change: vi.fn() })
+		views.push(surface)
+		await settle()
+		const { visual } = entryOf(surface, loop.key)
+		expect(surface.pointerDown(1, visual.x + 20, visual.y + 40)).toBe(true)
+		await settle()
+		expect(loop.write).toHaveBeenLastCalledWith(true)
+		surface.pointerUp(1)
+		await settle()
+		expect(loop.write).toHaveBeenLastCalledWith(false)
+		surface.trigger(loop.key, true)
+		await settle()
+		expect(loop.write).toHaveBeenLastCalledWith(true)
+		surface.trigger(loop.key, false)
+		await settle()
+		expect(loop.write).toHaveBeenLastCalledWith(false)
+	})
+	it("moves relative faders from their value instead of jumping to the touch", async () => {
+		const level = bind("level", { widget: "slider" }, 0.5),
+			saved = state()
+		saved.widgets = [{ key: level.key, response: "relative" }]
+		const surface = new ControlSurface({ state: saved, bindings: [level], change: vi.fn() })
+		views.push(surface)
+		await settle()
+		const { visual } = entryOf(surface, level.key)
+		const x = (position: number) =>
+			visual.x + 8 + visual.width * 0.08 + position * (visual.width * 0.84 - 16)
+		const y = visual.y + visual.height / 2
+		expect(surface.pointerDown(1, x(0.9), y)).toBe(true)
+		await settle()
+		expect(level.write).not.toHaveBeenCalledWith(expect.closeTo(0.9, 2))
+		surface.pointerMove(1, x(0.8), y)
+		surface.pointerUp(1)
+		await settle()
+		expect(level.write.mock.lastCall![0]).toBeCloseTo(0.4, 2)
+	})
+	it("edits properties in one dialog, locks gadgets and undoes layout edits", async () => {
+		const level = bind("level", { widget: "slider" }),
+			saved = state(),
+			change = vi.fn()
+		saved.widgets = [{ key: level.key }]
+		const surface = new ControlSurface({ state: saved, bindings: [level], change })
+		document.body.append(surface.element)
+		views.push(surface)
+		await settle()
+		buttonNamed(surface.element, "Edit layout").click()
+		const undo = buttonNamed(surface.element, "Undo")
+		expect(undo.hidden).toBe(false)
+		expect(undo.disabled).toBe(true)
+		buttonNamed(surface.element, "level options").click()
+		buttonNamed(surface.element, "Properties of level").click()
+		const dialog = document.querySelector<HTMLDialogElement>(".cs-properties-dialog")!
+		expect(dialog.textContent).toContain("Touch response")
+		expect(dialog.textContent).toContain("Steps")
+		expect(dialog.textContent).not.toContain("Momentary")
+		const name = dialog.querySelector<HTMLInputElement>("ag-input input")!
+		name.value = "Drive"
+		name.dispatchEvent(new Event("change"))
+		expect(saved.widgets[0].label).toBe("Drive")
+		expect(entryOf(surface, level.key).binding.descriptor.label).toBe("Drive")
+		const lock = [...dialog.querySelectorAll("ui-switch")].at(-1)!
+		lock.dispatchEvent(new CustomEvent("checkedchange", { detail: { value: true } }))
+		expect(saved.widgets[0].locked).toBe(true)
+		buttonNamed(dialog, "Done").click()
+		const widget = surface.element.querySelector(".cs-widget")!
+		expect(widget.classList.contains("cs-locked")).toBe(true)
+		expect(widget.querySelector(".cs-widget-move")).toBeNull()
+		expect(widget.querySelector(".cs-resize-handle")).toBeNull()
+		buttonNamed(surface.element, "Drive options").click()
+		expect(buttonNamed(surface.element, "Remove Drive").disabled).toBe(true)
+		expect(undo.disabled).toBe(false)
+		surface.element.dispatchEvent(
+			new KeyboardEvent(EVENT_KEY_DOWN, { key: "z", ctrlKey: true, bubbles: true })
+		)
+		expect(saved.widgets[0].locked).toBeUndefined()
+		expect(saved.widgets[0].label).toBe("Drive")
+		expect(surface.undo()).toBe(true)
+		expect(saved.widgets[0].label).toBeUndefined()
+		expect(surface.undo()).toBe(false)
+		expect(surface.redo()).toBe(true)
+		expect(saved.widgets[0].label).toBe("Drive")
+		expect(validSurfaces([saved])).toBe(true)
+	})
+})
 describe("graph control connections", () => {
 	function chain() {
 		const output = {

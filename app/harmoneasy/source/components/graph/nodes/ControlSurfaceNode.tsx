@@ -5,6 +5,7 @@ import { mountControlSurface, removeSurface, SURFACE_HANDLE } from "../control-s
 import { EVENT_CONTROL_SURFACE_EXPAND } from "audiobus/events/event-constants"
 import { NodeHeader } from "../NodeHeader"
 import { MinimiseButton } from "../MinimiseButton"
+import { NodeCornerResizer } from "../NodeCornerResizer"
 
 export function ControlSurfaceNode({ id, data }: any) {
 	const { chain } = useChain(),
@@ -25,10 +26,12 @@ export function ControlSurfaceNode({ id, data }: any) {
 		return () => view.destroy()
 	}, [chain, data.surface.id])
 	const isMoving = Boolean(data.isMoving)
+	const isResizable = !data.isCompact
 	return (
 		<div
-			className={`node-control-surface graph-node can-remove ${data.isCompact ? "is-compact" : ""} ${isMoving ? "is-moving-node" : ""}`}
+			className={`node-control-surface graph-node can-remove ${data.isCompact ? "is-compact" : ""} ${isMoving ? "is-moving-node" : ""} ${isResizable ? "is-resizable" : ""}`}
 		>
+			<NodeCornerResizer enabled={isResizable} />
 			<NodeHeader
 				title={data.surface.name}
 				removeLabel="Remove control surface"

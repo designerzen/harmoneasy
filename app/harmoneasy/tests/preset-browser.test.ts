@@ -387,6 +387,19 @@ it("keeps reset inside search and opens library management without changing the 
 	expect(reset.hidden).toBe(true)
 	expect(toolbar.querySelector(":scope > button")).toBeNull()
 	expect(toolbar.children).toHaveLength(3)
+	expect(root.element.querySelector(".preset-browser-meta .preset-tags")).toBeTruthy()
+	expect(
+		root.element.querySelector<HTMLElement>(".preset-browser-scroll > .preset-library-note")!
+			.hidden
+	).toBe(true)
+	search.value = "s"
+	search.dispatchEvent(new Event("input"))
+	expect(
+		root.element
+			.querySelector("nav button span")!
+			.firstChild!.textContent!.toLowerCase()
+			.startsWith("s")
+	).toBe(true)
 	search.value = "shadow"
 	search.dispatchEvent(new Event("input"))
 	expect(reset.hidden).toBe(false)
