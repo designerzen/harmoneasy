@@ -33,7 +33,7 @@ export async function renderVexFlowModal(
 		if (infoMessage) {
 			infoMessage.removeAttribute("role")
 			infoMessage.removeAttribute("aria-live")
-			infoMessage.classList.remove("selectable")
+			infoMessage.classList.remove("select-all-text")
 			infoMessage.innerHTML = ""
 			infoMessage.appendChild(modalContainer)
 			const title = root.querySelector("#info-dialog-title, #info-dialog h2, #info-dialog h5")

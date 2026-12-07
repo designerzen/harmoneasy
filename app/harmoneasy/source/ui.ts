@@ -394,7 +394,7 @@ export default class UI implements IAudioOutput {
 		if (messageElement) {
 			messageElement.setAttribute("role", "status")
 			messageElement.setAttribute("aria-live", "polite")
-			messageElement.classList.add("selectable")
+			messageElement.classList.add("select-all-text")
 			messageElement.innerHTML = message
 		}
 		const previousFocus =
