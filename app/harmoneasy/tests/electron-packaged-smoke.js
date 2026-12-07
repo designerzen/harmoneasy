@@ -32,8 +32,10 @@ for (const file of [
 	"dist-renderer/supersonic/wasm/clockwork-scsynth.wasm",
 	"dist-renderer/supersonic/workers/clockwork_audio_worklet.js"
 ]) {
-	const data = asar.extractFile(archive, file)
-	const info = asar.statFile(archive, file)
+	// ASAR 3.x traverses directories using the host platform's path separator.
+	const archivePath = path.normalize(file)
+	const data = asar.extractFile(archive, archivePath)
+	const info = asar.statFile(archive, archivePath)
 	assert.equal(
 		createHash("sha256").update(data).digest("hex"),
 		info.integrity.hash,
