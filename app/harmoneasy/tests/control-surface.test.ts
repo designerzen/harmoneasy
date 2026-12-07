@@ -2024,6 +2024,99 @@ describe("TouchOSC-style gadget properties", () => {
 		expect(validSurfaces([saved])).toBe(true)
 	})
 })
+describe("TouchOSC-style editing tools", () => {
+	const entries = (surface: ControlSurface) => (surface as any).entries as any[]
+	const buttonNamed = (root: ParentNode, name: string) =>
+		[...root.querySelectorAll<HTMLButtonElement>("button")].find(
+			(b) => b.getAttribute("aria-label") === name || b.textContent === name
+		)!
+	async function editing(widgets: SurfaceState["widgets"], bindings: ControlBinding[]) {
+		const saved = state()
+		saved.widgets = widgets
+		const surface = new ControlSurface({ state: saved, bindings, change: vi.fn() })
+		document.body.append(surface.element)
+		views.push(surface)
+		await settle()
+		buttonNamed(surface.element, "Edit layout").click()
+		return { saved, surface }
+	}
+	it("duplicates a gadget beside the original without its trigger or lock", async () => {
+		const go = bind("go", { widget: "toggle" }, false)
+		const { saved, surface } = await editing(
+			[{ key: go.key, label: "Go", locked: true, trigger: { key: "g" } }],
+			[go]
+		)
+		buttonNamed(surface.element, "Go options").click()
+		buttonNamed(surface.element, "Duplicate Go").click()
+		expect(saved.widgets).toEqual([
+			{ key: go.key, label: "Go", locked: true, trigger: { key: "g" } },
+			{ key: go.key, label: "Go" }
+		])
+		expect(entries(surface)).toHaveLength(2)
+		expect(validSurfaces([saved])).toBe(true)
+		expect(surface.undo()).toBe(true)
+		expect(saved.widgets).toHaveLength(1)
+	})
+	it("adds free-text labels that are laid out but never drawn or played", async () => {
+		const level = bind("level", { widget: "slider" })
+		const { saved, surface } = await editing([{ key: level.key }], [level])
+		buttonNamed(surface.element, "Add").click()
+		buttonNamed(document.body, "Add label").click()
+		const dialog = document.querySelector<HTMLDialogElement>(".cs-properties-dialog")!
+		expect(dialog.open).toBe(true)
+		expect(dialog.textContent).not.toContain("Style")
+		const name = dialog.querySelector<HTMLInputElement>("ag-input input")!
+		name.value = "Filters"
+		name.dispatchEvent(new Event("change"))
+		buttonNamed(dialog, "Done").click()
+		const label = saved.widgets.at(-1)!
+		expect(label).toMatchObject({ widget: "label", label: "Filters" })
+		expect(label.key.startsWith("label:")).toBe(true)
+		expect(validSurfaces([saved])).toBe(true)
+		expect(surface.element.querySelector(".cs-label-gadget")!.textContent).toBe("Filters")
+		expect(surface.element.querySelector(".cs-source-key")!.textContent).not.toContain("Label")
+		const entry = entries(surface).find((e) => e.config === label)
+		expect((surface as any).visibleVisuals()).not.toContain(entry.visual)
+		buttonNamed(surface.element, "Done").click()
+		const visual = entries(surface).find((e) => e.config.key === label.key).visual
+		expect(surface.pointerDown(1, visual.x + 4, visual.y + 4)).toBe(false)
+	})
+	it("changes a gadget's style from Properties and reopens it for the new style", async () => {
+		const level = bind("level", { widget: "slider" })
+		const { saved, surface } = await editing([{ key: level.key }], [level])
+		buttonNamed(surface.element, "level options").click()
+		expect(surface.element.querySelector(".cs-widget-menu-panel select")).toBeNull()
+		buttonNamed(surface.element, "Properties of level").click()
+		let dialog = document.querySelector<HTMLDialogElement>(".cs-properties-dialog")!
+		const style = [...dialog.querySelectorAll("ag-select")].find((s) =>
+			s.textContent!.includes("Style")
+		)!
+		style
+			.querySelector("ui-select")!
+			.dispatchEvent(new CustomEvent("valuechange", { detail: { value: "dial" } }))
+		expect(saved.widgets[0].widget).toBe("dial")
+		dialog = document.querySelector<HTMLDialogElement>(".cs-properties-dialog")!
+		expect(dialog.open).toBe(true)
+		expect(dialog.textContent).not.toContain("Touch response")
+		expect(dialog.textContent).toContain("Steps")
+	})
+	it("resizes with accessible-gadgets radios and slider", async () => {
+		const level = bind("level", { widget: "slider" })
+		const { saved, surface } = await editing([{ key: level.key }], [level])
+		buttonNamed(surface.element, "level options").click()
+		buttonNamed(surface.element, "Resize options for level").click()
+		const dialog = document.querySelector<HTMLDialogElement>(".cs-size-dialog")!
+		expect(dialog.querySelector("input, select")).toBeNull()
+		const [width, column] = dialog.querySelectorAll("ag-radio ui-radio-group")
+		width.dispatchEvent(new CustomEvent("valuechange", { detail: { value: "2" } }))
+		column.dispatchEvent(new CustomEvent("valuechange", { detail: { value: "0" } }))
+		const height = dialog.querySelector<HTMLElement & { value: number }>("ag-slider")!
+		Object.defineProperty(height, "value", { value: 240, configurable: true })
+		height.dispatchEvent(new Event("change"))
+		dialog.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }))
+		expect(saved.widgets[0]).toMatchObject({ span: 2, height: 240, column: 0 })
+	})
+})
 describe("graph control connections", () => {
 	function chain() {
 		const output = {
