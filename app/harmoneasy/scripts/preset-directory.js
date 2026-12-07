@@ -87,16 +87,17 @@ button,input,select{font:inherit}
 .top nav{display:flex;align-items:center;gap:1rem}
 .brand{display:inline-flex;align-items:center;gap:.5rem;color:var(--col-fg);font-size:var(--text-lg);font-weight:600;text-decoration:none}
 .app-link{font-size:var(--text-sm)}
-.intro{max-width:44rem;padding:2.5rem 0 1.5rem}
-.eyebrow{margin:0 0 .5rem;color:var(--col-muted);font-size:var(--text-sm);font-weight:600}
-h1{margin:0 0 .75rem;font-size:var(--text-3xl);font-weight:600;line-height:1.15;text-wrap:balance}
-.intro p:last-child{margin:0;color:var(--col-muted);font-size:var(--text-lg)}
-.filters{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:.75rem;padding:.75rem;background:var(--col-surface);border:var(--border);border-radius:var(--radius-lg)}
-.filters label{display:grid;gap:.25rem;color:var(--col-muted);font-size:var(--text-sm);font-weight:600}
-input,select{width:100%;min-width:0;min-height:var(--control-height);padding:.375rem .625rem;border:1px solid var(--col-line-strong);border-radius:var(--radius-sm);background:var(--col-surface);color:var(--col-fg)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.intro{max-width:44rem;padding:1.25rem 0 .75rem}
+.eyebrow{margin:0 0 .25rem;color:var(--col-muted);font-size:var(--text-xs);font-weight:600}
+h1{margin:0 0 .4rem;font-size:var(--text-2xl);font-weight:600;line-height:1.15;text-wrap:balance}
+.intro p:last-child{margin:0;color:var(--col-muted);font-size:var(--text-md)}
+.filters{display:grid;grid-template-columns:2fr repeat(3,minmax(7.5rem,1fr));gap:.45rem;padding:.45rem;background:var(--col-surface);border:var(--border);border-radius:var(--radius-md)}
+.filters label{display:block;min-width:0}
+input,select{width:100%;min-width:0;min-height:2rem;padding:.25rem .5rem;border:1px solid var(--col-line-strong);border-radius:var(--radius-sm);background:var(--col-surface);color:var(--col-fg);font-size:var(--text-sm)}
 ::placeholder{color:var(--col-muted);opacity:1}
-.results-bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 0;color:var(--col-muted);font-size:var(--text-sm)}
-.clear{min-height:var(--control-height);padding:.25rem .75rem;border:var(--border);border-radius:var(--radius-sm);background:var(--col-surface);color:var(--col-fg);font-size:var(--text-sm);font-weight:500;cursor:pointer}
+.results-bar{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.5rem 0;color:var(--col-muted);font-size:var(--text-xs)}
+.clear{min-height:1.875rem;padding:.15rem .6rem;border:var(--border);border-radius:var(--radius-sm);background:var(--col-surface);color:var(--col-fg);font-size:var(--text-xs);font-weight:500;cursor:pointer}
 .clear:hover{background:var(--col-surface-raised);border-color:var(--col-line-strong)}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;padding-bottom:3rem}
 .preset{display:flex;flex-direction:column;min-width:0;padding:1rem;background:var(--col-surface);border:var(--border);border-radius:var(--radius-md);transition:border-color var(--time-medium)}
@@ -162,10 +163,10 @@ ${PAGE_STYLE.replaceAll("FONT_BASE", href("fonts/"))}
 <body><a class="skip-link" href="#preset-directory">Skip to presets</a><div class="shell"><header class="top"><a class="brand" href="${href("")}"><img src="${href("favicon.svg")}" alt="" width="24" height="24">Harmoneasy</a><nav aria-label="Site navigation"><a class="app-link" href="${href("play/")}">Play songs</a><a class="app-link" href="${href("")}">Open the app <span aria-hidden="true">↗</span></a></nav></header>
 <main id="preset-directory" tabindex="-1"><section class="intro"><p class="eyebrow">Preset directory</p><h1>Find a setup.<br>Make it your own.</h1><p>Explore instruments, hardware setups and complete performance rooms. Pick a preset to open its chains, sounds and controls in Harmoneasy.</p></section>
 <form class="filters" role="search" onsubmit="return false">
-<label class="search">Search presets<input type="search" name="q" placeholder="Name, controller, sound or transformer…" autocomplete="off"></label>
-<label>Category<select name="category"><option value="">All categories</option>${options(entries.map((entry) => entry.category))}</select></label>
-<label>Input<select name="input"><option value="">All inputs</option>${options(entries.flatMap((entry) => entry.inputs))}</select></label>
-<label>Output<select name="output"><option value="">All outputs</option>${options(entries.flatMap((entry) => entry.outputs))}</select></label>
+<label class="search"><span class="sr-only">Search presets</span><input type="search" name="q" placeholder="Search presets, controllers, sounds…" autocomplete="off"></label>
+<label><span class="sr-only">Category</span><select name="category" aria-label="Category"><option value="">All categories</option>${options(entries.map((entry) => entry.category))}</select></label>
+<label><span class="sr-only">Input</span><select name="input" aria-label="Input"><option value="">All inputs</option>${options(entries.flatMap((entry) => entry.inputs))}</select></label>
+<label><span class="sr-only">Output</span><select name="output" aria-label="Output"><option value="">All outputs</option>${options(entries.flatMap((entry) => entry.outputs))}</select></label>
 </form>
 <div class="results-bar"><span id="result-count" role="status" aria-live="polite">${entries.length} presets</span><button class="clear" type="button" id="clear-filters">Clear filters</button></div>
 <div class="cards">${cards}</div><p class="empty" id="no-results" hidden>No presets match these filters. Try another search or clear your filters.</p>

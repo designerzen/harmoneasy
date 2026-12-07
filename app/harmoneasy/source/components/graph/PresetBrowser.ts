@@ -14,7 +14,7 @@ import { isWorkspacePreset } from "../../services/preset-files"
 import { exportPublishedPreset } from "../../services/preset-export"
 import { getState } from "../../libs/state"
 import { TRANSFORMER_DEFINITIONS } from "audiobus/io/transformer-definitions"
-import { discoveryMatches } from "./discovery-search"
+import { discoveryMatches, discoveryRank } from "./discovery-search"
 import {
 	applySetup,
 	deleteLibraryItem,
@@ -149,8 +149,10 @@ export function createPresetBrowser({
 	const makeFilter = (name: string, all: string) => {
 		const label = element("label", "preset-filter")
 		const select = element("select")
+		select.setAttribute("aria-label", name)
+		select.title = name
 		select.append(option(all, ""))
-		label.append(element("span", "", name), select)
+		label.append(element("span", "sr-only", name), select)
 		toolbar.append(label)
 		select.onchange = () => render()
 		return select
@@ -375,8 +377,8 @@ export function createPresetBrowser({
 	const preview = element("div", "preset-preview")
 	content.append(nav, preview)
 	const meta = element("div", "preset-browser-meta")
-	meta.append(resultCount, openTools)
-	scroll.append(toolbar, tagFilters, status, meta, content)
+	meta.append(resultCount, tagFilters, openTools)
+	scroll.append(toolbar, meta, status, content)
 	const footer = element("footer", "preset-apply-bar")
 	const applyText = element("p")
 	const apply = button(
@@ -537,8 +539,13 @@ export function createPresetBrowser({
 								steps.some((step) => step.type === transformer.value))
 						)
 					})
+		const query = search.value.trim()
 		const filtered = candidates.filter((item) => matchesTags(item))
 		const setups = setupCandidates.filter((item) => matchesTags(item))
+		if (query) {
+			filtered.sort((a, b) => discoveryRank(query, b.name) - discoveryRank(query, a.name))
+			setups.sort((a, b) => discoveryRank(query, b.name) - discoveryRank(query, a.name))
+		}
 		if ((!preset || !filtered.includes(preset)) && (!setup || !setups.includes(setup))) {
 			preset = filtered[0]
 			setup = preset
@@ -627,7 +634,10 @@ export function createPresetBrowser({
 			node.append(createPresetArtwork({ preset: item, compact: true }), label)
 			return node
 		}
-		for (const name of categories) {
+		const orderedCategories = query
+			? [...new Set(filtered.map((item) => item.category))]
+			: categories
+		for (const name of orderedCategories) {
 			const items = filtered.filter((item) => item.category === name)
 			if (!items.length) {
 				continue
@@ -834,9 +844,11 @@ export function createPresetBrowser({
 			}
 		}
 		const nextStatus = storageError || message
+		status.hidden = !nextStatus
 		status.setAttribute("role", storageError ? "alert" : "status")
 		status.setAttribute("aria-live", storageError ? "assertive" : "polite")
 		status.textContent = nextStatus
+		libraryStatus.hidden = !nextStatus
 		libraryStatus.setAttribute("role", storageError ? "alert" : "status")
 		libraryStatus.setAttribute("aria-live", storageError ? "assertive" : "polite")
 		libraryStatus.textContent = nextStatus

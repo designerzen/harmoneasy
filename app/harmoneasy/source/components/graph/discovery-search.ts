@@ -35,6 +35,30 @@ export function discoveryMatches(query: string, ...fields: (string | undefined)[
 	}
 	const words = normalize(fields.filter(Boolean).join(" ")).match(/[\p{L}\p{N}]+/gu) ?? []
 	return terms.every((term) =>
-		words.some((word) => word.includes(term) || (term.length >= 4 && closeWord(term, word)))
+		words.some((word) =>
+			term.length <= 2
+				? word.startsWith(term)
+				: word.includes(term) || (term.length >= 4 && closeWord(term, word))
+		)
 	)
+}
+
+/** Higher score means a closer match on the primary title so relevant results surface first. */
+export function discoveryRank(query: string, primary: string): number {
+	const terms = normalize(query).match(/[\p{L}\p{N}]+/gu) ?? []
+	if (!terms.length) {
+		return 0
+	}
+	const title = normalize(primary)
+	const words = title.match(/[\p{L}\p{N}]+/gu) ?? []
+	if (title.startsWith(terms.join(" "))) {
+		return 3
+	}
+	if (terms.every((term) => words.some((word) => word.startsWith(term)))) {
+		return 2
+	}
+	if (terms.every((term) => words.some((word) => word.includes(term)))) {
+		return 1
+	}
+	return 0
 }

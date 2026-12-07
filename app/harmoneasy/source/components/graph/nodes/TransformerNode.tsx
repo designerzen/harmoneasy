@@ -8,6 +8,7 @@ import { NodeHeader } from "../NodeHeader"
 import { TransformerDialog } from "../GraphDialogs"
 import { MinimiseButton } from "../MinimiseButton"
 import { DeviceGui } from "../DeviceGui"
+import { NodeCornerResizer } from "../NodeCornerResizer"
 import { CONTROL_HANDLE } from "../control-surfaces"
 import { transformerActions } from "../transformer-actions"
 
@@ -97,9 +98,11 @@ export function TransformerNode(props: any) {
 
 	const shouldShowMoveButtons = chain.transformerQuantity > 1
 
+	const [isDynamicGui, setIsDynamicGui] = useState(false)
 	const isVertical = props.data.layoutMode === "vertical"
 	const isFullscreen = props.data.isFullscreen || false
 	const isCompact = Boolean(props.data.isCompact) && !isFullscreen
+	const isResizable = isDynamicGui && !isFullscreen && !isCompact
 	const onFullscreen = props.data.onFullscreen
 
 	const handleFullscreen = useCallback(() => {
@@ -117,8 +120,9 @@ export function TransformerNode(props: any) {
 			data-layout={isVertical ? "vertical" : "horizontal"}
 			style={customColor ? ({ "--node-accent": color } as React.CSSProperties) : undefined}
 			data-midi-scope={`${chainId}:transformer:${props.data.element.midiControlId}`}
-			className={`node-transformer graph-node can-remove category-${props.data.element.category.toLowerCase()} ${isFullscreen ? "is-fullscreen" : ""} ${isCompact ? "is-compact" : ""} ${isMoving ? "is-moving-node" : ""}`}
+			className={`node-transformer graph-node can-remove category-${props.data.element.category.toLowerCase()} ${isFullscreen ? "is-fullscreen" : ""} ${isCompact ? "is-compact" : ""} ${isMoving ? "is-moving-node" : ""} ${isResizable ? "is-resizable" : ""}`}
 		>
+			<NodeCornerResizer enabled={isResizable} />
 			<NodeHeader
 				enabled={enabled}
 				actions={actions}
@@ -185,7 +189,11 @@ export function TransformerNode(props: any) {
 				<TransformerStatus element={props.data.element} />
 			)}
 
-			<DeviceGui device={props.data.element} expanded={isFullscreen} />
+			<DeviceGui
+				device={props.data.element}
+				expanded={isFullscreen}
+				onDynamicChange={setIsDynamicGui}
+			/>
 
 			{shouldShowMoveButtons && !isFullscreen && (
 				<div

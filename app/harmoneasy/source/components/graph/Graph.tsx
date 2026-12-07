@@ -146,9 +146,20 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 			// const detail = event ? event.detail : null
 			const structure = getStructure(chain, true, true, layoutMode, chainId)
 			setNodes((previous) => {
-				const measured = new Map(previous.map((node) => [node.id, node.measured]))
+				const prior = new Map(previous.map((node) => [node.id, node]))
 				return layoutMeasuredNodes(
-					structure.nodes.map((node) => ({ ...node, measured: measured.get(node.id) })),
+					structure.nodes.map((node) => {
+						const existing = prior.get(node.id)
+						return existing
+							? {
+									...node,
+									measured: existing.measured,
+									width: existing.width,
+									height: existing.height,
+									style: existing.style
+								}
+							: node
+					}),
 					layoutMode
 				)
 			})
@@ -229,10 +240,17 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 		(changes: NodeChangeset<GraphNode>) => {
 			const list = changes.toArray()
 			const filtered = new NodeChangeset(list.filter((change) => change.type !== "remove"))
-			const resized = list.some((change) => change.type === "dimensions")
+			const activelyResizing = list.some(
+				(change) => change.type === "dimensions" && change.resizing === true
+			)
+			const resized = list.some(
+				(change) => change.type === "dimensions" && change.resizing !== true
+			)
 			setNodes((snapshot) => {
 				const next = filtered.applyTo(snapshot)
-				return resized && !fullscreenNodeId ? layoutMeasuredNodes(next, layoutMode) : next
+				return resized && !activelyResizing && !fullscreenNodeId
+					? layoutMeasuredNodes(next, layoutMode)
+					: next
 			})
 		},
 		[layoutMode, fullscreenNodeId]

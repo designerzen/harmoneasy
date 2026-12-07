@@ -8,17 +8,52 @@ const views = new WeakMap<
 	{ hosts: Map<HTMLElement, boolean>; gui?: HTMLElement; loading?: Promise<void> }
 >()
 
+const FIXED_GUI_SELECTOR = ".webclap-gui, [data-fixed-size], iframe"
+
+/**
+ * Returns true when host currently displays a mounted GUI that scales dynamically
+ * (excluding empty hosts, placeholder messages, and fixed-size WAM/CLAP/iframe GUIs).
+ */
+export function isDynamicDeviceGui(host: HTMLElement | null): boolean {
+	if (!host || host.childElementCount === 0) {
+		return false
+	}
+	return host.querySelector(FIXED_GUI_SELECTOR) === null
+}
+
 /**
  * Show a device's createGui element in host, sharing it with the device's other views.
  * A preferred host (an expanded node, a control surface) takes the GUI from the others.
  */
-export function mountDeviceGui(device: any, host: HTMLElement, preferred = false): () => void {
+export function mountDeviceGui(
+	device: any,
+	host: HTMLElement,
+	preferred = false,
+	onDynamicChange?: (dynamic: boolean) => void
+): () => void {
 	installComponentUi(device)
 	host.dataset.midiScope = `device:${deviceId(device)}`
 	host.dataset.midiLabel = device.name
 	if (!device.createGui) {
+		onDynamicChange?.(false)
 		return () => {}
 	}
+	let lastDynamic: boolean | undefined
+	const reportDynamic = () => {
+		const next = isDynamicDeviceGui(host)
+		if (next !== lastDynamic) {
+			lastDynamic = next
+			onDynamicChange?.(next)
+		}
+	}
+	const observer =
+		typeof MutationObserver !== "undefined" ? new MutationObserver(reportDynamic) : undefined
+	observer?.observe(host, {
+		childList: true,
+		subtree: true,
+		attributes: true,
+		attributeFilter: ["data-fixed-size", "data-dynamic-gui", "class"]
+	})
 	let view = views.get(device)
 	if (!view) {
 		views.set(device, (view = { hosts: new Map() }))
@@ -39,6 +74,7 @@ export function mountDeviceGui(device: any, host: HTMLElement, preferred = false
 				item.textContent = ""
 			}
 		}
+		reportDynamic()
 	}
 	const release = () => {
 		if (shared.hosts.size || shared.loading) {
@@ -62,6 +98,7 @@ export function mountDeviceGui(device: any, host: HTMLElement, preferred = false
 			})
 			.catch((error) => {
 				host.textContent = `Controls unavailable: ${String(error)}`
+				reportDynamic()
 			})
 			.finally(() => {
 				shared.loading = undefined
@@ -70,6 +107,7 @@ export function mountDeviceGui(device: any, host: HTMLElement, preferred = false
 	}
 	place()
 	return () => {
+		observer?.disconnect()
 		shared.hosts.delete(host)
 		host.replaceChildren()
 		place()
