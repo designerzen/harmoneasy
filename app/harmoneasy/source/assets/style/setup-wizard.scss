@@ -351,8 +351,11 @@
 		box-shadow: 0 0 0 3px var(--col-accent);
 	}
 }
+:root[data-reduced-motion="reduce"] .wizard-devices li[data-pulse] {
+	animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
-	.wizard-devices li[data-pulse] {
+	:root:not([data-reduced-motion="allow"]) .wizard-devices li[data-pulse] {
 		animation: none;
 	}
 }

@@ -18,7 +18,7 @@
 		border-radius: 999px;
 		background: currentColor;
 		transform: scaleY(0.3);
-		animation: loader-bar 0.9s var(--ease-in-out, ease-in-out) infinite;
+		animation: loader-bar 0.9s var(--ease-in-out) infinite;
 
 		&:nth-child(2) {
 			animation-delay: 0.12s;
@@ -75,7 +75,7 @@ button[aria-busy="true"] {
 
 	&:popover-open {
 		display: flex;
-		animation: loading-veil-in 0.2s ease-out both;
+		animation: loading-veil-in 0.2s var(--ease-out) both;
 	}
 
 	p {
@@ -95,7 +95,7 @@ button[aria-busy="true"] {
 	}
 }
 
-@media (prefers-reduced-motion: reduce) {
+@mixin loader-still {
 	.loader i {
 		animation: none;
 		transform: none;
@@ -107,6 +107,14 @@ button[aria-busy="true"] {
 
 	.loading-veil:popover-open {
 		animation: none;
+	}
+}
+:root[data-reduced-motion="reduce"] {
+	@include loader-still;
+}
+@media (prefers-reduced-motion: reduce) {
+	:root:not([data-reduced-motion="allow"]) {
+		@include loader-still;
 	}
 }
 

@@ -1,7 +1,5 @@
 .piano-key {
-	transition:
-		opacity var(--time-short) linear,
-		fill 4ms linear;
+	transition: opacity var(--time-short) linear;
 
 	fill: var(--fill, var(--key-white));
 	stroke: var(--key-edge);
@@ -226,7 +224,6 @@
 		user-select: none;
 		fill: var(--key-white);
 		stroke: var(--key-edge);
-		transition: fill 50ms linear;
 
 		&.active {
 			fill: var(--key-active-color) !important;

@@ -124,7 +124,7 @@ summary {
 
 	&::after {
 		transform: rotate(-90deg);
-		transition: transform var(--time-medium) ease-in-out;
+		transition: transform var(--time-medium) var(--ease-out);
 	}
 
 	&:hover {

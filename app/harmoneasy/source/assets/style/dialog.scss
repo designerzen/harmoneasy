@@ -383,6 +383,18 @@ dialog::backdrop {
 	backdrop-filter: blur(6px);
 }
 
+// Modals settle in from their centre. The command palette opens from a shortcut, so it stays instant.
+dialog:modal:not(#command-palette) {
+	transition:
+		opacity 200ms var(--ease-out),
+		scale 200ms var(--ease-out);
+
+	@starting-style {
+		opacity: 0;
+		scale: 0.97;
+	}
+}
+
 html:has(dialog:modal),
 body:has(dialog:modal) {
 	overflow: hidden;
@@ -1264,8 +1276,8 @@ body:has(dialog:modal) {
 		text-align: center;
 		@include readable(var(--col-surface-sunken));
 		transition:
-			border-color var(--time-medium) ease,
-			background-color var(--time-medium) ease;
+			border-color var(--time-medium) var(--ease-out),
+			background-color var(--time-medium) var(--ease-out);
 		&::before {
 			content: "";
 			width: 2rem;

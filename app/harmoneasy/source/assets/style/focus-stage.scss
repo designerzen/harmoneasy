@@ -230,8 +230,8 @@
 		touch-action: none;
 		user-select: none;
 		transition:
-			transform var(--time-short) ease,
-			outline-color var(--time-short) ease;
+			transform var(--time-short) var(--ease-out),
+			outline-color var(--time-short) var(--ease-out);
 
 		&::after {
 			content: "";

@@ -20,9 +20,10 @@ button {
 	line-height: 1.2;
 	cursor: pointer;
 	transition:
-		background-color var(--time-medium) ease,
-		border-color var(--time-medium) ease,
-		color var(--time-medium) ease;
+		background-color var(--time-medium) var(--ease-out),
+		border-color var(--time-medium) var(--ease-out),
+		color var(--time-medium) var(--ease-out),
+		transform 120ms var(--ease-out);
 
 	&:hover:not(:disabled) {
 		background: var(--col-surface-raised);
@@ -30,6 +31,7 @@ button {
 	}
 	&:active:not(:disabled) {
 		background: var(--col-pressed);
+		transform: scale(0.97);
 	}
 	&:disabled {
 		opacity: 0.5;

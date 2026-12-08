@@ -48,7 +48,9 @@
 				color: var(--col-on-accent);
 				cursor: pointer;
 				font-weight: 500;
-				transition: background-color var(--time-medium);
+				transition:
+					background-color var(--time-medium) var(--ease-out),
+					box-shadow var(--time-medium) var(--ease-out);
 
 				&:hover:not(:disabled) {
 					background: var(--col-accent-hover);
@@ -151,7 +153,9 @@
 				color: var(--col-on-accent);
 				cursor: pointer;
 				font-weight: 500;
-				transition: background-color var(--time-medium);
+				transition:
+					background-color var(--time-medium) var(--ease-out),
+					box-shadow var(--time-medium) var(--ease-out);
 				font-size: var(--text-md);
 
 				&:hover:not(:disabled) {
@@ -193,8 +197,13 @@
 					background: var(--col-success);
 					animation: pulse 1s infinite;
 
-					@media (prefers-reduced-motion: reduce) {
+					:root[data-reduced-motion="reduce"] & {
 						animation: none;
+					}
+					@media (prefers-reduced-motion: reduce) {
+						:root:not([data-reduced-motion="allow"]) & {
+							animation: none;
+						}
 					}
 				}
 

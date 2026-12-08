@@ -600,7 +600,7 @@
 	z-index: 250;
 	height: var(--keyboard-height);
 	pointer-events: none;
-	transition: transform var(--time-short) ease;
+	transition: transform var(--time-short) var(--ease-out);
 
 	> .piano {
 		position: relative;
