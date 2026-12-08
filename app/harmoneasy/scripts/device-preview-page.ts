@@ -1,5 +1,7 @@
 import "../source/assets/style/index.scss"
 import "../source/assets/style/harmony.scss"
+// Generated device controls are unstyled without this; the app loads it with its surfaces.
+import "control-surface/style.css"
 import { configureAudiobus } from "../source/audiobus-host"
 import { OUTPUT_FACTORIES } from "audiobus/io/output-factory"
 import { INPUT_FACTORIES } from "audiobus/io/input-factory"
