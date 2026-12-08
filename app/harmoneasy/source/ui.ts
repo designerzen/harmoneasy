@@ -398,7 +398,8 @@ export default class UI implements IAudioOutput {
 			messageElement.innerHTML = message
 		}
 		const previousFocus =
-			document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+			document.activeElement instanceof HTMLElement &&
+			document.activeElement !== document.body
 				? document.activeElement
 				: null
 		this.elementInfoDialog!.hidden = false
@@ -442,7 +443,8 @@ export default class UI implements IAudioOutput {
 		}
 
 		const previousFocus =
-			document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+			document.activeElement instanceof HTMLElement &&
+			document.activeElement !== document.body
 				? document.activeElement
 				: null
 		this.elementErrorDialog!.hidden = false
@@ -571,13 +573,15 @@ export default class UI implements IAudioOutput {
 	}
 
 	// Exporting --------------------------------------------------------------------
-	showExportOverlay(text: string = "") {
+	showExportOverlay(text: string = "", title: string = "Exporting…") {
 		if (!this.elementOverlayExport) {
 			return
 		}
-		if (text) {
-			this.setExportOverlayText(text)
+		const heading = this.elementOverlayExport.querySelector("h2")
+		if (heading) {
+			heading.textContent = title
 		}
+		this.setExportOverlayText(text || "Please wait while we create your project")
 		this.elementOverlayExport.hidden = false
 		if (
 			this.elementOverlayExport instanceof HTMLDialogElement &&

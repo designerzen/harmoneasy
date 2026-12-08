@@ -1513,3 +1513,70 @@ body:has(dialog:modal) {
 		}
 	}
 }
+.analysis-dialog {
+	box-sizing: border-box;
+	width: min(42rem, calc(100vw - 2rem));
+	max-height: calc(100dvh - 2rem);
+	overflow-y: auto;
+	padding: clamp(1rem, 3vw, 2rem);
+	--ag-accent: var(--col-accent);
+	--ag-text: var(--col-fg);
+	--ag-surface: var(--col-surface);
+	--ag-control-border: var(--col-line-strong, currentColor);
+	h2 {
+		margin-top: 0;
+	}
+	.analysis-target {
+		overflow-wrap: anywhere;
+		font-weight: 600;
+	}
+	.analysis-option {
+		margin-block: 0.75rem;
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--col-line);
+		border-radius: var(--radius-md);
+		p {
+			margin: 0.4rem 0 0;
+			font-size: var(--text-sm);
+			line-height: 1.5;
+		}
+		label {
+			font-weight: 600;
+		}
+	}
+	.analysis-reason {
+		color: var(--col-muted);
+	}
+	details {
+		margin-block: 1rem;
+		font-size: var(--text-sm);
+	}
+	footer {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0.75rem;
+		margin-top: 1.5rem;
+	}
+}
+.audio-analysis-progress {
+	position: fixed;
+	inset: auto 1rem 1rem auto;
+	z-index: 1000;
+	box-sizing: border-box;
+	width: min(26rem, calc(100vw - 2rem));
+	padding: 1rem;
+	background: var(--col-surface);
+	color: var(--col-fg);
+	border: 1px solid var(--col-line);
+	border-radius: var(--radius-md);
+	box-shadow: var(--shadow-lg);
+	p {
+		margin: 0 0 0.75rem;
+		overflow-wrap: anywhere;
+	}
+	progress {
+		width: 100%;
+		accent-color: var(--col-accent);
+	}
+}

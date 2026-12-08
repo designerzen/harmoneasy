@@ -131,13 +131,23 @@ describe("loop player settings and persistence", () => {
 			1.25
 		)
 	})
+	it("loads and saves encoded audio larger than the old 4 MB limit", async () => {
+		const context = audioContext()
+		const output = new OutputLoopPlayer({ audioContext: context })
+		outputs.push(output)
+		await output.loadSample(new ArrayBuffer(5 * 1024 * 1024), "song.wav")
+		expect(context.decodeAudioData).toHaveBeenCalledOnce()
+		expect(output.options.fileName).toBe("song.wav")
+		expect(output.options.sample!.length).toBe(Math.ceil((5 * 1024 * 1024) / 3) * 4)
+	})
+
 	it("rejects oversized files and ignores stale decodes and decodes after destruction", async () => {
 		const context = audioContext()
 		const output = new OutputLoopPlayer({ audioContext: context, mode: "slice" })
 		outputs.push(output)
 		await expect(
-			output.loadSample(new ArrayBuffer(4 * 1024 * 1024 + 1), "big.wav")
-		).rejects.toThrow("4 MB")
+			output.loadSample(new ArrayBuffer(64 * 1024 * 1024 + 1), "big.wav")
+		).rejects.toThrow("64 MB")
 		expect(context.decodeAudioData).not.toHaveBeenCalled()
 		let resolve!: (buffer: any) => void
 		context.decodeAudioData.mockImplementationOnce(

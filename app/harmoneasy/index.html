@@ -713,7 +713,9 @@
 					<h3 id="recording-analysis-title">Take analysis</h3>
 					<button type="button" id="recording-analyse" disabled>Analyse take</button>
 					<dl id="recording-analysis-summary" hidden></dl>
-					<button type="button" id="recording-apply-analysis" hidden disabled>Use detected tempo/key…</button>
+					<button type="button" id="recording-apply-analysis" hidden disabled>
+						Use detected tempo/key…
+					</button>
 					<p id="recording-analysis-status" role="status"></p>
 					<label class="recording-normalise">
 						<input type="checkbox" id="recording-normalise" />
@@ -993,10 +995,11 @@
 			aria-labelledby="export-overlay-title"
 			aria-busy="true"
 		>
-			<header>
+			<div class="export-overlay-content">
 				<h2 id="export-overlay-title">Exporting...</h2>
-			</header>
-			<p role="status" aria-live="polite">Please wait while we create your project</p>
+				<p role="status" aria-live="polite">Please wait while we create your project</p>
+				<progress aria-label="Processing file"></progress>
+			</div>
 		</dialog>
 
 		<dialog id="about-dialog" closedby="any" aria-labelledby="about-title">

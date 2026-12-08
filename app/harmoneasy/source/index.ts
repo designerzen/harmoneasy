@@ -190,23 +190,30 @@ const initialiseFrontEnd = async (audioBus: AudioBus, initialVolumePercent: numb
 		importQueue = importQueue.then(async () => {
 			try {
 				frontEnd.showExportOverlay(
-					`Loading ${typeof media === "string" ? "WAM plugin" : media.name}…`
+					`Loading ${typeof media === "string" ? "WAM plugin" : media.name}…`,
+					"Importing…"
 				)
 				if (!ioManager) {
 					throw new Error(
 						"Audio is still starting. Try dropping the file again in a moment."
 					)
 				}
-				importMedia ??= createMediaImporter(ioManager, undefined, {
-					get: () => timer.BPM,
-					canSet: () => clockSource?.source === "internal" && !netronomeLink?.isFollower,
-					set: (bpm) => {
-						timer.BPM = bpm
-						frontEnd.setTempo(bpm)
-						state.set("tempo", bpm)
-						netronomeLink?.tempoChanged()
-					}
-				})
+				importMedia ??= createMediaImporter(
+					ioManager,
+					undefined,
+					{
+						get: () => timer.BPM,
+						canSet: () =>
+							clockSource?.source === "internal" && !netronomeLink?.isFollower,
+						set: (bpm) => {
+							timer.BPM = bpm
+							frontEnd.setTempo(bpm)
+							state.set("tempo", bpm)
+							netronomeLink?.tempoChanged()
+						}
+					},
+					(message) => frontEnd.setExportOverlayText(message)
+				)
 				await importMedia(media)
 			} catch (error) {
 				frontEnd.showError(

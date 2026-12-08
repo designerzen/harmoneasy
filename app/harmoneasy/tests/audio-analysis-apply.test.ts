@@ -348,17 +348,17 @@ describe("analysis dialog plan", () => {
 
 describe("analysis dialog", () => {
 	beforeEach(() => {
-		vi.spyOn(HTMLDialogElement.prototype, "showModal").mockImplementation(
-			function (this: HTMLDialogElement) {
-				this.setAttribute("open", "")
-			}
-		)
-		vi.spyOn(HTMLDialogElement.prototype, "close").mockImplementation(
-			function (this: HTMLDialogElement) {
-				this.removeAttribute("open")
-				this.dispatchEvent(new Event("close"))
-			}
-		)
+		vi.spyOn(HTMLDialogElement.prototype, "showModal").mockImplementation(function (
+			this: HTMLDialogElement
+		) {
+			this.setAttribute("open", "")
+		})
+		vi.spyOn(HTMLDialogElement.prototype, "close").mockImplementation(function (
+			this: HTMLDialogElement
+		) {
+			this.removeAttribute("open")
+			this.dispatchEvent(new Event("close"))
+		})
 	})
 	const plan = () =>
 		planAnalysis(analysis(), { tempo: tempoControl(98), duration: 10, keyTransformers: 2 })
@@ -372,21 +372,24 @@ describe("analysis dialog", () => {
 		expect(dialog.textContent).toContain(
 			"Detected 98 BPM (good confidence) · D minor (strength 0.72)"
 		)
-		const [tempo, align, key] = [...dialog.querySelectorAll("input")]
+		const [tempo, align, key] = [...dialog.querySelectorAll("ui-checkbox")]
 		expect(tempo.closest("label")!.textContent).toContain("Set project tempo to 98 BPM")
-		expect(tempo.disabled).toBe(true)
+		expect(tempo.hasAttribute("disabled")).toBe(true)
 		expect(
-			dialog.querySelector(`#${tempo.getAttribute("aria-describedby")}`)!.textContent
+			dialog.querySelector(`#${tempo.getAttribute("aria-describedby")!.split(" ")[1]}`)!
+				.textContent
 		).toBe("The project tempo is already 98 BPM.")
-		expect([align.checked, key.checked]).toEqual([true, true])
-		expect(button("Apply").autofocus).toBe(true)
-		button("Dismiss").click()
+		expect([align, key].map((box) => box.hasAttribute("default-checked"))).toEqual([true, true])
+		expect(button("Apply selected changes").autofocus).toBe(true)
+		button("Keep current settings").click()
 		await result
 	})
 	it("resolves with the ticked choices on Apply and removes the dialog", async () => {
 		const result = askAnalysisChoices(plan())
-		document.querySelectorAll("input")[2].click()
-		button("Apply").click()
+		document
+			.querySelectorAll("ui-checkbox")[2]
+			.dispatchEvent(new CustomEvent("checkedchange", { detail: { value: false } }))
+		button("Apply selected changes").click()
 		await expect(result).resolves.toEqual({
 			tempo: false,
 			align: true,
@@ -397,7 +400,7 @@ describe("analysis dialog", () => {
 	})
 	it("resolves with nothing on Dismiss or Escape", async () => {
 		const dismissed = askAnalysisChoices(plan())
-		button("Dismiss").click()
+		button("Keep current settings").click()
 		await expect(dismissed).resolves.toBeUndefined()
 		const escaped = askAnalysisChoices(plan())
 		// Escape cancels the modal dialog, which closes it without a button
@@ -498,6 +501,25 @@ describe("analysing an imported loop", () => {
 		expect(ask).not.toHaveBeenCalled()
 		expect(output.applyAnalysis).toHaveBeenCalledWith(expect.anything(), { align: false })
 	})
+	it("shows analysis activity until the worker finishes, including failure", async () => {
+		let reject!: (error: Error) => void
+		mocks.analyse.mockReturnValue(
+			new Promise((_resolve, fail) => {
+				reject = fail
+			})
+		)
+		const pending = analyseImportedLoop(target(), vi.fn())
+		expect(
+			document.querySelector(".audio-analysis-progress progress")?.hasAttribute("value")
+		).toBe(false)
+		expect(document.querySelector(".audio-analysis-progress")?.textContent).toContain(
+			"Analysing tempo and key"
+		)
+		reject(new Error("Analysis failed"))
+		await expect(pending).rejects.toThrow("Analysis failed")
+		expect(document.querySelector(".audio-analysis-progress")).toBeNull()
+	})
+
 	it("does not analyse when no audio is loaded", async () => {
 		const { output, chain } = target()
 		output.audioBuffer = undefined
@@ -527,6 +549,20 @@ describe("media import with analysis", () => {
 		}
 	})
 	const wav = () => new File(["RIFF0000WAVEdata"], "loop.dat")
+
+	it("accepts audio above the old limit and reports reading and decoding stages", async () => {
+		mocks.analyse.mockReturnValue(new Promise(() => {}))
+		const audio = wav()
+		Object.defineProperty(audio, "size", { value: 6 * 1024 * 1024 })
+		const progress = vi.fn()
+		await createMediaImporter(manager, undefined, undefined, progress)(audio)
+		expect(output.loadSample).toHaveBeenCalledOnce()
+		expect(progress.mock.calls.map(([message]) => message)).toEqual([
+			"Reading loop.dat…",
+			"Decoding loop.dat…",
+			"Adding loop.dat to the chain…"
+		])
+	})
 
 	it("still adds the loop when analysis fails", async () => {
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
@@ -577,12 +613,12 @@ describe("shared harmony from the detected key", () => {
 		const pending = applyRecordedAnalysis(analysis(), controls)
 		const dialog = document.querySelector("dialog")!
 		expect(dialog.textContent).toContain("Measured from the recorded take by Essentia")
-		const boxes = [...dialog.querySelectorAll("input")]
+		const boxes = [...dialog.querySelectorAll("ui-checkbox")]
 		expect(boxes).toHaveLength(2)
-		expect(boxes.map((box) => box.checked)).toEqual([true, false])
-		boxes[1].click()
+		expect(boxes.map((box) => box.hasAttribute("default-checked"))).toEqual([true, false])
+		boxes[1].dispatchEvent(new CustomEvent("checkedchange", { detail: { value: true } }))
 		;[...dialog.querySelectorAll("button")]
-			.find((button) => button.textContent === "Apply")!
+			.find((button) => button.textContent === "Apply selected changes")!
 			.click()
 		await pending
 		expect(controls.tempo.set).toHaveBeenCalledWith(98)
@@ -663,7 +699,7 @@ describe("shared harmony from the detected key", () => {
 	it("is offered but never ticked by default, because it changes every chain", () => {
 		const option = planAnalysis(analysis(), context(harmonyControl())).harmony
 		expect(option).toMatchObject({
-			label: "Set the shared harmony to D minor, the key detected in “groove.wav” (affects every chain)",
+			label: "Set shared harmony to D minor (all chains)",
 			checked: false,
 			reason: undefined
 		})
@@ -681,7 +717,7 @@ describe("shared harmony from the detected key", () => {
 			"Measured from “groove.wav”"
 		)
 		;[...document.querySelectorAll("button")]
-			.find((item) => item.textContent === "Dismiss")!
+			.find((item) => item.textContent === "Keep current settings")!
 			.click()
 		await result
 	})
@@ -723,13 +759,13 @@ describe("shared harmony from the detected key", () => {
 	})
 	it("shows the choice in the dialog", async () => {
 		const result = askAnalysisChoices(planAnalysis(analysis(), context(harmonyControl())))
-		const boxes = [...document.querySelectorAll("dialog input")] as HTMLInputElement[]
+		const boxes = [...document.querySelectorAll("dialog ui-checkbox")]
 		expect(boxes).toHaveLength(4)
-		expect(boxes[3].checked).toBe(false)
+		expect(boxes[3].hasAttribute("default-checked")).toBe(false)
 		expect(boxes[3].closest("label")!.textContent).toContain("shared harmony to D minor")
-		boxes[3].click()
+		boxes[3].dispatchEvent(new CustomEvent("checkedchange", { detail: { value: true } }))
 		;[...document.querySelectorAll("button")]
-			.find((item) => item.textContent === "Apply")!
+			.find((item) => item.textContent === "Apply selected changes")!
 			.click()
 		await expect(result).resolves.toMatchObject({ harmony: true })
 	})

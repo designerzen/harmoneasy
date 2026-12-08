@@ -15,6 +15,7 @@ import {
 	type ImportFormatId
 } from "audiobus/importers/file-import"
 import type OutputLoopPlayer from "audiobus/io/outputs/output-loop-player"
+import { MAX_AUDIO_LOOP_BYTES } from "audiobus/io/media/audio-limits"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
 import type IOChain from "audiobus/io/IO-chain"
 import type { ArchivedPlugin } from "audiobus/importers/dropped-media"
@@ -65,7 +66,8 @@ async function choosePlugin(plugins: ArchivedPlugin[]): Promise<ArchivedPlugin |
 export function createMediaImporter(
 	manager: IOChainManager,
 	importScore?: (file: File) => Promise<void>,
-	tempo?: TempoControl
+	tempo?: TempoControl,
+	progress: (message: string) => void = () => {}
 ) {
 	const target = () => manager.activeChain ?? manager.getChain(manager.createEmptyChain())!
 	const loadNotes = async (file: File, chain: IOChain, format: ImportFormatId = "midi") => {
@@ -82,15 +84,19 @@ export function createMediaImporter(
 		manager.addDevice(chain, input, "input")
 	}
 	const loadAudio = async (file: File, chain: IOChain) => {
-		if (file.size > 4 * 1024 * 1024) {
-			throw new Error("Audio loops must be at most 4 MB")
+		if (file.size > MAX_AUDIO_LOOP_BYTES) {
+			throw new Error("Audio loops must be at most 64 MB")
 		}
 		const output = (await createOutputById(
 			"loop-player",
 			manager.deviceOptions
 		)) as OutputLoopPlayer
 		try {
-			await output.loadSample(await file.arrayBuffer(), file.name)
+			progress(`Reading ${file.name}…`)
+			const bytes = await file.arrayBuffer()
+			progress(`Decoding ${file.name}…`)
+			await output.loadSample(bytes, file.name)
+			progress(`Adding ${file.name} to the chain…`)
 			await manager.audioContext?.resume()
 			manager.addDevice(chain, output, "output")
 		} catch (error) {

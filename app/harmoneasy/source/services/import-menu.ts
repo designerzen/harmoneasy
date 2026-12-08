@@ -15,9 +15,9 @@ import {
 	EVENT_DROP
 } from "audiobus/events/event-constants"
 
-type ImportKind = ImportFormat["kind"]
+import { MAX_AUDIO_LOOP_BYTES } from "audiobus/io/media/audio-limits"
 
-const MAX_AUDIO_LOOP_BYTES = 4 * 1024 * 1024
+type ImportKind = ImportFormat["kind"]
 
 /** Where each kind of file lands, shown before and after files are chosen. */
 const DESTINATIONS: Record<ImportKind, { title: string; summary: string; limit: string }> = {
@@ -30,7 +30,7 @@ const DESTINATIONS: Record<ImportKind, { title: string; summary: string; limit: 
 	audio: {
 		title: "Loop Player",
 		summary: "Audio clips load into a Loop Player that follows the transport.",
-		limit: "Up to 4 MB"
+		limit: "Up to 64 MB"
 	},
 	bundle: {
 		title: "MIDI inputs / WAM2 instruments",
@@ -267,7 +267,7 @@ export function installImportMenu(
 			try {
 				detected = await detectImportFile(file)
 				if (detected.format.kind === "audio" && file.size > MAX_AUDIO_LOOP_BYTES) {
-					throw new Error("Audio loops must be at most 4 MB")
+					throw new Error("Audio loops must be at most 64 MB")
 				}
 			} catch (reason) {
 				error = reason

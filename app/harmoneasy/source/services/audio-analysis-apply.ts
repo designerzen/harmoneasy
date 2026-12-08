@@ -1,5 +1,10 @@
 import { analyseAudioBuffer, type TrackAnalysis } from "audiobus/analysis/essentia-client"
-import { EVENT_CLICK, EVENT_CONFIGURATION_CHANGED } from "audiobus/events/event-constants"
+import { gadgetCheckbox } from "audiobus/io/device-controls"
+import {
+	EVENT_CHECKED_CHANGE,
+	EVENT_CLICK,
+	EVENT_CONFIGURATION_CHANGED
+} from "audiobus/events/event-constants"
 import type IOChain from "audiobus/io/IO-chain"
 import { alignLoopToBeats } from "audiobus/io/outputs/loop-alignment"
 import type OutputLoopPlayer from "audiobus/io/outputs/output-loop-player"
@@ -35,12 +40,14 @@ export interface AnalysisChoices {
 export interface AnalysisOption {
 	label: string
 	checked: boolean
+	description: string
 	/** Why the option cannot be chosen; its presence disables the checkbox */
 	reason?: string
 }
 
 export interface AnalysisPlan {
 	summary: string
+	target: string
 	/** Where the tempo and key came from, so nobody wonders why the app changed key. */
 	source: string
 	tempo: AnalysisOption
@@ -92,6 +99,8 @@ export function planAnalysis(
 		keyTransformers: number
 		fileName?: string
 		sourceLabel?: string
+		transformerNames?: string[]
+		chainName?: string
 	}
 ): AnalysisPlan {
 	const bpm = roundBpm(analysis.bpm)
@@ -105,9 +114,8 @@ export function planAnalysis(
 	} else if (Math.abs(context.tempo.get() - bpm) < 0.05) {
 		tempoReason = `The project tempo is already ${bpm} BPM.`
 	}
-	const alignReason = alignLoopToBeats(analysis, context.duration)
-		? undefined
-		: "The audio is too short to hold a beat."
+	const region = alignLoopToBeats(analysis, context.duration)
+	const alignReason = region ? undefined : "The audio is too short to hold a beat."
 	const keyReason = context.keyTransformers
 		? undefined
 		: "No transformer in this chain has a key setting."
@@ -127,16 +135,21 @@ export function planAnalysis(
 	}
 	return {
 		summary: describeAnalysis(analysis),
+		target: `${context.fileName ?? context.sourceLabel ?? "Imported audio"}${context.chainName ? ` · Chain: ${context.chainName}` : ""}`,
 		source:
 			`Measured from ${portion}${file} by Essentia: the tempo from its beat tracker, ` +
 			"the key by matching the audio’s pitch content against major and minor key profiles.",
 		tempo: {
 			label: `Set project tempo to ${bpm} BPM`,
+			description: `Changes the project from ${context.tempo?.get() ?? "its current tempo"} to ${bpm} BPM. All devices following the project clock use this speed.`,
 			checked: !tempoReason && reliable,
 			reason: tempoReason
 		},
 		align: {
 			label: "Align loop to detected beats",
+			description: region
+				? `Plays a ${region.loopBeats}-beat region from ${region.start.toFixed(2)} to ${region.end.toFixed(2)} seconds in this Loop Player, repeating at project tempo. This selects a short section, rather than the whole file.`
+				: "Sets the start, end and beat count of this Loop Player to repeat in time with the project.",
 			checked: !alignReason && reliable,
 			reason: alignReason
 		},
@@ -144,12 +157,15 @@ export function planAnalysis(
 			label: context.keyTransformers
 				? `Set key of ${context.keyTransformers} transformer${context.keyTransformers === 1 ? "" : "s"} to ${keyName}`
 				: `Set key of transformers to ${keyName}`,
+			description: `Changes ${context.transformerNames?.length ? context.transformerNames.join(", ") : "compatible MIDI transformers in this chain"} to ${keyName}. These shape notes sent to instruments; the imported audio is not transposed.`,
 			checked: !keyReason && analysis.keyStrength >= MIN_KEY_STRENGTH,
 			reason: keyReason
 		},
 		// App-wide, so it is always an explicit choice rather than a default
 		harmony: {
-			label: `Set the shared harmony to ${keyName}, the key detected in ${file} (affects every chain)`,
+			label: `Set shared harmony to ${keyName} (all chains)`,
+			description:
+				"Changes the session scale and chord to the detected key and its tonic chord. Chord tracks, transformers and outputs following shared harmony can change across every chain.",
 			checked: false,
 			reason: harmonyReason
 		}
@@ -169,41 +185,61 @@ export async function askAnalysisChoices(
 	const summary = document.createElement("p")
 	const source = document.createElement("p")
 	title.id = `analysis-title-${id}`
-	title.textContent = "Audio analysed"
+	title.textContent = "Review detected tempo & key"
 	summary.textContent = plan.summary
 	source.textContent = plan.source
 	dialog.className = "analysis-dialog"
 	dialog.setAttribute("aria-labelledby", title.id)
-	dialog.append(title, summary, source)
+	const target = document.createElement("p")
+	target.className = "analysis-target"
+	target.textContent = plan.target
+	const hint = document.createElement("p")
+	hint.textContent =
+		"Choose which settings to change. Estimates can be wrong; keeping the current settings leaves your audio loaded."
+	const details = document.createElement("details")
+	const caption = document.createElement("summary")
+	caption.textContent = "How these estimates were measured"
+	details.append(caption, source)
+	dialog.append(title, target, summary, hint)
 
-	const boxes: Partial<Record<keyof AnalysisChoices, HTMLInputElement>> = {}
+	const boxes: Partial<Record<keyof AnalysisChoices, { checked: boolean; disabled: boolean }>> =
+		{}
 	for (const name of names) {
 		const option = plan[name]
-		const row = document.createElement("div")
-		const label = document.createElement("label")
-		const box = document.createElement("input")
-		box.type = "checkbox"
-		box.checked = option.checked
-		box.disabled = Boolean(option.reason)
-		label.append(box, ` ${option.label}`)
-		row.append(label)
-		if (option.reason) {
-			const reason = document.createElement("small")
-			reason.id = `analysis-${name}-reason-${id}`
-			reason.textContent = option.reason
-			box.setAttribute("aria-describedby", reason.id)
-			row.append(document.createElement("br"), reason)
+		const row = document.createElement("section")
+		row.className = "analysis-option"
+		const { host, control } = gadgetCheckbox(option.label, option.checked)
+		const state = { checked: option.checked, disabled: Boolean(option.reason) }
+		if (state.disabled) {
+			control.setAttribute("disabled", "")
 		}
-		boxes[name] = box
+		control.addEventListener(EVENT_CHECKED_CHANGE, (event) => {
+			state.checked = Boolean((event as CustomEvent<{ value: boolean }>).detail.value)
+		})
+		const description = document.createElement("p")
+		description.id = `analysis-${name}-description-${id}`
+		description.textContent = option.description
+		control.setAttribute("aria-describedby", description.id)
+		row.append(host, description)
+		if (option.reason) {
+			const reason = document.createElement("p")
+			reason.id = `analysis-${name}-reason-${id}`
+			reason.className = "analysis-reason"
+			reason.textContent = option.reason
+			control.setAttribute("aria-describedby", `${description.id} ${reason.id}`)
+			row.append(reason)
+		}
+		boxes[name] = state
 		dialog.append(row)
 	}
+	dialog.append(details)
 
 	let choices: AnalysisChoices | undefined
 	const apply = document.createElement("button"),
 		dismiss = document.createElement("button")
 	apply.type = dismiss.type = "button"
-	apply.textContent = "Apply"
-	dismiss.textContent = "Dismiss"
+	apply.textContent = "Apply selected changes"
+	dismiss.textContent = "Keep current settings"
 	apply.autofocus = true
 	apply.addEventListener(EVENT_CLICK, () => {
 		choices = {
@@ -215,7 +251,9 @@ export async function askAnalysisChoices(
 		dialog.close()
 	})
 	dismiss.addEventListener(EVENT_CLICK, () => dialog.close())
-	dialog.append(apply, dismiss)
+	const actions = document.createElement("footer")
+	actions.append(dismiss, apply)
+	dialog.append(actions)
 	document.body.append(dialog)
 	// Escape closes the dialog without choices, as Dismiss does
 	await openModalDialog(dialog, { removeOnClose: true })
@@ -280,7 +318,21 @@ export async function analyseImportedLoop(
 	if (!buffer) {
 		return
 	}
-	const analysis = await analyseAudioBuffer(buffer)
+	const status = document.createElement("aside")
+	status.className = "audio-analysis-progress"
+	status.setAttribute("role", "status")
+	const message = document.createElement("p")
+	message.textContent = `Audio loaded: ${output.options?.fileName ?? "imported audio"}. Analysing tempo and key… You can keep working.`
+	const progress = document.createElement("progress")
+	progress.setAttribute("aria-label", "Analysing tempo and key")
+	status.append(message, progress)
+	document.body.append(status)
+	let analysis: TrackAnalysis
+	try {
+		analysis = await analyseAudioBuffer(buffer)
+	} finally {
+		status.remove()
+	}
 	// The file may have been replaced, or the device removed, while the worker ran
 	if (output.audioBuffer !== buffer) {
 		return
@@ -291,6 +343,10 @@ export async function analyseImportedLoop(
 		harmony,
 		duration: buffer.duration,
 		keyTransformers: countKeyTransformers(chain.transformers),
+		chainName: chain.options?.name,
+		transformerNames: chain.transformers
+			.filter((transformer) => countKeyTransformers([transformer]) > 0)
+			.map((transformer) => transformer.name),
 		fileName: output.options?.fileName
 	})
 	if (![plan.tempo, plan.align, plan.key, plan.harmony].some((option) => !option.reason)) {
