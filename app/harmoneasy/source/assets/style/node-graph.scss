@@ -3233,7 +3233,8 @@ body:has(.preset-browser[open]) {
 }
 
 dialog.add-input-dialog,
-dialog.add-output-dialog {
+dialog.add-output-dialog,
+dialog.add-transformer-dialog {
 	width: min(72rem, calc(100vw - 2rem));
 	min-width: 0;
 	max-width: 72rem;
