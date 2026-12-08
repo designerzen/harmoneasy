@@ -3,10 +3,12 @@ import React, { act } from "react"
 import { createRoot } from "react-dom/client"
 import { expect, it, vi } from "vitest"
 import { DeviceTitleBar } from "../source/components/graph/DeviceTitleBar"
+import { DeviceGui } from "../source/components/graph/DeviceGui"
 import { ChainContext } from "../source/components/graph/ChainContext"
 import InputManager from "../../../packages/audiobus/io/input-manager"
 import OutputManager from "../../../packages/audiobus/io/output-manager"
 import AbstractInput from "../../../packages/audiobus/io/inputs/abstract-input"
+import InputComposer from "../../../packages/audiobus/io/inputs/input-composer"
 
 const manager = Object.assign(new EventTarget(), {
 	isGlobalDevice: () => false,
@@ -107,6 +109,89 @@ it("exposes labelled title controls and updates the toggle when the manager chan
 		)
 		expect(minimise.getAttribute("aria-label")).toBe("Restore input")
 		expect(minimise.getAttribute("aria-expanded")).toBe("false")
+	} finally {
+		await act(async () => root.unmount())
+		host.remove()
+		inputManager.destroy()
+		outputManager.destroy()
+	}
+})
+
+it("renders Start/Stop in the top bar and disables other gadgets while stopped", async () => {
+	globalThis.IS_REACT_ACT_ENVIRONMENT = true
+	const composer = new InputComposer()
+	expect(composer.requiresConnectionControl).toBe(false)
+	composer.destroy()
+
+	const input = new Input(),
+		inputManager = new InputManager(),
+		outputManager = new OutputManager()
+	inputManager.add(input)
+	const chain = {
+		inputManager,
+		outputManager,
+		setInputEnabled: (device: Input, enabled: boolean) =>
+			inputManager.setEnabled(device, enabled)
+	}
+	const host = document.body.appendChild(document.createElement("div"))
+	const root = createRoot(host)
+	const onStart = vi.fn(),
+		onStop = vi.fn()
+	try {
+		await act(async () =>
+			root.render(
+				<ChainContext.Provider value={{ chain, manager } as any}>
+					<DeviceTitleBar
+						device={input}
+						direction="input"
+						expanded={false}
+						compact={false}
+						onMinimise={() => {}}
+						onRemove={() => {}}
+						onExpand={() => {}}
+						connectionControl={{ connected: false, onStart, onStop }}
+					/>
+					<DeviceGui device={input} disabled={true} />
+				</ChainContext.Provider>
+			)
+		)
+		const left = host.querySelector(".node-actions-left")!
+		const start = left.querySelector<HTMLButtonElement>(".device-connection")!
+		const toggle = left.querySelector<HTMLButtonElement>(".device-toggle")!
+		const guiHost = host.querySelector<HTMLDivElement>(".device-gui-host")!
+		expect(start.textContent).toBe("Start")
+		expect(start.getAttribute("aria-label")).toBe(`Start ${input.name}`)
+		expect(toggle.disabled).toBe(true)
+		expect(guiHost.inert).toBe(true)
+		expect(guiHost.hasAttribute("data-disabled")).toBe(true)
+		await act(async () => start.click())
+		expect(onStart).toHaveBeenCalledOnce()
+
+		await act(async () =>
+			root.render(
+				<ChainContext.Provider value={{ chain, manager } as any}>
+					<DeviceTitleBar
+						device={input}
+						direction="input"
+						expanded={false}
+						compact={false}
+						onMinimise={() => {}}
+						onRemove={() => {}}
+						onExpand={() => {}}
+						connectionControl={{ connected: true, onStart, onStop }}
+					/>
+					<DeviceGui device={input} disabled={false} />
+				</ChainContext.Provider>
+			)
+		)
+		const stop = left.querySelector<HTMLButtonElement>(".device-connection")!
+		expect(stop.textContent).toBe("Stop")
+		expect(stop.getAttribute("aria-label")).toBe(`Stop ${input.name}`)
+		expect(toggle.disabled).toBe(false)
+		expect(guiHost.inert).toBe(false)
+		expect(guiHost.hasAttribute("data-disabled")).toBe(false)
+		await act(async () => stop.click())
+		expect(onStop).toHaveBeenCalledOnce()
 	} finally {
 		await act(async () => root.unmount())
 		host.remove()

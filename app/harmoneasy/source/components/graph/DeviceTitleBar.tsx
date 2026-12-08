@@ -20,6 +20,12 @@ import { NodeHeader } from "./NodeHeader"
 import { DeviceDialog } from "./GraphDialogs"
 import { MinimiseButton } from "./MinimiseButton"
 
+export interface DeviceConnectionControl {
+	connected: boolean
+	onStart?: () => void
+	onStop?: () => void
+}
+
 export function DeviceTitleBar({
 	device,
 	direction,
@@ -29,7 +35,8 @@ export function DeviceTitleBar({
 	onExpand,
 	onRemove,
 	onMove,
-	isMoving = false
+	isMoving = false,
+	connectionControl
 }: {
 	device: AbstractInput | IAudioOutput
 	direction: "input" | "output"
@@ -40,6 +47,7 @@ export function DeviceTitleBar({
 	onRemove: () => void
 	onMove?: () => void
 	isMoving?: boolean
+	connectionControl?: DeviceConnectionControl
 }) {
 	const { chain, manager: ioManager } = useChain()
 	const [swapping, setSwapping] = useState(false)
@@ -164,10 +172,43 @@ export function DeviceTitleBar({
 						/>
 					</svg>
 				</button>
+				{connectionControl &&
+					(connectionControl.connected
+						? connectionControl.onStop && (
+								<button
+									type="button"
+									className="device-connection"
+									aria-pressed={true}
+									onClick={connectionControl.onStop}
+									title={`Stop ${device.name}`}
+									aria-label={`Stop ${device.name}`}
+								>
+									<svg viewBox="0 0 24 24" aria-hidden="true">
+										<rect x="6" y="6" width="12" height="12" rx="1" />
+									</svg>
+									<span>Stop</span>
+								</button>
+							)
+						: connectionControl.onStart && (
+								<button
+									type="button"
+									className="device-connection"
+									aria-pressed={false}
+									onClick={connectionControl.onStart}
+									title={`Start ${device.name}`}
+									aria-label={`Start ${device.name}`}
+								>
+									<svg viewBox="0 0 24 24" aria-hidden="true">
+										<path d="M8 5v14l11-7z" />
+									</svg>
+									<span>Start</span>
+								</button>
+							))}
 				<button
 					type="button"
 					className="device-toggle"
 					aria-pressed={enabled}
+					disabled={Boolean(connectionControl && !connectionControl.connected)}
 					onClick={toggle}
 					title={`${enabled ? "Disable" : "Enable"} ${direction} in this chain`}
 					aria-label={toggleLabel}

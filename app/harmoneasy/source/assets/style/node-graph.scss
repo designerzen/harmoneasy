@@ -222,6 +222,11 @@
 	p {
 		max-width: none;
 	}
+
+	&[data-disabled] {
+		opacity: 0.45;
+		pointer-events: none;
+	}
 }
 
 .graph-node.is-resizable {
@@ -423,13 +428,6 @@
 		top: var(--pad);
 		left: var(--pad);
 		z-index: 5;
-	}
-
-	&.has-controls {
-		> *:first-child {
-			padding-bottom: var(--pad);
-			border-bottom: var(--border);
-		}
 	}
 
 	&.is-fullscreen {
@@ -3462,9 +3460,8 @@ dialog.add-output-dialog {
 				box-sizing: border-box;
 				width: var(--node-title-control-size);
 				height: var(--node-title-control-size);
-				padding: 10px;
+				padding: calc((var(--node-title-control-size) - 18px) / 2);
 				border-radius: var(--radius-sm);
-				padding: 7px;
 				fill: none;
 				stroke: currentColor;
 				stroke-width: 1.75;
@@ -3566,6 +3563,12 @@ dialog.add-output-dialog {
 		}
 		.device-toggle[aria-pressed="false"] {
 			color: var(--col-muted);
+		}
+		.device-connection[aria-pressed="false"] {
+			color: var(--col-success);
+		}
+		.device-connection[aria-pressed="true"] {
+			color: var(--col-danger);
 		}
 		.device-remove:not([role="menuitem"]) {
 			order: -1;

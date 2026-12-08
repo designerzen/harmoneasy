@@ -2,11 +2,14 @@ import { DeviceGui } from "../DeviceGui"
 import { NodeCornerResizer } from "../NodeCornerResizer"
 import { deviceDescription } from "../element-icons"
 import { DeviceTitleBar } from "../DeviceTitleBar"
-import { EVENT_CONFIGURATION_CHANGED } from "audiobus/events/event-constants"
+import {
+	EVENT_CONFIGURATION_CHANGED,
+	EVENT_CONNECTION_CHANGED
+} from "audiobus/events/event-constants"
 import { deviceId } from "audiobus/io/device-definition"
 import { useChain } from "../ChainContext"
 import { Handle, Position } from "@xyflow/react"
-import React, { useCallback, useState } from "react"
+import React, { useCallback, useState, useSyncExternalStore } from "react"
 import { CONTROL_HANDLE } from "../control-surfaces"
 import { hasAudibleOutput } from "../audio-levels"
 import { AUDIO_HANDLE } from "../layout"
@@ -23,34 +26,44 @@ export function OutputNode(props: any) {
 	const hasDisconnectMethod =
 		output.requiresConnectionControl !== false && typeof output.disconnect === "function"
 	const hasControls = hasConnectMethod || hasDisconnectMethod
+	const isConnected = useSyncExternalStore(
+		(callback) => {
+			if (!(output instanceof EventTarget)) {
+				return () => {}
+			}
+			output.addEventListener(EVENT_CONNECTION_CHANGED, callback)
+			return () => output.removeEventListener(EVENT_CONNECTION_CHANGED, callback)
+		},
+		() => output.isConnected
+	)
 
 	const removeNode = useCallback(() => {
 		ioManager.removeDevice(chain, output, "output")
 	}, [output, chain, ioManager])
 
-	const connectToOutput = useCallback(async () => {
+	const startOutput = useCallback(async () => {
 		try {
 			await output.connect?.()
 			chain.dispatchEvent(new Event(EVENT_CONFIGURATION_CHANGED))
-			announceLive(`${output.name} connected.`)
+			announceLive(`${output.name} started.`)
 		} catch (error) {
 			console.error(error)
 			announceLive(
-				`Could not connect ${output.name}: ${error instanceof Error ? error.message : String(error)}`,
+				`Could not start ${output.name}: ${error instanceof Error ? error.message : String(error)}`,
 				"assertive"
 			)
 		}
 	}, [output, chain])
 
-	const disconnectFromOutput = useCallback(async () => {
+	const stopOutput = useCallback(async () => {
 		try {
 			await output.disconnect?.()
 			chain.dispatchEvent(new Event(EVENT_CONFIGURATION_CHANGED))
-			announceLive(`${output.name} disconnected.`)
+			announceLive(`${output.name} stopped.`)
 		} catch (error) {
 			console.error(error)
 			announceLive(
-				`Could not disconnect ${output.name}: ${error instanceof Error ? error.message : String(error)}`,
+				`Could not stop ${output.name}: ${error instanceof Error ? error.message : String(error)}`,
 				"assertive"
 			)
 		}
@@ -88,6 +101,15 @@ export function OutputNode(props: any) {
 				onMinimise={() => props.data.onMinimise?.(props.id)}
 				onExpand={handleFullscreen}
 				onRemove={removeNode}
+				connectionControl={
+					hasControls
+						? {
+								connected: isConnected,
+								onStart: hasConnectMethod ? startOutput : undefined,
+								onStop: hasDisconnectMethod ? stopOutput : undefined
+							}
+						: undefined
+				}
 			/>
 			{ioManager.isGlobalDevice(output) ? (
 				<small>Global device</small>
@@ -96,33 +118,14 @@ export function OutputNode(props: any) {
 					1 && <small>Shared device</small>
 			)}
 			<p className="sr-only">{props.data.label}</p>
-			{hasConnectMethod && !output.isConnected && (
-				<div className="connect-output">
-					<button
-						className="cta btn-connect"
-						type="button"
-						onClick={connectToOutput}
-						aria-label={`Connect ${output.name}`}
-					>
-						Connect
-					</button>
-				</div>
-			)}
-			{hasDisconnectMethod && output.isConnected && (
-				<div className="disconnect-output">
-					<button
-						className="cta btn-disconnect"
-						type="button"
-						onClick={disconnectFromOutput}
-						aria-label={`Disconnect ${output.name}`}
-					>
-						Disconnect
-					</button>
-				</div>
-			)}
 
 			{/* Injected content from the nodes */}
-			<DeviceGui device={output} expanded={isFullscreen} onDynamicChange={setIsDynamicGui} />
+			<DeviceGui
+				device={output}
+				expanded={isFullscreen}
+				disabled={hasControls && !isConnected}
+				onDynamicChange={setIsDynamicGui}
+			/>
 
 			{!isFullscreen && (
 				<Handle

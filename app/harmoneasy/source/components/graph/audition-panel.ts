@@ -180,10 +180,10 @@ export function createAuditionPanel(
 	if (connectable) {
 		const connection = button("", () => void toggleConnection(), "audition-connect")
 		const label = () => {
-			connection.textContent = candidate.isConnected ? "Disconnect" : "Connect"
+			connection.textContent = candidate.isConnected ? "Stop" : "Start"
 			connection.setAttribute(
 				"aria-label",
-				`${candidate.isConnected ? "Disconnect" : "Connect"} ${name}`
+				`${candidate.isConnected ? "Stop" : "Start"} ${name}`
 			)
 		}
 		const toggleConnection = async () => {
@@ -199,13 +199,11 @@ export function createAuditionPanel(
 						await candidate.connect()
 					}
 					if (!destroyed) {
-						announceLive(
-							`${name} ${candidate.isConnected ? "connected" : "disconnected"}.`
-						)
+						announceLive(`${name} ${candidate.isConnected ? "started" : "stopped"}.`)
 					}
 				} catch (error) {
 					if (!destroyed) {
-						announceLive(`Could not connect ${name}: ${String(error)}`, "assertive")
+						announceLive(`Could not start ${name}: ${String(error)}`, "assertive")
 					}
 				}
 			})()

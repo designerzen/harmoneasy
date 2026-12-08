@@ -2,11 +2,14 @@ import { DeviceGui } from "../DeviceGui"
 import { NodeCornerResizer } from "../NodeCornerResizer"
 import { deviceDescription } from "../element-icons"
 import { DeviceTitleBar } from "../DeviceTitleBar"
-import { EVENT_CONFIGURATION_CHANGED } from "audiobus/events/event-constants"
+import {
+	EVENT_CONFIGURATION_CHANGED,
+	EVENT_CONNECTION_CHANGED
+} from "audiobus/events/event-constants"
 import { deviceId } from "audiobus/io/device-definition"
 import { useChain } from "../ChainContext"
 import { Handle, Position } from "@xyflow/react"
-import React, { useCallback, useState } from "react"
+import React, { useCallback, useState, useSyncExternalStore } from "react"
 import { CONTROL_HANDLE } from "../control-surfaces"
 import { announceLive } from "../../../libs/dialog-utils"
 
@@ -21,34 +24,44 @@ export function InputNode(props: any) {
 	const hasDisconnectMethod =
 		input.requiresConnectionControl !== false && typeof input.disconnect === "function"
 	const hasControls = hasConnectMethod || hasDisconnectMethod
+	const isConnected = useSyncExternalStore(
+		(callback) => {
+			if (!(input instanceof EventTarget)) {
+				return () => {}
+			}
+			input.addEventListener(EVENT_CONNECTION_CHANGED, callback)
+			return () => input.removeEventListener(EVENT_CONNECTION_CHANGED, callback)
+		},
+		() => input.isConnected
+	)
 
 	const removeNode = useCallback(() => {
 		ioManager.removeDevice(chain, input, "input")
 	}, [input, chain, ioManager])
 
-	const connectToInput = useCallback(async () => {
+	const startInput = useCallback(async () => {
 		try {
 			await input.connect?.()
 			chain.dispatchEvent(new Event(EVENT_CONFIGURATION_CHANGED))
-			announceLive(`${input.name} connected.`)
+			announceLive(`${input.name} started.`)
 		} catch (error) {
 			console.error(error)
 			announceLive(
-				`Could not connect ${input.name}: ${error instanceof Error ? error.message : String(error)}`,
+				`Could not start ${input.name}: ${error instanceof Error ? error.message : String(error)}`,
 				"assertive"
 			)
 		}
 	}, [input, chain])
 
-	const disconnectFromInput = useCallback(async () => {
+	const stopInput = useCallback(async () => {
 		try {
 			await input.disconnect?.()
 			chain.dispatchEvent(new Event(EVENT_CONFIGURATION_CHANGED))
-			announceLive(`${input.name} disconnected.`)
+			announceLive(`${input.name} stopped.`)
 		} catch (error) {
 			console.error(error)
 			announceLive(
-				`Could not disconnect ${input.name}: ${error instanceof Error ? error.message : String(error)}`,
+				`Could not stop ${input.name}: ${error instanceof Error ? error.message : String(error)}`,
 				"assertive"
 			)
 		}
@@ -86,6 +99,15 @@ export function InputNode(props: any) {
 				onMinimise={() => props.data.onMinimise?.(props.id)}
 				onExpand={handleFullscreen}
 				onRemove={removeNode}
+				connectionControl={
+					hasControls
+						? {
+								connected: isConnected,
+								onStart: hasConnectMethod ? startInput : undefined,
+								onStop: hasDisconnectMethod ? stopInput : undefined
+							}
+						: undefined
+				}
 			/>
 			{ioManager.isGlobalDevice(input) ? (
 				<small>Global device</small>
@@ -94,33 +116,14 @@ export function InputNode(props: any) {
 					1 && <small>Shared device</small>
 			)}
 			<p className="sr-only">{props.data.label}</p>
-			{hasConnectMethod && !input.isConnected && (
-				<div className="connect-input">
-					<button
-						className="cta btn-connect"
-						type="button"
-						onClick={connectToInput}
-						aria-label={`Connect ${input.name}`}
-					>
-						Connect
-					</button>
-				</div>
-			)}
-			{hasDisconnectMethod && input.isConnected && (
-				<div className="disconnect-input">
-					<button
-						className="cta btn-disconnect"
-						type="button"
-						onClick={disconnectFromInput}
-						aria-label={`Disconnect ${input.name}`}
-					>
-						Disconnect
-					</button>
-				</div>
-			)}
 
 			{/* Injected content from the nodes */}
-			<DeviceGui device={input} expanded={isFullscreen} onDynamicChange={setIsDynamicGui} />
+			<DeviceGui
+				device={input}
+				expanded={isFullscreen}
+				disabled={hasControls && !isConnected}
+				onDynamicChange={setIsDynamicGui}
+			/>
 
 			{!isFullscreen && (
 				<Handle

@@ -58,7 +58,9 @@ export function NodeHeader({
 		<header className="device-node-header node-actions" data-enabled={enabled}>
 			<div className="device-title-controls nodrag nopan">
 				<div className="node-actions-left">
-					{controls.filter((child) => controlClass(child) === "device-toggle")}
+					{controls.filter((child) =>
+						["device-toggle", "device-connection"].includes(controlClass(child) ?? "")
+					)}
 				</div>
 				<div className="node-actions-right">
 					{onMove && (
@@ -81,7 +83,9 @@ export function NodeHeader({
 					)}
 					{controls.filter(
 						(child) =>
-							!["device-toggle", "device-expand"].includes(controlClass(child) ?? "")
+							!["device-toggle", "device-connection", "device-expand"].includes(
+								controlClass(child) ?? ""
+							)
 					)}
 					<div ref={menuHost} className="node-menu-host" />
 					{controls.filter((child) => controlClass(child) === "device-expand")}
