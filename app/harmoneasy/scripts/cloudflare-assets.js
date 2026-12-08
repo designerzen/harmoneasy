@@ -5,7 +5,7 @@ import { join, resolve } from "node:path"
 export const PAGES_ASSET_LIMIT = 25 * 1024 * 1024
 const PART_SIZE = 20 * 1024 * 1024
 
-// Pages stores each part as a static asset; the Worker restores the archive URL.
+// Pages stores each part as a static asset; the Worker restores the asset URL.
 export async function prepareCloudflareAssets(directory, limit = PAGES_ASSET_LIMIT) {
 	const archives = {}
 	for (const entry of await readdir(directory, { recursive: true, withFileTypes: true })) {
@@ -17,7 +17,12 @@ export async function prepareCloudflareAssets(directory, limit = PAGES_ASSET_LIM
 		if (size <= limit) {
 			continue
 		}
-		if (!entry.name.endsWith(".wclap.tar.gz")) {
+		const contentType = entry.name.endsWith(".wasm")
+			? "application/wasm"
+			: entry.name.endsWith(".wclap.tar.gz")
+				? "application/gzip"
+				: undefined
+		if (!contentType) {
 			throw new Error(`Cloudflare Pages asset exceeds ${limit} bytes: ${path}`)
 		}
 		const relative = path.slice(directory.length + 1).replaceAll("\\", "/")
@@ -42,7 +47,7 @@ export async function prepareCloudflareAssets(directory, limit = PAGES_ASSET_LIM
 		} finally {
 			await file.close()
 		}
-		archives["/" + relative] = { parts, size, etag: `"${hash.digest("hex")}"` }
+		archives["/" + relative] = { parts, size, contentType, etag: `"${hash.digest("hex")}"` }
 		await unlink(path)
 	}
 	const worker = await readFile(new URL("./cloudflare-assets-worker.js", import.meta.url), "utf8")

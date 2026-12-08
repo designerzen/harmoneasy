@@ -13,7 +13,7 @@ export function createAssetWorker(archives) {
 				})
 			}
 			const headers = {
-				"Content-Type": "application/gzip",
+				"Content-Type": archive.contentType ?? "application/gzip",
 				"Cache-Control": "public, max-age=0, must-revalidate",
 				"Cross-Origin-Resource-Policy": "cross-origin",
 				ETag: archive.etag

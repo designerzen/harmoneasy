@@ -12,14 +12,14 @@ afterEach(async () => {
 	await Promise.all(directories.splice(0).map((directory) => rm(directory, { recursive: true })))
 })
 
-describe("Cloudflare archive delivery", () => {
-	async function prepare() {
+describe("Cloudflare asset delivery", () => {
+	async function prepare(path = "/webclap/plugins/synth.wclap.tar.gz", content?: Buffer) {
 		const directory = await mkdtemp(join(tmpdir(), "harmoneasy-assets-test-"))
 		directories.push(directory)
 		await mkdir(join(directory, "webclap/plugins"), { recursive: true })
 		const original = randomBytes(2048)
-		const compressed = gzipSync(original)
-		const path = "/webclap/plugins/synth.wclap.tar.gz"
+		const compressed = content ?? gzipSync(original)
+		await mkdir(join(directory, path, ".."), { recursive: true })
 		await writeFile(join(directory, path), compressed)
 		await writeFile(join(directory, "index.html"), "app")
 		const archives = await prepareCloudflareAssets(directory, 512)
@@ -64,6 +64,42 @@ describe("Cloudflare archive delivery", () => {
 			"export default createAssetWorker("
 		)
 		expect(await readdir(directory)).toContain("index.html")
+	})
+
+	it("streams oversized WebAssembly with a MIME type accepted by compileStreaming", async () => {
+		// A valid module with a custom section large enough to span several parts.
+		const module = Buffer.concat([
+			Buffer.from([0, 97, 115, 109, 1, 0, 0, 0, 0, 0x81, 0x08, 0]),
+			Buffer.alloc(1024)
+		])
+		const { directory, path, archives, env, worker } = await prepare(
+			"/assets/ort-wasm-simd-threaded.asyncify-test.wasm",
+			module
+		)
+		await expect(stat(join(directory, path))).rejects.toThrow()
+		for (const part of archives[path].parts) {
+			expect((await stat(join(directory, part))).size).toBeLessThanOrEqual(512)
+		}
+		const response = await worker.fetch(new Request(`https://example.test${path}`), env)
+		expect(response.headers.get("Content-Type")).toBe("application/wasm")
+		expect(Buffer.from(await response.clone().arrayBuffer())).toEqual(module)
+		await expect(WebAssembly.compileStreaming(response)).resolves.toBeInstanceOf(
+			WebAssembly.Module
+		)
+		const head = await worker.fetch(
+			new Request(`https://example.test${path}`, { method: "HEAD" }),
+			env
+		)
+		expect(head.headers.get("Content-Type")).toBe("application/wasm")
+		expect(head.headers.get("Content-Length")).toBe(String(module.length))
+		const routes = JSON.parse(await readFile(join(directory, "_routes.json"), "utf8"))
+		expect(routes.include).toEqual([path])
+	})
+
+	it("still rejects oversized assets without a supported content type", async () => {
+		await expect(prepare("/assets/large.bin", Buffer.alloc(1024))).rejects.toThrow(
+			"Cloudflare Pages asset exceeds 512 bytes"
+		)
 	})
 
 	it("supports HEAD, cache revalidation and static asset fallback", async () => {
