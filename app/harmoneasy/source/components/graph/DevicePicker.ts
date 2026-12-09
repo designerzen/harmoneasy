@@ -64,6 +64,7 @@ export function createDevicePicker(
 		dialog = false,
 		header,
 		titleBar,
+		footer,
 		onAdded
 	}: {
 		direction: "input" | "output"
@@ -74,6 +75,8 @@ export function createDevicePicker(
 		header?: HTMLElement
 		/** Holds the global switch; offering it outside dialogs */
 		titleBar?: HTMLElement
+		/** Holds the trial's play and add bar; defaults to the picker itself */
+		footer?: HTMLElement
 		onAdded?: () => void
 	}
 ) {
@@ -153,7 +156,7 @@ export function createDevicePicker(
 			void settled.then(() => manager.discardDevice(current.device))
 		}
 	}
-	/** A card opens its trial inline; choosing it again, or another card, closes it. */
+	/** A card shows the live device in place of its preview; choosing it again closes it. */
 	const tryChoice = async (choice: Choice) => {
 		if (adding || choice.missing.length) {
 			return
@@ -216,6 +219,7 @@ export function createDevicePicker(
 				}
 			})
 			audition = { id: choice.id, view, device }
+			;(footer ?? host).append(view.bar)
 			render()
 			view.commit.focus({ preventScroll: true })
 			view.element.scrollIntoView?.({ block: "nearest", behavior: "smooth" })

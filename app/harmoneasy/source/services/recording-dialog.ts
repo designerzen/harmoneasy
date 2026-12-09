@@ -262,6 +262,12 @@ export function createRecordingControls(
 		event.preventDefault()
 		void show()
 	}
+	// UI inputs, such as the Sound Wheel's record button, ask for the shared take with a bubbling request.
+	root.addEventListener(EVENT_RECORDER_TOGGLE, (event) => {
+		if (!manager || recorders.size) {
+			toggleRecorder(event)
+		}
+	})
 	button.addEventListener(EVENT_CLICK, () => {
 		void toggle()
 	})

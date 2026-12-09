@@ -15,7 +15,7 @@ function createPickerDialog(
 	cancelLabel: string,
 	onClose: () => void,
 	createPicker: (
-		slots: { header: HTMLElement; titleBar: HTMLElement },
+		slots: { header: HTMLElement; titleBar: HTMLElement; footer: HTMLElement },
 		close: () => void
 	) => NativeView
 ) {
@@ -25,7 +25,9 @@ function createPickerDialog(
 	dialog.setAttribute("closedby", "any")
 	const { header, titleBar } = createPickerHeader(title)
 	const content = element("div", "dialog-content")
-	const picker = createPicker({ header, titleBar }, () => dialog.close())
+	// Trying a choice shows its play and add bar here, pinned below the list.
+	const footer = element("footer", "picker-footer")
+	const picker = createPicker({ header, titleBar, footer }, () => dialog.close())
 	content.append(picker.element)
 	const form = element("form")
 	form.method = "dialog"
@@ -34,7 +36,7 @@ function createPickerDialog(
 	cancel.title = "Cancel"
 	cancel.setAttribute("aria-label", cancelLabel)
 	form.append(cancel)
-	dialog.append(header, content, form)
+	dialog.append(header, content, footer, form)
 	const stopPropagation = (event: Event) => event.stopPropagation()
 	dialog.addEventListener(EVENT_KEY_DOWN, stopPropagation)
 	let destroyed = false

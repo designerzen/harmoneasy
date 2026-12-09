@@ -1807,6 +1807,7 @@ dialog.add-output-dialog {
 	}
 
 	.items-grid {
+		--choice-card-pad: 0.75rem;
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
 		gap: var(--gap);
@@ -1818,7 +1819,7 @@ dialog.add-output-dialog {
 			justify-content: flex-start;
 			gap: 0.5rem;
 			min-height: 0;
-			padding: 0.75rem;
+			padding: var(--choice-card-pad);
 			background: var(--col-surface);
 			border-radius: var(--radius-md);
 			text-align: left;
@@ -4236,20 +4237,34 @@ dialog.add-transformer-dialog {
 		@include readable-text(var(--col-surface), var(--col-muted));
 	}
 
-	// A chosen card opens its trial beside it, across the whole row.
+	// A chosen card shows its live device over its preview, so nothing around it moves.
 	.items-grid > li {
 		min-width: 0;
 	}
 
 	.items-grid > li.is-trying {
-		grid-column: 1 / -1;
 		display: grid;
-		grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
-		align-items: start;
-		gap: 0.25rem var(--gap);
+		grid-template-columns: minmax(0, 1fr);
 
-		> :not(.audition-panel) {
+		> * {
 			grid-column: 1;
+		}
+
+		> .grid-item,
+		> .audition-panel {
+			grid-row: 1;
+		}
+
+		// The preview keeps its space beneath the live device.
+		> .grid-item > :is(.device-choice-preview, .item-icon) {
+			visibility: hidden;
+		}
+
+		// A card without a preview makes room for the device.
+		> .grid-item > .item-icon:not([hidden]) {
+			width: 100%;
+			height: auto;
+			aspect-ratio: 4 / 3;
 		}
 	}
 
@@ -4259,38 +4274,61 @@ dialog.add-transformer-dialog {
 	}
 
 	.audition-panel {
-		grid-column: 2;
-		grid-row: 1 / span 3;
-		display: grid;
-		gap: var(--pad);
+		z-index: 1;
+		align-self: start;
+		box-sizing: border-box;
 		min-width: 0;
-		padding: var(--pad);
-		border: 1px solid var(--col-accent);
-		border-radius: var(--radius-md);
+		aspect-ratio: 4 / 3;
+		// Inside the card's padding and 1px border, exactly over its preview
+		margin: calc(var(--choice-card-pad) + 1px);
+		overflow: auto;
+		overscroll-behavior: contain;
+		border-radius: var(--radius-sm);
 		@include readable(var(--col-surface-sunken));
 	}
 
-	@media (max-width: 40rem) {
-		.items-grid > li.is-trying {
-			grid-template-columns: minmax(0, 1fr);
-		}
-		.audition-panel {
-			grid-column: 1;
-			grid-row: auto;
-		}
-	}
-
-	.audition-status {
+	.audition-empty {
 		margin: 0;
+		padding: var(--pad);
 		font-size: var(--text-sm);
 		@include readable-text(var(--col-surface-sunken), var(--col-muted));
 	}
 
+	// Playing and adding the tried choice, pinned below the list.
+	.picker-footer {
+		position: sticky;
+		bottom: 0;
+		z-index: 10;
+		padding: var(--pad) 0.75rem;
+		border-top: var(--border);
+		background-color: var(--col-surface);
+
+		&:empty {
+			display: none;
+		}
+	}
+
+	.audition-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--gap);
+	}
+
+	.audition-status {
+		flex: 1 1 100%;
+		margin: 0;
+		font-size: var(--text-sm);
+		@include readable-text(var(--col-surface), var(--col-muted));
+	}
+
 	.audition-play {
+		flex: 1 1 auto;
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--gap);
 		align-items: center;
+		min-width: 0;
 	}
 
 	.audition-keys {
@@ -4317,15 +4355,11 @@ dialog.add-transformer-dialog {
 		user-select: none;
 	}
 
-	.audition-settings > .audition-controls {
-		min-width: 0;
-		padding-top: var(--pad);
-	}
-
 	.audition-actions {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: flex-end;
 		gap: var(--gap);
+		margin-inline-start: auto;
 	}
 }

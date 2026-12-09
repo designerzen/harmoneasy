@@ -26,11 +26,14 @@ export function createTransformerPicker(
 		replacing,
 		header,
 		titleBar,
+		footer,
 		onAdded
 	}: {
 		dialog?: boolean
 		/** Holds the search and filter row; defaults to the picker itself */
 		header?: HTMLElement
+		/** Holds the trial's play and add bar; defaults to the picker itself */
+		footer?: HTMLElement
 		/** Holds the global switch; offering it outside dialogs */
 		titleBar?: HTMLElement
 		replacing?: Transformer<any>
@@ -114,7 +117,7 @@ export function createTransformerPicker(
 		audition?.view.destroy()
 		audition = undefined
 	}
-	/** A card opens its trial inline; choosing it again, or another card, closes it. */
+	/** A card shows the live transformer in place of its preview; choosing it again closes it. */
 	const tryTransformer = (choice: (typeof choices)[number]) => {
 		error.hidden = true
 		const reopen = audition?.id !== choice.id
@@ -171,6 +174,7 @@ export function createTransformerPicker(
 				}
 			})
 			audition = { id: choice.id, view }
+			;(footer ?? host).append(view.bar)
 		} catch (failure) {
 			candidate.destroy()
 			showError(failure)

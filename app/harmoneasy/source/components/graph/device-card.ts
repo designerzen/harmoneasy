@@ -450,6 +450,12 @@ export const OUTPUT_GUIDANCE: Record<
 		"General MIDI electric pianos, bells, basses and brass, or voices from a DX7 file.",
 		audio + " AudioWorklet support."
 	),
+	guitar: guide(
+		"Gtr",
+		"Play a physically modelled guitar that frets, strums and rings like the real thing.",
+		"Strummed chords, fingerpicked arpeggios, palm-muted riffs and driven electric leads.",
+		audio + " AudioWorklet support."
+	),
 	zeta: guide(
 		"Zeta",
 		"Play waveforms derived from the logarithmic integral at Riemann zeta zeros.",

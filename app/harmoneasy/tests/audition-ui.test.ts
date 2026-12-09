@@ -94,11 +94,12 @@ const synth = () =>
 		},
 		{ factory: "output", type: "synth" }
 	)
-/** In the add dialogs a card opens its trial inline */
+/** In the add dialogs a card shows its live device in place of its preview */
 const card = (id: string) =>
 	document.querySelector<HTMLButtonElement>(`.grid-item[data-choice="${id}"]`)!
+/** Playing and adding sit in the trial's bar, beneath the list */
 const panelButton = (text: string) =>
-	[...document.querySelectorAll<HTMLButtonElement>(".audition-panel button")].find(
+	[...document.querySelectorAll<HTMLButtonElement>(".audition-bar button")].find(
 		(button) => button.textContent === text
 	)!
 /** The gadgets are not upgraded in the test DOM, so report a change as they would. */
@@ -125,7 +126,7 @@ async function outputPicker(context: ReturnType<typeof setup>["context"]) {
 	return { picker, onAdded }
 }
 
-it("opens a trial inline under the chosen card, then adds the device exactly as configured", async () => {
+it("shows a trial's live device in the chosen card, then adds it exactly as configured", async () => {
 	const { manager, chain, context } = setup()
 	const device = synth()
 	factories.createOutput.mockResolvedValue(device)
@@ -139,7 +140,7 @@ it("opens a trial inline under the chosen card, then adds the device exactly as 
 	expect(chain.outputs).not.toContain(device)
 	expect(document.querySelectorAll(".audition-key")).toHaveLength(8)
 	// One clear primary action
-	expect(document.querySelectorAll(".audition-panel button.primary")).toHaveLength(1)
+	expect(document.querySelectorAll(".audition-bar button.primary")).toHaveLength(1)
 	expect(document.querySelector(".device-try")).toBeNull()
 	panelButton("Add Synth").click()
 	await vi.waitFor(() => expect(manager.auditionChain).toBeNull())
@@ -348,7 +349,7 @@ it("lets procedural music from the composer play a trial, in a chosen style", as
 	document.body.append(picker.element)
 	card("Transposer").click()
 	await vi.waitFor(() =>
-		expect(document.querySelector(".audition-panel .audition-genre")).not.toBeNull()
+		expect(document.querySelector(".audition-bar .audition-genre")).not.toBeNull()
 	)
 	expect(document.querySelector(".audition-genre")!.textContent).toContain("Drum and bass")
 	const toggle = panelButton("Play composer")

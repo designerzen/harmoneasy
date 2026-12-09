@@ -5,7 +5,6 @@ import {
 	EVENT_POINTER_DOWN,
 	EVENT_POINTER_LEAVE,
 	EVENT_POINTER_UP,
-	EVENT_TOGGLE,
 	INPUT_EVENT
 } from "audiobus/events/event-constants"
 import { NOTE_OFF, NOTE_ON } from "audiobus/commands/commands"
@@ -39,9 +38,11 @@ const TEST_NOTES = [60, 62, 64, 65, 67, 69, 71, 72]
 const NOTE_LENGTH = 350
 
 /**
- * Try a device or transformer inline, beneath its card, before adding it. It
- * plays through a copy of the current chain (the chain itself is muted
- * meanwhile), offers its full settings, and is added exactly as configured.
+ * Try a device or transformer inline, before adding it. Its live controls take
+ * the place of its card's preview (`element`), so nothing around the card moves,
+ * while playing and adding it sit in a bar the picker shows beneath the list
+ * (`bar`). It plays through a copy of the current chain (the chain itself is
+ * muted meanwhile) and is added exactly as configured.
  */
 export function createAuditionPanel(
 	{ chain, chainId, manager }: ChainUIContext,
@@ -60,7 +61,10 @@ export function createAuditionPanel(
 
 	const panel = element("section", "audition-panel nodrag nopan nowheel")
 	panel.id = `audition-${crypto.randomUUID()}`
-	panel.setAttribute("aria-label", `Try ${name}`)
+	panel.setAttribute("aria-label", `${name} settings`)
+	const bar = element("div", "audition-bar nodrag nopan nowheel")
+	bar.setAttribute("role", "group")
+	bar.setAttribute("aria-label", `Try ${name}`)
 	const status = element(
 		"p",
 		"audition-status",
@@ -69,7 +73,7 @@ export function createAuditionPanel(
 			: `Play a note, or the composer, to hear ${name}. ${chain.options.name ?? "This chain"} is muted while you try it.`
 	)
 	status.setAttribute("role", "status")
-	panel.append(status)
+	bar.append(status)
 
 	const send = async (commands: IAudioCommand[]) => {
 		if (destroyed || audition.isDestroyed) {
@@ -219,28 +223,14 @@ export function createAuditionPanel(
 		row.append(connection)
 	}
 	if (row.childElementCount) {
-		panel.append(row)
+		bar.append(row)
 	}
 
-	// Every setting stays available, folded away so playing and adding lead.
+	// The device itself, live, where its preview was.
 	if (candidate.createGui) {
-		const settings = element("details", "audition-settings")
-		const summary = element("summary", "", "Settings")
-		const controls = element("div", "audition-controls")
-		controls.setAttribute("role", "group")
-		controls.setAttribute("aria-label", `${name} settings`)
-		settings.append(summary, controls)
-		settings.addEventListener(
-			EVENT_TOGGLE,
-			() => {
-				if (settings.open && !destroyed) {
-					releaseGui()
-					releaseGui = mountDeviceGui(candidate, controls, true)
-				}
-			},
-			{ once: true, signal: abort.signal }
-		)
-		panel.append(settings)
+		releaseGui = mountDeviceGui(candidate, panel, true)
+	} else {
+		panel.append(element("p", "audition-empty", `${name} has no settings`))
 	}
 
 	const actions = element("div", "audition-actions")
@@ -257,10 +247,13 @@ export function createAuditionPanel(
 		}
 	}
 	actions.append(cancel, commit)
-	panel.append(actions)
+	bar.append(actions)
 
 	return {
+		/** The live device, for the card's preview slot */
 		element: panel,
+		/** Status, test notes, composer, and the cancel and add buttons */
+		bar,
 		commit,
 		composer,
 		/** Settles once any connect or disconnect in progress has finished */
@@ -283,6 +276,7 @@ export function createAuditionPanel(
 				manager.endAudition()
 			}
 			panel.remove()
+			bar.remove()
 		}
 	}
 }

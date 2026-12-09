@@ -113,6 +113,7 @@ const OUTPUT_ICONS: Record<
 	performance: "spectrum",
 	moog: "synth",
 	fm: "synth",
+	guitar: "synth",
 	zeta: "synth",
 	monotron: "synth",
 	pde: "synth",

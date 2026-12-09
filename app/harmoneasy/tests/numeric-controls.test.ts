@@ -100,6 +100,16 @@ it("replaces numeric editors with direct choices or sliders, preserving explicit
 	expect(directDescriptor({ ...descriptor, max: 10000 }).widget).toBe("slider")
 	expect(directDescriptor({ ...descriptor, step: 0.01 }).widget).toBe("slider")
 	expect(directDescriptor({ ...descriptor, step: 0 }).widget).toBe("slider")
+	// A note or controller range is a slider, not pages of 128 buttons.
+	expect(directDescriptor({ ...descriptor, min: 0, max: 127 }).widget).toBe("slider")
+	const notes = Array.from({ length: 128 }, (_, value) => ({ label: String(value), value }))
+	expect(
+		directDescriptor({ ...descriptor, widget: "select", choices: notes, min: 0, max: 127 })
+	).toMatchObject({ widget: "slider", min: 0, max: 127, step: 1, choices: undefined })
+	const named = notes.map((choice) => ({ ...choice, label: `Note ${choice.value}` }))
+	expect(directDescriptor({ ...descriptor, widget: "select", choices: named }).widget).toBe(
+		"radio"
+	)
 	expect(
 		directDescriptor({
 			...descriptor,
