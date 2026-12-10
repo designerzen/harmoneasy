@@ -1,0 +1,15 @@
+{
+	"name": "harmoneasy-streamdeck",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"description": "Elgato Stream Deck profiles that turn the keys into HarmonEasy pads, drums, chords and notes",
+	"scripts": {
+		"profiles": "node scripts/make-profiles.mjs",
+		"test": "node --test scripts/profiles.node-test.mjs"
+	},
+	"devDependencies": {
+		"@resvg/resvg-js": "^2.6.2",
+		"esbuild": "^0.28.2"
+	}
+}

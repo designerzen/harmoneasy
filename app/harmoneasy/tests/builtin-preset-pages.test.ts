@@ -76,6 +76,12 @@ describe("complete public preset catalogue", () => {
 			expect(manager.restoreWarnings).toEqual([])
 			const first = manager.getChain("layer-0")!
 			const second = manager.getChain("layer-1")!
+			// Synth voices initialize asynchronously; keep the Web Audio mock alive until ready.
+			await vi.waitFor(() => {
+				for (const chain of [first, second]) {
+					expect((chain.outputs[0] as any).instruments.length).toBeGreaterThan(0)
+				}
+			})
 			expect(first.inputs[0]).toBe(second.inputs[0])
 			expect(first.outputs[0]).not.toBe(second.outputs[0])
 			for (const chain of [first, second]) {

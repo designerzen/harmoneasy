@@ -26,6 +26,11 @@ export function createHelpMenu(
 		{ label: "About Harmoneasy", run: openAbout },
 		{ label: "DAW plugin guide", run: openPluginGuide },
 		{
+			label: "Stream Deck setup & profiles",
+			external: true,
+			run: openLink(`${base}stream-deck.html`)
+		},
+		{
 			label: "Download DAW plugin (Windows VST3)",
 			external: true,
 			run: openLink(PLUGIN_DOWNLOAD_URL)

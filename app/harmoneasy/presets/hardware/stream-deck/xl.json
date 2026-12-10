@@ -1,0 +1,101 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Stream Deck XL",
+	"description": "Choose Pads, Drums, Chords or Notes on the deck. Keep HarmonEasy focused; the on-screen deck also plays.",
+	"clock": {
+		"bpm": 110,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": false,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "stream-deck-performance",
+		"devices": [
+			{
+				"id": "stream-deck",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "stream-deck",
+					"options": {
+						"model": "xl",
+						"screen": "menu",
+						"mode": "pads",
+						"root": 48,
+						"scale": "major",
+						"minimumNote": 160
+					}
+				}
+			},
+			{
+				"id": "deck-voice",
+				"direction": "output",
+				"definition": {
+					"factory": "polyphonic",
+					"options": {
+						"shape": "triangle",
+						"volume": 0.35,
+						"attack": 0.005,
+						"decay": 0.18,
+						"sustain": 0.5,
+						"release": 0.25,
+						"receiveChannels": [1]
+					}
+				}
+			},
+			{
+				"id": "deck-drums",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "drum-kit",
+					"options": {
+						"volume": 0.45,
+						"channel": 10,
+						"receiveChannels": [10]
+					}
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "stream-deck-performance",
+				"options": {
+					"name": "Stream Deck XL",
+					"active": true,
+					"graphLayout": "horizontal",
+					"mainSurfaceId": "deck-performance",
+					"controlSurfaces": [
+						{
+							"id": "deck-performance",
+							"name": "Stream Deck XL",
+							"theme": "ice",
+							"panels": ["stream-deck"],
+							"connections": [],
+							"widgets": []
+						}
+					]
+				},
+				"transformers": "[]",
+				"inputs": ["stream-deck"],
+				"outputs": ["deck-voice", "deck-drums"],
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"id": "performance:hardware/stream-deck/xl",
+		"category": "Hardware",
+		"kind": "workspace",
+		"useCase": "Play the matching HarmonEasy Stream Deck profile.",
+		"order": 186,
+		"stepSummaries": []
+	}
+}

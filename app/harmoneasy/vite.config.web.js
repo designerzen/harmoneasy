@@ -97,6 +97,7 @@ export default defineConfig({
 			external: ["url", "path"],
 			input: {
 				main: resolve(import.meta.dirname, "index.html"),
+				"stream-deck": resolve(import.meta.dirname, "stream-deck.html"),
 				"chain-window": resolve(import.meta.dirname, "chain-window.html"),
 				"protocol-remote": resolve(import.meta.dirname, "protocol-remote.html")
 			}

@@ -103,6 +103,12 @@ export const INPUT_GUIDANCE: Record<InputId, Guidance> = {
 		"Accessible music making with individual key and command mappings.",
 		"Pair Dots in Switch mode using Cosmo Dot Setup. Defaults use keys 1–8; enable Edit dots and click a dot to change its trigger and command."
 	),
+	"stream-deck": guide(
+		"Deck",
+		"Turn an Elgato Stream Deck into pads, drums, chords and notes, mirrored with lights on screen.",
+		"Tactile performance on a controller you already own, or on the screen without one.",
+		"Download the Regular or XL profile from Help → Stream Deck setup & profiles. Open its matching music setup and keep HarmonEasy focused."
+	),
 	"microphone-trigger": guide(
 		"Mic",
 		"Turn claps and taps into drum notes.",

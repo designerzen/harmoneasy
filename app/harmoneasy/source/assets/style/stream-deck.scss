@@ -1,0 +1,298 @@
+@font-face {
+	font-family: "IBM Plex Sans Condensed";
+	src: url("../../../public/fonts/IBMPlexSansCondensed-Regular.ttf") format("truetype");
+	font-weight: 400;
+	font-display: swap;
+}
+@font-face {
+	font-family: "IBM Plex Sans Condensed";
+	src: url("../../../public/fonts/IBMPlexSansCondensed-SemiBold.ttf") format("truetype");
+	font-weight: 600 800;
+	font-display: swap;
+}
+:root {
+	color-scheme: dark;
+	font-family: "IBM Plex Sans Condensed", sans-serif;
+	background: #0c1220;
+	color: #fff;
+	font-size: 18px;
+	line-height: 1.6;
+}
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+}
+a {
+	color: #c5e9ff;
+	text-underline-offset: 0.2em;
+}
+a:hover {
+	text-decoration-thickness: 0.15em;
+}
+a:focus-visible,
+summary:focus-visible {
+	outline: 3px solid #fff;
+	outline-offset: 5px;
+	border-radius: 4px;
+}
+h1,
+h2,
+h3,
+p,
+figure {
+	margin: 0;
+}
+h1,
+h2,
+h3 {
+	line-height: 1.12;
+}
+h1 {
+	font-size: clamp(2.8rem, 8vw, 5.6rem);
+	letter-spacing: -0.04em;
+	max-width: 12ch;
+}
+h2 {
+	font-size: 1.75rem;
+}
+h3 {
+	font-size: 1.4rem;
+}
+.stream-deck-guide {
+	max-width: 1120px;
+	margin: auto;
+	padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem;
+}
+.deck-guide-header {
+	display: flex;
+	justify-content: space-between;
+	gap: 1rem;
+	align-items: center;
+	padding-bottom: 2rem;
+	color: #c0cce0;
+}
+.deck-brand {
+	font-weight: 600;
+	font-size: 1.4rem;
+	text-decoration: none;
+	color: #fff;
+}
+.deck-intro {
+	padding: 2rem 0 3rem;
+}
+.deck-intro > p:last-child {
+	font-size: 1.3rem;
+	margin-top: 1rem;
+	color: #d2dcf0;
+}
+.deck-eyebrow {
+	font-size: 0.78rem;
+	letter-spacing: 0.15em;
+	font-weight: 600;
+	color: #b9d8f5;
+	margin-bottom: 0.8rem;
+}
+.deck-downloads {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1rem;
+}
+.deck-download {
+	border: 1px solid #8da1bf;
+	border-radius: 1rem;
+	background: #17233b;
+	padding: 1.5rem;
+	display: grid;
+	grid-template-columns: 3rem 1fr;
+	gap: 1rem;
+	align-items: start;
+}
+.deck-download h2 {
+	font-size: 1.5rem;
+}
+.deck-download p {
+	color: #c0cce0;
+}
+.deck-device-icon svg {
+	width: 2.6rem;
+	height: 2.6rem;
+	color: #d9ccff;
+}
+.deck-download > a {
+	grid-column: 1/-1;
+	text-align: center;
+}
+.deck-primary {
+	display: block;
+	padding: 0.7rem 1rem;
+	min-height: 48px;
+	background: #d5e8ff;
+	color: #101b30;
+	border: 2px solid #d5e8ff;
+	border-radius: 0.5rem;
+	text-decoration: none;
+	font-weight: 600;
+}
+.deck-install {
+	padding: 3rem 0;
+	border-bottom: 1px solid #617796;
+}
+.deck-install ol {
+	display: grid;
+	gap: 0.8rem;
+	margin: 1.3rem 0 0;
+	padding-left: 1.5rem;
+	max-width: 80ch;
+}
+.deck-install li {
+	padding-left: 0.4rem;
+}
+.deck-tour {
+	padding: 3rem 0;
+}
+.deck-tour-heading {
+	display: flex;
+	justify-content: space-between;
+	gap: 2rem;
+	align-items: end;
+	margin-bottom: 1.5rem;
+}
+.deck-tour-heading ag-select {
+	min-width: 12rem;
+	--ag-text: #fff;
+	--ag-text-muted: #c0cce0;
+	--ag-surface: #0c1220;
+	--ag-surface-muted: #17233b;
+	--ag-control-border: #a6b3c5;
+	--ag-border: #a6b3c5;
+	--ag-accent: #d5e8ff;
+	--ag-on-accent: #101b30;
+	--ag-focus-width: 3px;
+}
+.deck-mode-nav {
+	display: flex;
+	gap: 0.6rem;
+	flex-wrap: wrap;
+	margin-bottom: 1rem;
+}
+.deck-mode-nav a {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.5rem 0.8rem;
+	min-height: 48px;
+	border: 1px solid #a6b3c5;
+	border-radius: 0.45rem;
+	color: #fff;
+	text-decoration: none;
+}
+.deck-mode-nav svg {
+	width: 1.2rem;
+	height: 1.2rem;
+}
+.deck-mode-nav a[aria-current] {
+	background: #d5e8ff;
+	color: #101b30;
+	border-color: #d5e8ff;
+	font-weight: 600;
+}
+.deck-screen-description {
+	min-height: 5rem;
+	padding: 0.5rem 0 1rem;
+}
+.deck-screen-description p {
+	color: #c0cce0;
+	margin-top: 0.4rem;
+}
+.deck-preview {
+	display: grid;
+	grid-template-columns: repeat(var(--deck-columns), minmax(0, 1fr));
+	gap: clamp(0.3rem, 1vw, 0.65rem);
+	padding: clamp(0.65rem, 2vw, 1.4rem);
+	background: #04070d;
+	border: 2px solid #a6b3c5;
+	border-radius: 1.3rem;
+	max-width: 820px;
+	margin: auto;
+}
+.deck-preview img {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 1;
+	border-radius: 12%;
+}
+figcaption {
+	text-align: center;
+	color: #c0cce0;
+	margin-top: 0.7rem;
+}
+.deck-notes {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 2rem;
+	border-top: 1px solid #617796;
+	padding-top: 2rem;
+}
+.deck-notes p {
+	margin-top: 1rem;
+	color: #d2dcf0;
+}
+.deck-notes summary {
+	cursor: pointer;
+	min-height: 48px;
+	font-size: 1.5rem;
+	font-weight: 600;
+}
+.deck-notes dl {
+	margin-top: 1rem;
+}
+.deck-notes dt {
+	font-weight: 600;
+	margin-top: 1rem;
+}
+.deck-notes dd {
+	margin: 0.25rem 0 0;
+	color: #d2dcf0;
+}
+footer {
+	border-top: 1px solid #617796;
+	margin-top: 2rem;
+	padding-top: 1rem;
+	color: #c0cce0;
+	font-size: 0.9rem;
+}
+footer a {
+	display: inline-block;
+	margin-left: 0.5rem;
+}
+@media (max-width: 650px) {
+	.deck-downloads,
+	.deck-notes {
+		grid-template-columns: 1fr;
+	}
+	.deck-tour-heading {
+		align-items: start;
+		flex-direction: column;
+		gap: 1rem;
+	}
+	.deck-guide-header {
+		align-items: start;
+		flex-direction: column;
+		gap: 0.3rem;
+	}
+	.deck-intro {
+		padding-top: 1rem;
+	}
+	.deck-mode-nav {
+		gap: 0.35rem;
+	}
+	.deck-mode-nav a {
+		padding: 0.5rem 0.6rem;
+	}
+	.deck-preview {
+		border-radius: 0.75rem;
+	}
+}

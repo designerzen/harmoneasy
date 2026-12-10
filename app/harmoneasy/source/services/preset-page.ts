@@ -188,6 +188,23 @@ export async function loadPresetPage(
 	base: string,
 	fetcher = fetch
 ): Promise<PresetPage | undefined> {
+	// Desktop file URLs cannot navigate to the web host's generated preset routes.
+	const link = new URL(location)
+	const root = new URL(base, link)
+	const deck = link.searchParams.get("stream-deck")
+	if (
+		deck &&
+		(link.pathname === root.pathname || link.pathname === `${root.pathname}index.html`)
+	) {
+		if (deck !== "regular" && deck !== "xl") {
+			throw new Error("Choose the Regular or XL Stream Deck setup.")
+		}
+		const preset =
+			deck === "regular"
+				? await import("../../presets/hardware/stream-deck/regular.json")
+				: await import("../../presets/hardware/stream-deck/xl.json")
+		return parsePresetPage(JSON.stringify(preset.default))
+	}
 	const parts = parsePartsUrl(location, base)
 	if (parts) {
 		return loadPartsPage(parts, base, (source, root) =>

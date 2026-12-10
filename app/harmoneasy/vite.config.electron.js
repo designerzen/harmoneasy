@@ -52,6 +52,7 @@ export default defineConfig({
 		rollupOptions: {
 			input: {
 				main: _path.resolve(import.meta.dirname, "index.html"),
+				"stream-deck": _path.resolve(import.meta.dirname, "stream-deck.html"),
 				"chain-window": _path.resolve(import.meta.dirname, "chain-window.html"),
 				"protocol-remote": _path.resolve(import.meta.dirname, "protocol-remote.html")
 			},
