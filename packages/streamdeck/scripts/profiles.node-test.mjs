@@ -35,8 +35,9 @@ function unzip(archive) {
 const shared = await loadShared()
 const keyEvent = (action) => {
 	const hotkey = action.Settings.Hotkeys[0]
-	assert.ok(hotkey.NativeCode >= 0x7c && hotkey.NativeCode <= 0x87)
-	const code = `F${hotkey.NativeCode - 0x6f}`
+	const numeric = hotkey.NativeCode >= 48 && hotkey.NativeCode <= 57
+	assert.ok(numeric || (hotkey.NativeCode >= 0x7c && hotkey.NativeCode <= 0x87))
+	const code = numeric ? `Digit${hotkey.NativeCode - 48}` : `F${hotkey.NativeCode - 0x6f}`
 	assert.equal(hotkey.QTKeyCode, hotkeyCodes(code).qt)
 	assert.equal(hotkey.VKeyCode, hotkey.NativeCode)
 	assert.equal(
@@ -58,7 +59,7 @@ test("page folders and function-key codes match the native formats", () => {
 	assert.equal(pageFolder("76f0d4d7-4191-4557-ab64-5df1eae51aac"), "EROD9LQ1I52LFAR4BNOVLP8QLGZ")
 	assert.deepEqual(hotkeyCodes("F13"), { native: 0x7c, qt: 0x0100003c })
 	assert.deepEqual(hotkeyCodes("F24"), { native: 0x87, qt: 0x01000047 })
-	for (const key of ["KeyA", "Digit1", "F12", "F25"]) {
+	for (const key of ["KeyA", "F12", "F25"]) {
 		assert.throws(() => hotkeyCodes(key))
 	}
 })
@@ -75,7 +76,7 @@ for (const deck of DECKS) {
 		const prefix = name.split("/")[0],
 			profile = JSON.parse(files.get(name))
 		assert.equal(profile.Device.Model, deck.model)
-		assert.equal(profile.Pages.Pages.length, 5)
+		assert.equal(profile.Pages.Pages.length, 6)
 		assert.equal(profile.Pages.Current, profile.Pages.Default)
 		assert.equal(profile.Pages.Default, profile.Pages.Pages[0])
 		for (const [index, screen] of SCREENS.entries()) {
@@ -108,10 +109,16 @@ for (const deck of DECKS) {
 				if (key.kind === "play") {
 					const [select, play] = steps(action)
 					assert.equal(shared.deckNavigation(keyEvent(select)), `mode-${screen}`)
-					assert.deepEqual(shared.deckPosition(keyEvent(play), deck.columns, deck.rows), {
-						column: key.column,
-						row: key.row
-					})
+					const event = keyEvent(play)
+					if (key.trigger) {
+						assert.equal(event.code, `Digit${key.trigger}`)
+						assert.equal(event.ctrlKey || event.altKey || event.shiftKey, false)
+					} else {
+						assert.deepEqual(shared.deckPosition(event, deck.columns, deck.rows), {
+							column: key.column,
+							row: key.row
+						})
+					}
 				} else if (key.control === "home" || key.control.startsWith("mode-")) {
 					const [select, navigate] = steps(action)
 					assert.equal(navigate.UUID, "com.elgato.streamdeck.profile.rotate")

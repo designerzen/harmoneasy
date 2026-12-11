@@ -1,4 +1,4 @@
-// One import gives each device a Home screen and four playable mode screens.
+// One import gives each device a Home screen and five playable mode screens.
 import { createHash } from "node:crypto"
 import { mkdirSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
@@ -17,7 +17,7 @@ export const DECKS = [
 	{ id: "regular", model: "20GBA9901", columns: 5, rows: 3 },
 	{ id: "xl", model: "20GAT9901", columns: 8, rows: 4 }
 ]
-export const MODES = ["pads", "drums", "chords", "notes"]
+export const MODES = ["pads", "drums", "chords", "notes", "samples"]
 export const SCREENS = ["home", ...MODES]
 
 export async function loadShared() {
@@ -64,6 +64,10 @@ export function pageFolder(id) {
 }
 
 export function hotkeyCodes(code) {
+	if (/^Digit[0-9]$/.test(code)) {
+		const value = 48 + Number(code.slice(5))
+		return { native: value, qt: value }
+	}
 	if (!/^F(1[3-9]|2[0-4])$/.test(code)) {
 		throw new Error(`No hidden-key code for ${code}`)
 	}
@@ -246,7 +250,7 @@ export function profileFiles(shared, deck) {
 								`${id}:mode`,
 								shared.deckNavigationHotkey(`mode-${screen}`)
 							),
-							hotkeyAction(`${id}:play`, shared.deckHotkey(key.column, key.row))
+							hotkeyAction(`${id}:play`, shared.deckPlayHotkey(key))
 						].map((step) => ({ ...step, OverrideState: 0 }))
 					},
 					{ Actions: [] }

@@ -113,7 +113,7 @@ describe("chord and drum pads", () => {
 		const input = new InputPads({ mode: "drums", channel: 10 }),
 			receive = capture(input)
 		const panel = await input.createGui(),
-			button = panel.querySelector("button")!
+			button = panel.querySelector<HTMLButtonElement>("button[data-pad]")!
 		button.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }))
 		expect(receive).toHaveBeenLastCalledWith(
 			expect.objectContaining({ type: NOTE_ON, number: 36, channel: 10 })

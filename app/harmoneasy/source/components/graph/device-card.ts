@@ -105,7 +105,7 @@ export const INPUT_GUIDANCE: Record<InputId, Guidance> = {
 	),
 	"stream-deck": guide(
 		"Deck",
-		"Turn an Elgato Stream Deck into pads, drums, chords and notes, mirrored with lights on screen.",
+		"Play numbered note, chord and sample pads, drums and notes from Stream Deck, with lights on screen.",
 		"Tactile performance on a controller you already own, or on the screen without one.",
 		"Download the Regular or XL profile from Help → Stream Deck setup & profiles. Open its matching music setup and keep HarmonEasy focused."
 	),

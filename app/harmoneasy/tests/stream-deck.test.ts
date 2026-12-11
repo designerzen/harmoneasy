@@ -40,10 +40,10 @@ describe("Stream Deck layouts", () => {
 			"DRUMS",
 			"CHORDS",
 			"NOTES",
+			"SAMPLES",
 			"OCT −",
 			"OCT +",
-			"KEY −",
-			"KEY +"
+			"SILENCE"
 		])
 	})
 
@@ -60,11 +60,11 @@ describe("Stream Deck layouts", () => {
 		])
 	})
 
-	it("lays pads out as the chords of the scale from the bottom left", () => {
-		expect(labels(xl, 2)).toEqual(["C", "Dm", "Em", "F", "G", "Am", "Bdim", "C"])
-		expect(deckLayout(xl)[2 * 8 + 4].notes).toEqual([55, 59, 62])
-		// The row above continues an octave higher.
-		expect(deckLayout(xl)[1 * 8].notes).toEqual([60, 64, 67])
+	it("lays single-note pads out from the bottom left with numeric triggers", () => {
+		expect(labels(xl, 2)).toEqual(["C3", "C#3", "D3", "D#3", "E3", "F3", "F#3", "G3"])
+		expect(deckLayout(xl)[2 * 8 + 4].notes).toEqual([52])
+		expect(deckLayout(xl)[1 * 8].notes).toEqual([56])
+		expect(deckLayout(xl)[2 * 8].trigger).toBe("1")
 	})
 
 	it("places the kick, snare and hats on the bottom row of the drum pads", () => {
@@ -99,7 +99,7 @@ describe("Stream Deck layouts", () => {
 	it("leaves unused drum pads empty and never exceeds the MIDI range", () => {
 		const drums = deckLayout({ ...xl, mode: "drums", columns: 3, rows: 2 })
 		expect(drums.filter((key) => key.kind === "play")).toHaveLength(3)
-		for (const mode of ["pads", "drums", "chords", "notes"] as const) {
+		for (const mode of ["pads", "drums", "chords", "notes", "samples"] as const) {
 			for (const key of deckLayout({ ...xl, mode, root: 96 })) {
 				for (const note of key.notes) {
 					expect(note).toBeGreaterThanOrEqual(0)
@@ -163,7 +163,13 @@ describe("Stream Deck keyboard shortcuts", () => {
 
 const devices: InputStreamDeck[] = []
 function setup(options = {}) {
-	const input = new InputStreamDeck({ now: () => 3, minimumNote: 0, screen: "play", ...options })
+	const input = new InputStreamDeck({
+		now: () => 3,
+		minimumNote: 0,
+		screen: "play",
+		mode: "chords",
+		...options
+	})
 	devices.push(input)
 	const received: any[] = []
 	input.addEventListener(INPUT_EVENT, (event) => received.push((event as any).command))
@@ -206,7 +212,7 @@ describe("Stream Deck input", () => {
 		expect(noteOns(received)).toEqual([48, 52, 55])
 		input.release("a")
 		expect(noteOffs(received)).toEqual([48, 52, 55])
-		expect(keys[2 * 8].getAttribute("aria-label")).toBe("C 1")
+		expect(keys[2 * 8].getAttribute("aria-label")).toBe("C KEY 1")
 		expect(keys[0].getAttribute("aria-keyshortcuts")).toBe("F13")
 	})
 
@@ -342,7 +348,7 @@ describe("Stream Deck input", () => {
 		}
 	)
 
-	it("leaves QWERTY notes and releases working while the deck is in use", () => {
+	it("leaves QWERTY letters playable while reserving numbers for the active bank", () => {
 		const keyboard = vi.fn()
 		cleanup.push(addKeyboardDownEvents(keyboard))
 		const { received } = setup()
@@ -354,12 +360,10 @@ describe("Stream Deck input", () => {
 		up("F17")
 		expect(keyboard.mock.calls.map((call) => call.slice(0, 3))).toEqual([
 			[NOTE_ON, "q", 41],
-			[NOTE_ON, "2", 42],
-			[NOTE_OFF, "q", 41],
-			[NOTE_OFF, "2", 42]
+			[NOTE_OFF, "q", 41]
 		])
-		expect(noteOns(received)).toEqual([48, 52, 55])
-		expect(noteOffs(received)).toEqual([48, 52, 55])
+		expect(noteOns(received)).toEqual([50, 53, 57, 48, 52, 55])
+		expect(noteOffs(received)).toEqual([50, 53, 57, 48, 52, 55])
 	})
 
 	it("ignores the old letter and number shortcuts", () => {
@@ -386,15 +390,15 @@ describe("Stream Deck input", () => {
 		expect(noteOffs(received)).toEqual([79, 48])
 	})
 	it.each(["standard", "xl"])(
-		"opens all four screens from Home on %s and returns with notes released",
+		"opens all five screens from Home on %s and returns with notes released",
 		async (model) => {
 			const { input, received } = setup({ model, screen: "menu" })
 			const panel = await input.createGui()
 			const home = input.layout()
 			expect(
 				home.filter((key) => key.control?.startsWith("mode-")).map((key) => key.control)
-			).toEqual(["mode-pads", "mode-drums", "mode-chords", "mode-notes"])
-			for (const mode of ["pads", "drums", "chords", "notes"] as const) {
+			).toEqual(["mode-pads", "mode-drums", "mode-chords", "mode-notes", "mode-samples"])
+			for (const mode of ["pads", "drums", "chords", "notes", "samples"] as const) {
 				const navigation = deckNavigationHotkey(`mode-${mode}`)
 				down(navigation.code, navigation)
 				expect(input.options.mode).toBe(mode)

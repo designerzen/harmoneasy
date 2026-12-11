@@ -55,6 +55,25 @@ describe("Stream Deck setup", () => {
 				expect(acceptsOutputChannel(drums, { type: NOTE_ON, channel: 1 } as any)).toBe(
 					false
 				)
+				const sampler = devices.find((device: any) => device.id === "deck-samples")
+				expect(sampler.definition.type).toBe("chromatic-sampler")
+				expect(
+					acceptsOutputChannel({ options: sampler.definition.options }, {
+						type: NOTE_ON,
+						channel: 2
+					} as any)
+				).toBe(true)
+				expect(
+					acceptsOutputChannel({ options: sampler.definition.options }, {
+						type: NOTE_ON,
+						channel: 1
+					} as any)
+				).toBe(false)
+				expect(sampler.definition.options.layers[60][0]).toEqual({
+					root: 60,
+					oneShot: true
+				})
+				expect(preset.workspace.chains[0].outputs).toContain("deck-samples")
 				const url = presetPageUrl(
 					`https://example.test/harmoneasy/hardware/stream-deck/${model}/`,
 					"/harmoneasy/"
@@ -76,7 +95,7 @@ describe("Stream Deck setup", () => {
 			guide
 				.querySelector("ui-select")!
 				.dispatchEvent(new CustomEvent(EVENT_VALUE_CHANGE, { detail: { value: model } }))
-			for (const screen of ["home", "pads", "drums", "chords", "notes"]) {
+			for (const screen of ["home", "pads", "drums", "chords", "notes", "samples"]) {
 				guide.querySelector<HTMLAnchorElement>(`[data-screen='${screen}']`)!.click()
 				expect(guide.querySelectorAll("[aria-current]")).toHaveLength(1)
 				expect(guide.querySelector("[aria-current]")?.getAttribute("data-screen")).toBe(

@@ -2,7 +2,7 @@
 	"format": "harmoneasy-preset",
 	"version": 1,
 	"name": "Stream Deck XL",
-	"description": "Choose Pads, Drums, Chords or Notes on the deck. Keep HarmonEasy focused; the on-screen deck also plays.",
+	"description": "Choose Pads, Chords, Samples, Drums or Notes on the deck. Number keys 1\u20139 play the active pad bank. Load your audio in ChromaticSampler for Samples.",
 	"clock": {
 		"bpm": 110,
 		"swing": 0,
@@ -61,6 +61,164 @@
 						"receiveChannels": [10]
 					}
 				}
+			},
+			{
+				"id": "deck-samples",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "chromatic-sampler",
+					"options": {
+						"volume": 0.6,
+						"receiveChannels": [2],
+						"layers": {
+							"60": [
+								{
+									"root": 60,
+									"oneShot": true
+								}
+							],
+							"61": [
+								{
+									"root": 61,
+									"oneShot": true
+								}
+							],
+							"62": [
+								{
+									"root": 62,
+									"oneShot": true
+								}
+							],
+							"63": [
+								{
+									"root": 63,
+									"oneShot": true
+								}
+							],
+							"64": [
+								{
+									"root": 64,
+									"oneShot": true
+								}
+							],
+							"65": [
+								{
+									"root": 65,
+									"oneShot": true
+								}
+							],
+							"66": [
+								{
+									"root": 66,
+									"oneShot": true
+								}
+							],
+							"67": [
+								{
+									"root": 67,
+									"oneShot": true
+								}
+							],
+							"68": [
+								{
+									"root": 68,
+									"oneShot": true
+								}
+							],
+							"69": [
+								{
+									"root": 69,
+									"oneShot": true
+								}
+							],
+							"70": [
+								{
+									"root": 70,
+									"oneShot": true
+								}
+							],
+							"71": [
+								{
+									"root": 71,
+									"oneShot": true
+								}
+							],
+							"72": [
+								{
+									"root": 72,
+									"oneShot": true
+								}
+							],
+							"73": [
+								{
+									"root": 73,
+									"oneShot": true
+								}
+							],
+							"74": [
+								{
+									"root": 74,
+									"oneShot": true
+								}
+							],
+							"75": [
+								{
+									"root": 75,
+									"oneShot": true
+								}
+							],
+							"76": [
+								{
+									"root": 76,
+									"oneShot": true
+								}
+							],
+							"77": [
+								{
+									"root": 77,
+									"oneShot": true
+								}
+							],
+							"78": [
+								{
+									"root": 78,
+									"oneShot": true
+								}
+							],
+							"79": [
+								{
+									"root": 79,
+									"oneShot": true
+								}
+							],
+							"80": [
+								{
+									"root": 80,
+									"oneShot": true
+								}
+							],
+							"81": [
+								{
+									"root": 81,
+									"oneShot": true
+								}
+							],
+							"82": [
+								{
+									"root": 82,
+									"oneShot": true
+								}
+							],
+							"83": [
+								{
+									"root": 83,
+									"oneShot": true
+								}
+							]
+						}
+					}
+				}
 			}
 		],
 		"chains": [
@@ -76,7 +234,7 @@
 							"id": "deck-performance",
 							"name": "Stream Deck XL",
 							"theme": "ice",
-							"panels": ["stream-deck"],
+							"panels": ["stream-deck", "deck-samples"],
 							"connections": [],
 							"widgets": []
 						}
@@ -84,7 +242,7 @@
 				},
 				"transformers": "[]",
 				"inputs": ["stream-deck"],
-				"outputs": ["deck-voice", "deck-drums"],
+				"outputs": ["deck-voice", "deck-drums", "deck-samples"],
 				"disabledInputs": [],
 				"disabledOutputs": []
 			}
