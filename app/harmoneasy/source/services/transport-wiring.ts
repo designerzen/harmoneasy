@@ -52,7 +52,7 @@ export function wireFrontEndControls({
 
 	// Reset Recorder - clear all played notes.
 	frontEnd.whenResetRequestedRun(async () => {
-		recorder.clear()
+		await recorder.clear()
 		frontEnd.noteTimeline.clear()
 		timer.resetTimer()
 	})

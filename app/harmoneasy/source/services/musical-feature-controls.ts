@@ -162,7 +162,7 @@ export function createMusicalFeatureControls(options: MusicalFeatureOptions) {
 		  }
 		| undefined
 	let currentBeat = 0
-	const getClip = () => capturedClip(options.recorder.events)
+	const getClip = async () => capturedClip((await options.recorder.snapshot()).events)
 	const captureBar = (chainId: string, captureStatus: HTMLElement, owner: InputEventLoop) =>
 		new Promise<EventClip>((resolve, reject) => {
 			if (capture) {

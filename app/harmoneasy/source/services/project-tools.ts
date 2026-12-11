@@ -22,7 +22,7 @@ export function mountProjectTools(
 		recorder: AudioEventRecorder
 		recording: AudioRecording
 		midi: MidiControls
-		getClip(): EventClip
+		getClip(): EventClip | Promise<EventClip>
 		getBpm(): number
 		getSwing(): number
 		getClock(): { divisions: number; bars: number }
@@ -157,7 +157,7 @@ export function mountProjectTools(
 						bytes: new Uint8Array(await wave.arrayBuffer())
 					})
 				}
-				const events = options.recorder.quantity ? options.getClip() : undefined
+				const events = options.recorder.quantity ? await options.getClip() : undefined
 				const data = await createProjectBundle({
 					name: name.value,
 					workspace: manager.exportWorkspaceData(),
@@ -193,7 +193,7 @@ export function mountProjectTools(
 				options.persistMidi(
 					JSON.stringify({ enabled: midi.enabled, bindings: midi.bindings })
 				)
-				options.recorder.clear()
+				await options.recorder.clear()
 				if (project.events) {
 					options.recorder.addEvents(
 						project.events.commands.map(

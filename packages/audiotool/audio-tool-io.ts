@@ -7,7 +7,7 @@ export interface CapturedTake {
 }
 
 /** A reusable dialog; opening it has no effect on the performance or recording. */
-export function createAudioToolPanel(capture: () => CapturedTake) {
+export function createAudioToolPanel(capture: () => CapturedTake | Promise<CapturedTake>) {
 	let storage: Storage | undefined
 	try {
 		storage = window.localStorage
@@ -128,9 +128,9 @@ export function createAudioToolPanel(capture: () => CapturedTake) {
 		link.href = parsed.href
 		link.hidden = false
 	}
-	function captureLatest() {
+	async function captureLatest() {
 		try {
-			current = capture()
+			current = await capture()
 			takeText.textContent = `${current.take.notes.length} notes captured at ${current.take.bpm} BPM. Capture again to include newer notes.`
 			error.hidden = true
 		} catch (reason) {
@@ -248,7 +248,7 @@ export function createAudioToolPanel(capture: () => CapturedTake) {
 				projectSelect.value = project
 			})
 	)
-	get("[data-capture]").addEventListener("click", captureLatest)
+	get("[data-capture]").addEventListener("click", () => void run(captureLatest))
 	send.addEventListener(
 		"click",
 		() =>
@@ -283,10 +283,10 @@ export function createAudioToolPanel(capture: () => CapturedTake) {
 			if (busy) {
 				return
 			}
-			if (!current) {
-				captureLatest()
-			}
 			await run(async () => {
+				if (!current) {
+					await captureLatest()
+				}
 				await connection.prepare()
 				prepared = true
 				if (!connection.isConnected) {

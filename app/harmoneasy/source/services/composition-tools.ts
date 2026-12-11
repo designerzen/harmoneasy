@@ -351,7 +351,7 @@ export function mountGrooveTools(
 	host: HTMLElement,
 	manager: IOChainManager,
 	getBpm: () => number,
-	getClip: () => EventClip,
+	getClip: () => EventClip | Promise<EventClip>,
 	capture: () => Promise<EventClip>,
 	status: HTMLElement,
 	loop: InputEventLoop
@@ -439,8 +439,8 @@ export function mountGrooveTools(
 		),
 		action(
 			"Load recorded events into this loop",
-			() => {
-				loop.load(getClip())
+			async () => {
+				loop.load(await getClip())
 				status.textContent = "Recorded events loaded. Stop then Play transport."
 			},
 			status
@@ -460,7 +460,7 @@ export function mountGrooveTools(
 				),
 			status
 		),
-		action("Use captured events as groove", () => save(getClip()), status),
+		action("Use captured events as groove", async () => save(await getClip()), status),
 		action(
 			"Remove saved groove",
 			() => {

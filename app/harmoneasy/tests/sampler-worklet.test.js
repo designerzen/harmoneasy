@@ -48,6 +48,25 @@ const fixture = () => {
 	return { processor, outputs, clock, send, layer, render: () => processor.process([], outputs) }
 }
 
+test("cached pitch rates follow mid-block bends and apply to newly started voices", () => {
+	const { processor, layer, send, render, clock } = fixture()
+	layer({ loop: true })
+	send({ type: "on", part: 0, note: 60, velocity: 1 })
+	render()
+	const voices = processor.voices
+	expect(voices[0].position).toBe(128)
+	clock.time = 128 / 48000
+	send({ type: "bend", part: 0, value: 12, time: 192 / 48000 })
+	render()
+	expect(voices[0].position).toBeCloseTo(320)
+	expect(processor.voices).toBe(voices)
+	clock.time = 256 / 48000
+	send({ type: "on", part: 0, note: 60, velocity: 1 })
+	send({ type: "on", part: 1, note: 60, velocity: 1 })
+	render()
+	expect(processor.voices.map((voice) => voice.playbackRate)).toEqual([2, 2, 1])
+})
+
 test("sample-accurate scheduling routes stereo to only its assigned part", () => {
 	const { layer, send, render, outputs } = fixture()
 	layer({ channels: [new Float32Array(1024).fill(0.5), new Float32Array(1024).fill(-0.25)] })

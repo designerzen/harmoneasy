@@ -3,12 +3,17 @@ import LZString from "lz-string"
 const STATE_FRAGMENT_KEY = "harmoneasy-state"
 
 export const createStateURL = (options: unknown, location = window.location.href) => {
+	return createEncodedStateURL(
+		LZString.compressToEncodedURIComponent(JSON.stringify(options)),
+		location
+	)
+}
+
+/** Use the same bookmark format when compression is performed by a worker. */
+export const createEncodedStateURL = (encoded: string, location = window.location.href) => {
 	const url = new URL(location)
 	const fragment = new URLSearchParams(url.hash.slice(1))
-	fragment.set(
-		STATE_FRAGMENT_KEY,
-		LZString.compressToEncodedURIComponent(JSON.stringify(options))
-	)
+	fragment.set(STATE_FRAGMENT_KEY, encoded)
 	// Fragments survive sharing and reloads without being sent to the server.
 	url.search = ""
 	url.hash = fragment.toString()

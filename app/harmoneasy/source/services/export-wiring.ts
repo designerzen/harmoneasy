@@ -1,17 +1,10 @@
-import { captureAudioToolTake, createAudioToolPanel } from "audiotool"
-import { createOpenDAWProjectFromAudioEventRecording } from "opendaw"
 import type { IAudioCommand } from "audiobus/commands/audio-command-interface.ts"
 import type AudioEventRecorder from "audiobus/events/audio-event-recorder.ts"
-import {
-	createVexFlowHTMLFromAudioEventRecording,
-	renderVexFlowToContainer
-} from "audiobus/exporters/adapter-vexflow.ts"
 import { saveScoreToLocalFileSystem as saveExportToLocalFileSystem } from "audiobus/exporters/download-score"
 import { getExportFormat, type ExportFormat } from "audiobus/exporters/registry"
 import type { SequenceNote } from "audiobus/formats/note-sequence"
 import { songFromRecording, songNotes } from "audiobus/formats/song-source"
 import type IOChainManager from "audiobus/io/IO-chain-manager.ts"
-import { captureTrackerSamples } from "audiobus/io/recording/capture-instrument-samples"
 import type AudioBus from "../audio.ts"
 import type UI from "../ui.ts"
 import { loadedSongs } from "./media-import"
@@ -19,7 +12,9 @@ import { loadedSongs } from "./media-import"
 const MUTE_RAMP_SECONDS = 0.005
 
 /** Smoothly ramp the master gain down during offline-like instrument sampling, then restore it. */
-export function createMasterMute(audioBus: Pick<AudioBus, "audioContext" | "output">): () => () => void {
+export function createMasterMute(
+	audioBus: Pick<AudioBus, "audioContext" | "output">
+): () => () => void {
 	return () => {
 		const output = audioBus.output.gain
 		const volume = output.value
@@ -70,6 +65,8 @@ export function wireExportControls({
 			return undefined
 		}
 		frontEnd.setExportOverlayText(`Sampling instruments for ${format.label}…`)
+		const { captureTrackerSamples } =
+			await import("audiobus/io/recording/capture-instrument-samples")
 		const samples = await captureTrackerSamples({
 			audioContext: audioBus.audioContext,
 			getChain: (chainId) => ioManager.getChain(chainId) ?? undefined,
@@ -96,7 +93,7 @@ export function wireExportControls({
 			const ioManager = getIOManager()
 			const song =
 				source === "recording"
-					? songFromRecording(recorder, getTimer())
+					? songFromRecording(await recorder.snapshot(), getTimer())
 					: ioManager && loadedSongs(ioManager).find((entry) => entry.id === source)?.song
 			if (!song) {
 				throw new Error("The selected song is no longer loaded")
@@ -119,9 +116,12 @@ export function wireExportControls({
 	})
 
 	frontEnd.whenVexFlowExportRequestedRun(async () => {
+		const { createVexFlowHTMLFromAudioEventRecording, renderVexFlowToContainer } =
+			await import("audiobus/exporters/adapter-vexflow.ts")
+		const take = await recorder.snapshot()
 		await frontEnd.renderVexFlowModal(
 			renderVexFlowToContainer,
-			recorder,
+			take,
 			getTimer(),
 			createVexFlowHTMLFromAudioEventRecording,
 			(blob: Blob, name: string) => saveExportToLocalFileSystem(blob, name, "html")
@@ -134,32 +134,51 @@ export function wireExportControls({
 
 	let sentThrough = 0
 	let lastSentEvent: IAudioCommand | undefined
-	const audioTool = createAudioToolPanel(() => {
-		// Reset the cursor when the recorder is cleared or replaced.
-		if (sentThrough && recorder.events[sentThrough - 1] !== lastSentEvent) {
-			sentThrough = 0
-		}
-		const end = recorder.events.length
-		const lastEvent = recorder.events[end - 1]
-		const timer = getTimer()
-		const take = captureAudioToolTake(
-			recorder.events.slice(sentThrough, end),
-			timer.BPM,
-			timer.now,
-			recorder.name
-		)
-		return {
-			take,
-			markSent: () => {
-				sentThrough = end
-				lastSentEvent = lastEvent
-			}
-		}
+	let audioTool: ReturnType<(typeof import("audiotool"))["createAudioToolPanel"]> | undefined
+	let loadingAudioTool: Promise<void> | undefined
+	frontEnd.whenAudioToolExportRequestedRun(() => {
+		loadingAudioTool ??= import("audiotool")
+			.then(({ createAudioToolPanel, captureAudioToolTake }) => {
+				audioTool = createAudioToolPanel(async () => {
+					const recording = await recorder.snapshot()
+					// Reset the cursor when the recorder is cleared or replaced.
+					if (
+						sentThrough &&
+						recording.events[sentThrough - 1]?.id !== lastSentEvent?.id
+					) {
+						sentThrough = 0
+					}
+					const end = recording.events.length
+					const lastEvent = recording.events[end - 1]
+					const timer = getTimer()
+					const take = captureAudioToolTake(
+						recording.events.slice(sentThrough, end),
+						timer.BPM,
+						timer.now,
+						recorder.name
+					)
+					return {
+						take,
+						markSent: () => {
+							sentThrough = end
+							lastSentEvent = lastEvent
+						}
+					}
+				})
+			})
+			.catch((error) => {
+				loadingAudioTool = undefined
+				throw error
+			})
+		return loadingAudioTool.then(() => audioTool!.open())
 	})
-	frontEnd.whenAudioToolExportRequestedRun(() => audioTool.open())
 
 	frontEnd.whenOpenDAWExportRequestedRun(async () => {
-		const script = await createOpenDAWProjectFromAudioEventRecording(recorder, getTimer())
+		const { createOpenDAWProjectFromAudioEventRecording } = await import("opendaw")
+		const script = await createOpenDAWProjectFromAudioEventRecording(
+			await recorder.snapshot(),
+			getTimer()
+		)
 		console.info("Exporting Data to OpenDAW", { recorder, script })
 		frontEnd.showOpenDAWExportDialog(script)
 	})

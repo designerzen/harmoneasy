@@ -2,11 +2,10 @@ import { EVENT_CLOSE } from "audiobus/events/event-constants"
 import type IOChain from "audiobus/io/IO-chain"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
 import { captureFocusReturn } from "../../libs/dialog-utils"
-import { applyPreset, readPresets, savePreset } from "./saved-presets"
-import { createPresetBrowser } from "./PresetBrowser"
+import { readPresets, savePreset } from "./saved-presets"
 import { element, button } from "./dom"
 
-export function createPresets(chain: IOChain, manager: IOChainManager) {
+export function createPresets(chain: IOChain, _manager: IOChainManager) {
 	const host = element("div", "presets")
 	const status = element("span")
 	status.setAttribute("role", "status")
@@ -14,15 +13,6 @@ export function createPresets(chain: IOChain, manager: IOChainManager) {
 	const showStatus = (text: string) => {
 		status.textContent = text
 	}
-	const browser = createPresetBrowser({
-		hideTrigger: true,
-		lazy: true,
-		manager,
-		onApply: (preset) => {
-			applyPreset(chain, preset)
-			showStatus(`${preset.name} applied`)
-		}
-	})
 	const dialog = element("dialog", "save-preset-dialog")
 	const title = element("h2", "", "Save as a preset")
 	title.id = `save-preset-${crypto.randomUUID()}`
@@ -85,7 +75,7 @@ export function createPresets(chain: IOChain, manager: IOChainManager) {
 	}
 	dialog.append(title, form)
 	document.body.append(dialog)
-	host.append(browser.element, status)
+	host.append(status)
 	return {
 		element: host,
 		openSave() {
@@ -104,7 +94,6 @@ export function createPresets(chain: IOChain, manager: IOChainManager) {
 		destroy() {
 			dialog.close()
 			dialog.remove()
-			browser.destroy()
 			host.remove()
 		}
 	}

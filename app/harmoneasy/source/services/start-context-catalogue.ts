@@ -1,4 +1,5 @@
 import { DEFAULT_PRESET_LIBRARY, GENRE_BPM } from "./factory-preset-data"
+import { createEmptySetup as emptySetup } from "./empty-setup"
 import { presetVoice, setupSurfaces } from "./preset-instruments"
 import { publishedPresetSetup } from "./preset-files"
 import type { PresetSetup } from "audiobus/io/preset-library"
@@ -1190,5 +1191,5 @@ export function createContextSetup(context: StartContext): PresetSetup {
 }
 
 export function createEmptySetup() {
-	return createContextSetup(START_CONTEXTS.find((context) => context.id === "blank")!)
+	return emptySetup()
 }

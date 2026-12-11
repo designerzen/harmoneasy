@@ -21,7 +21,9 @@ async function setup(vertical = false) {
 	)
 	vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
 		frame = callback
+		return 1
 	})
+	vi.stubGlobal("cancelAnimationFrame", vi.fn())
 	vi.stubGlobal("onmessage", null)
 	await import("../../../packages/audiobus/ui/note-visualiser-worker")
 	const send = (data: object) => globalThis.onmessage!({ data } as MessageEvent)
@@ -40,6 +42,21 @@ it("retains short notes as transparent scrolling trails without a piano-roll gri
 	expect(context.clearRect).toHaveBeenCalledWith(0, 0, 1280, 512)
 	expect(context.drawImage).toHaveBeenCalledWith(expect.anything(), 9, 0)
 	expect(context.fillRect).not.toHaveBeenCalled()
+})
+
+it("suspends hidden rendering while retaining the current held-note state", async () => {
+	const { context, send, render } = await setup()
+	send({ type: "visibilitychange", visible: false })
+	expect(cancelAnimationFrame).toHaveBeenCalledWith(1)
+	send({ type: "noteOn", note: 60, colour: "red", velocity: 1 })
+	send({ type: "noteOff", note: 60 })
+	send({ type: "noteOn", note: 64, colour: "blue", velocity: 1 })
+	render(20)
+	expect(context.fillRect).not.toHaveBeenCalled()
+	send({ type: "visibilitychange", visible: true })
+	render(performance.now() + 20)
+	expect(context.fillRect).toHaveBeenCalledOnce()
+	expect(context.fillStyle).toBe("blue")
 })
 
 it("keeps drawing on successive 60 Hz frames despite timestamp rounding", async () => {

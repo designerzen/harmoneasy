@@ -28,9 +28,9 @@ import { createCalibrationDialog } from "./services/access-calibration-dialog"
 import { readAccessProfileFromUrl, type AccessProfile } from "./services/access-profile"
 import { createFocusStage } from "./services/focus-stage"
 import { installMotorStabilizer } from "./services/motor-stabilizer"
-import { createEmptySetup, createStartContexts } from "./services/start-contexts"
+import { setStartPresetPage } from "./services/start-preset-page"
+import { createEmptySetup } from "./services/empty-setup"
 import { nextPaint, setButtonBusy, showLoadingVeil } from "./libs/loader"
-import { createSetupWizard } from "./services/setup-wizard"
 import { applySetup } from "./components/graph/saved-presets"
 import type { PresetSetup } from "audiobus/io/preset-library"
 import { createNetronomeLink } from "./services/netronome-link"
@@ -54,6 +54,7 @@ import {
 	EVENT_CANCEL,
 	EVENT_CLICK,
 	EVENT_PAGE_HIDE,
+	EVENT_VISIBILITY_CHANGE,
 	EVENT_SUBMIT,
 	EVENT_TRANSPORT_CHANGED
 } from "audiobus/events/event-constants"
@@ -119,7 +120,17 @@ createRemoteControlButton(document)
 createAppFullscreen(document)
 
 const storage = hasOPFS() ? new OPFSStorage() : null
-const recorder: AudioEventRecorder = new AudioEventRecorder()
+const recorder: AudioEventRecorder = new AudioEventRecorder("Harmoneasy", { memoryLimit: 20000 })
+let recordingReady: Promise<void> = Promise.resolve()
+const flushRecording = () => {
+	void recorder.flush().catch((error) => console.error("Could not save recording", error))
+}
+window.addEventListener(EVENT_PAGE_HIDE, flushRecording)
+document.addEventListener(EVENT_VISIBILITY_CHANGE, () => {
+	if (document.hidden) {
+		flushRecording()
+	}
+})
 let timer: any = null
 let bus: AudioBus
 let state: State
@@ -287,6 +298,7 @@ const initialiseApplication = async (
 
 	timer = new AudioTimer(bus.audioContext, bus.hasAudioWorklets)
 	await timer.loaded
+	await recordingReady
 	if (roomSetup) {
 		timer.setPPQ(roomSetup.divisions)
 		timer.bars = roomSetup.bars
@@ -353,6 +365,9 @@ const initialiseApplication = async (
 	}
 	ioManager.addEventListener(EVENT_TRANSPORT_CHANGED, () => {
 		ui.setPlaying(ioManager.transportRunning)
+		if (!ioManager.transportRunning) {
+			void recorder.flush().catch(transportError)
+		}
 		netronomeLink?.transportChanged()
 	})
 	ioManager.transportHandler = (type) => {
@@ -721,7 +736,7 @@ const onTick = (values: Record<string, any>) => {
 if (storage) {
 	recorder.setStorage(storage)
 	// Initialize storage and load existing commands on app startup
-	storage
+	recordingReady = storage
 		.prepare("harmoneasy-commands.bin")
 		.then(async (success) => {
 			if (success) {
@@ -731,19 +746,52 @@ if (storage) {
 				// TODO: SET AS LOADED
 				// ui.setLoaded()
 			} else {
+				recorder.setStorage(null)
 				console.warn("Failed to initialize OPFS storage")
 			}
 		})
 		.catch((error) => {
+			recorder.setStorage(null)
 			console.error("Error initializing OPFS storage:", error)
 		})
 }
 
 // Keep context browsing available until the explicit audio activation gesture.
 const startDialog = document.querySelector<HTMLDialogElement>("#start-dialog")!
-const startContexts = createStartContexts(startDialog, (setup) =>
-	startApplication(startDialog.querySelector<HTMLButtonElement>(".preset-apply-button")!, setup)
-)
+let startContexts:
+	| ReturnType<(typeof import("./services/start-contexts"))["createStartContexts"]>
+	| undefined
+let startPreset: import("./services/preset-page").PresetPage | undefined
+const presetsButton = startDialog.querySelector<HTMLButtonElement>("#show-start-presets")!
+const loadStartContexts = async (event: Event) => {
+	event.stopImmediatePropagation()
+	presetsButton.disabled = true
+	try {
+		const { createStartContexts } = await import("./services/start-contexts")
+		if (startDialog.inert) {
+			return
+		}
+		startContexts = createStartContexts(startDialog, (setup) =>
+			startApplication(
+				startDialog.querySelector<HTMLButtonElement>(".preset-apply-button")!,
+				setup
+			)
+		)
+		if (startPreset) {
+			startContexts.setPresetPage(startPreset)
+		}
+		presetsButton.removeEventListener(EVENT_CLICK, loadStartContexts)
+		presetsButton.disabled = false
+		presetsButton.click()
+	} catch (error) {
+		const message = document.getElementById("start-error")!
+		message.hidden = false
+		message.textContent = String(error)
+	} finally {
+		presetsButton.disabled = false
+	}
+}
+presetsButton.addEventListener(EVENT_CLICK, loadStartContexts)
 try {
 	const restored = restorePartsUrl(window.location.href, import.meta.env.BASE_URL)
 	if (restored.href !== window.location.href) {
@@ -765,7 +813,9 @@ try {
 const presetPageResult = loadPresetPage(window.location.href, import.meta.env.BASE_URL)
 	.then((preset) => {
 		if (preset) {
-			startContexts.setPresetPage(preset)
+			startPreset = preset
+			setStartPresetPage(startDialog, preset)
+			startContexts?.setPresetPage(preset)
 		}
 		return { preset, error: undefined }
 	})
@@ -814,15 +864,33 @@ document.getElementById("a11y-calibrate")?.addEventListener(EVENT_CLICK, () => {
 })
 startDialog.removeAttribute("open")
 const wizardButton = startDialog.querySelector<HTMLButtonElement>("#start-wizard")!
-createSetupWizard(
-	wizardButton,
-	(setup) => {
-		void startApplication(wizardButton, setup)
-	},
-	{
-		onCalibrate: () => calibrationDialog.open()
+const loadWizard = async (event: Event) => {
+	event.stopImmediatePropagation()
+	wizardButton.disabled = true
+	try {
+		const { createSetupWizard } = await import("./services/setup-wizard")
+		if (startDialog.inert) {
+			return
+		}
+		createSetupWizard(
+			wizardButton,
+			(setup) => {
+				void startApplication(wizardButton, setup)
+			},
+			{ onCalibrate: () => calibrationDialog.open() }
+		)
+		wizardButton.removeEventListener(EVENT_CLICK, loadWizard)
+		wizardButton.disabled = false
+		wizardButton.click()
+	} catch (error) {
+		const message = document.getElementById("start-error")!
+		message.hidden = false
+		message.textContent = String(error)
+	} finally {
+		wizardButton.disabled = false
 	}
-)
+}
+wizardButton.addEventListener(EVENT_CLICK, loadWizard)
 startDialog.showModal()
 startDialog.addEventListener(EVENT_CANCEL, (event) => event.preventDefault())
 async function startApplication(button: HTMLButtonElement, setup?: PresetSetup) {
@@ -846,7 +914,9 @@ async function startApplication(button: HTMLButtonElement, setup?: PresetSetup) 
 	try {
 		await initialiseApplication(onTick, false, setup)
 		startDialog.close()
-		startContexts.destroy()
+		startContexts?.destroy()
+		presetsButton.removeEventListener(EVENT_CLICK, loadStartContexts)
+		wizardButton.removeEventListener(EVENT_CLICK, loadWizard)
 		await nextPaint()
 		veil.hide()
 		if (pendingSensoryPreset && ioManager) {
@@ -886,5 +956,9 @@ document.querySelector<HTMLFormElement>("#start-form")!.addEventListener(EVENT_S
 	if (!button || button.disabled) {
 		return
 	}
-	void startApplication(button, button.value === "empty" ? createEmptySetup() : undefined)
+	if (button.value === "empty") {
+		void startApplication(button, createEmptySetup())
+	} else {
+		void startApplication(button)
+	}
 })

@@ -9,7 +9,7 @@ import {
 } from "audiobus/events/event-constants"
 import { isConfigurationUpdate } from "audiobus/io/configuration-events"
 import { DEFAULT_LAYOUT_MODE } from "./options"
-import { createIOChainManagerUI } from "./IOChainManagerUI"
+import { createLazyChainPresets } from "./lazy-chain-presets"
 import { createPresets } from "./Presets"
 import { createChainName } from "./ChainName"
 import { createChainSidebar } from "./ChainSidebar"
@@ -116,7 +116,7 @@ export function createChainWorkspace(
 	const tabs = element("div")
 	tabs.setAttribute("role", "tablist")
 	tabs.setAttribute("aria-label", "Chains")
-	const newChain = createIOChainManagerUI(manager, { lazy: true })
+	const newChain = createLazyChainPresets(manager)
 	if (!windowTab) {
 		if (navigation) {
 			navigation.append(tabs, newChain.element)

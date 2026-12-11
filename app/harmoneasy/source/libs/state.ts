@@ -2,7 +2,12 @@
  * This is a simple way to pass state from between pages without storing locally
  * bypassing the need for cookies or local storage or GDPR cookie messages.
  */
-import { addToHistory, createStateURL, getLocationSettings } from "./location.ts"
+import {
+	addToHistory,
+	createStateURL,
+	createEncodedStateURL,
+	getLocationSettings
+} from "./location.ts"
 
 const state: Record<string, unknown> = {}
 let main: HTMLElement | null = null
@@ -290,7 +295,13 @@ export default class State {
 	 * @param {String} value
 	 * @param {Boolean} dispatchEvent - send out an event on complete
 	 */
-	set(key: string, value: unknown, element: HTMLElement | null = null, dispatchEvent = true) {
+	set(
+		key: string,
+		value: unknown,
+		element: HTMLElement | null = null,
+		dispatchEvent = true,
+		encodedState?: string
+	) {
 		this.state.set(key, value)
 
 		if (this.controlUI) {
@@ -309,13 +320,40 @@ export default class State {
 
 		if (this.saveHistory) {
 			const title = ""
-			this.url = createStateURL(this.asObject)
+			this.url =
+				encodedState === undefined
+					? createStateURL(this.asObject)
+					: createEncodedStateURL(encodedState)
 			window.history.replaceState(this.asObject, title, this.url)
 		}
 
 		if (dispatchEvent) {
 			this.dispatchEvent(key, value)
 		}
+	}
+
+	/** A worker result may only replace the exact state it was prepared from. */
+	setPreparedWorkspace(
+		io: string,
+		encodedState: string,
+		snapshot: Record<string, unknown>
+	): boolean {
+		const current = this.asObject
+		const same = (value: unknown, previous: unknown) =>
+			Object.is(value, previous) ||
+			(value !== null &&
+				previous !== null &&
+				typeof value === "object" &&
+				typeof previous === "object" &&
+				JSON.stringify(value) === JSON.stringify(previous))
+		if (
+			Object.keys(current).length !== Object.keys(snapshot).length ||
+			Object.keys(current).some((key) => !same(current[key], snapshot[key]))
+		) {
+			return false
+		}
+		this.set("io", io, null, true, encodedState)
+		return true
 	}
 
 	/**
