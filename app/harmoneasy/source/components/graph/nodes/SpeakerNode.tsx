@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react"
 import { Handle, Position } from "@xyflow/react"
-import { deviceId } from "audiobus/io/device-definition"
 import type { IAudioOutput } from "audiobus/io/outputs/output-interface"
 import { DeviceDialog } from "../GraphDialogs"
+import { useGraphVisible } from "../ChainContext"
 import { watchOutputLevel } from "../audio-levels"
 
 export function SpeakerNode({
@@ -11,11 +11,14 @@ export function SpeakerNode({
 	data: { layoutMode?: string; outputs: IAudioOutput[] }
 	id?: string
 }) {
+	const visible = useGraphVisible()
 	const [open, setOpen] = useState(false)
 	const root = useRef<HTMLDivElement>(null)
 	const outputs = data.outputs
-	const outputKey = outputs.map(deviceId).join()
 	useEffect(() => {
+		if (!visible) {
+			return
+		}
 		const levels = new Map<IAudioOutput, number>()
 		const stops = outputs.map((output) =>
 			watchOutputLevel(output, (level) => {
@@ -26,7 +29,7 @@ export function SpeakerNode({
 			})
 		)
 		return () => stops.forEach((stop) => stop())
-	}, [outputKey])
+	}, [outputs, visible])
 	const label = `Speakers, fed by ${outputs.length} audio ${outputs.length === 1 ? "output" : "outputs"}`
 	return (
 		<div

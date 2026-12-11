@@ -46,16 +46,13 @@ import { chooseChainsForMidiDevice } from "./services/midi-device-connected-dial
 import { createMidiDevicesDialog } from "./services/midi-devices-dialog"
 import { createMidiDeviceChains } from "./services/midi-device-chains"
 import { createMixer } from "./services/mixer"
+import { createWorkspacePersistence } from "./services/workspace-persistence"
 import { configureAudiobus } from "./audiobus-host"
 import { createRecordingControls } from "./services/recording-dialog"
 import { createMusicalFeatureControls } from "./services/musical-feature-controls"
 import {
 	EVENT_CANCEL,
-	EVENT_CHAIN_ACTIVE_CHANGED,
-	EVENT_CHAINS_UPDATED,
 	EVENT_CLICK,
-	EVENT_HARMONY_CHANGED,
-	EVENT_HARMONY_SETTINGS_CHANGED,
 	EVENT_PAGE_HIDE,
 	EVENT_SUBMIT,
 	EVENT_TRANSPORT_CHANGED
@@ -431,21 +428,7 @@ const initialiseApplication = async (
 		}
 	})
 
-	// Persist IO configuration when chains are updated
-	const persistIOState = async () => {
-		try {
-			const ioExport = ioManager.exportWorkspace()
-			state.set("io", ioExport)
-			console.info("IO chain configuration saved to state")
-		} catch (error) {
-			console.error("Failed to save IO chain configuration:", error)
-		}
-	}
-
-	ioManager.addEventListener(EVENT_CHAINS_UPDATED, persistIOState)
-	ioManager.addEventListener(EVENT_HARMONY_CHANGED, persistIOState)
-	ioManager.addEventListener(EVENT_HARMONY_SETTINGS_CHANGED, persistIOState)
-	ioManager.addEventListener(EVENT_CHAIN_ACTIVE_CHANGED, persistIOState)
+	createWorkspacePersistence(ioManager, state)
 
 	const { createGraph } = await import("./components/transformers-graph")
 	createMidiDevicesDialog(document, createMidiDeviceChains(ioManager))

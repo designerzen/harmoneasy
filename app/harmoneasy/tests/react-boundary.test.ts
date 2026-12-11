@@ -27,6 +27,7 @@ it("restricts React imports to graph rendering and its node integration", () => 
 		"components/graph/ElementIcon.tsx",
 		"components/graph/MinimiseButton.tsx",
 		"components/graph/NodeHeader.tsx",
+		"components/graph/NodeCornerResizer.tsx",
 		"components/graph/Widgets.tsx",
 		"components/graph/layout.ts",
 		"components/graph/nodes/AddTransformerNode.tsx",

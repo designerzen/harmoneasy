@@ -25,7 +25,8 @@ export const getStructure = (
 	showInputs = true,
 	showOutputs = true,
 	layoutMode = DEFAULT_LAYOUT_MODE,
-	chainId = "chain"
+	chainId = "chain",
+	applyLayout = true
 ): { nodes: GraphNode[]; edges: Edge[] } => {
 	const vertical = layoutMode === "vertical"
 	const nodes: GraphNode[] = []
@@ -217,7 +218,7 @@ export const getStructure = (
 	addNode("node-add-control-surface", "addControlSurface", 0, 0, {
 		label: "Control Surface"
 	})
-	return { nodes: layoutMeasuredNodes(nodes, layoutMode), edges }
+	return { nodes: applyLayout ? layoutMeasuredNodes(nodes, layoutMode) : nodes, edges }
 }
 
 export const NODE_GAP = 48

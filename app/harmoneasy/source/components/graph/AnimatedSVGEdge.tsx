@@ -1,4 +1,4 @@
-import { useChain } from "./ChainContext"
+import { useChain, useGraphVisible } from "./ChainContext"
 import React, { useEffect, useRef } from "react"
 import { BaseEdge, getSmoothStepPath, type EdgeProps } from "@xyflow/react"
 import { INPUT_EVENT, NOTE_ON } from "audiobus/commands/commands"
@@ -18,21 +18,23 @@ export function AnimatedSVGEdge({
 	data
 }: EdgeProps) {
 	const { chain } = useChain()
+	const visible = useGraphVisible()
 
 	const circleRef = useRef<SVGCircleElement>(null)
 	const animateMotionRef = useRef<SVGAnimateMotionElement>(null)
 
 	useEffect(() => {
-		if (data?.type !== NOTE_TYPE.input) {
+		if (!visible || data?.type !== NOTE_TYPE.input) {
 			return
 		}
 		const abortController = new AbortController()
 		let frame: number | null = null
 		let latest: IAudioCommand
+		const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")
 		const onAudioEvent = (event: Event) => {
 			if (
 				document.documentElement.dataset.reducedMotion === "reduce" ||
-				window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
+				reducedMotion?.matches
 			) {
 				return
 			}
@@ -67,7 +69,7 @@ export function AnimatedSVGEdge({
 				cancelAnimationFrame(frame)
 			}
 		}
-	}, [chain, data?.type, data?.name])
+	}, [chain, data?.type, data?.name, visible])
 
 	const [edgePath] = getSmoothStepPath({
 		sourceX,

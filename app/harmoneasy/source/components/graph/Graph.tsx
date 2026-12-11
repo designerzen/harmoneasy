@@ -1,14 +1,13 @@
 import { GraphControls } from "./GraphControls"
 import {
-	EVENT_CONFIGURATION_CHANGED,
-	EVENT_CONTROL_SURFACE_MINIMISE
+	EVENT_CONTROL_SURFACE_MINIMISE,
+	EVENT_VISIBILITY_CHANGE
 } from "audiobus/events/event-constants"
-import { isConfigurationUpdate } from "audiobus/io/configuration-events"
-import { ChainContext, useChain } from "./ChainContext"
+import { ChainContext, GraphVisibilityContext, useChain } from "./ChainContext"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
 import "@xyflow/react/dist/style.css"
 
-import React, { useState, useCallback, useEffect, useRef } from "react"
+import React, { useState, useCallback, useEffect, useRef, useMemo, useLayoutEffect } from "react"
 import { createPortal } from "react-dom"
 import {
 	ReactFlow,
@@ -64,9 +63,7 @@ import {
 	FIT_TOP_MARGIN
 } from "./options.ts"
 
-import { EVENT_TRANSFORMERS_UPDATED } from "audiobus/io/transformer-manager.ts"
-import { EVENT_INPUTS_UPDATED } from "audiobus/io/input-manager.ts"
-import { EVENT_OUTPUTS_UPDATED } from "audiobus/io/output-manager.ts"
+import { reconcileGraphNodes, reuseGraphItems, watchGraphStructure } from "./graph-updates"
 
 import {
 	getStructure,
@@ -96,6 +93,10 @@ const edgeTypes = {
 function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusRequest: number }) {
 	const { chain, chainId, manager } = useChain()
 	const [nodes, setNodes] = useState(initialNodes)
+	const currentNodes = useRef(nodes)
+	useLayoutEffect(() => {
+		currentNodes.current = nodes
+	}, [nodes])
 	const [edges, setEdges] = useState(initialEdges)
 	const [layoutMode, setLayoutMode] = useState(chain.options.graphLayout ?? DEFAULT_LAYOUT_MODE)
 	const { fitView, getNodes, getNodesBounds, getViewport, setViewport, screenToFlowPosition } =
@@ -136,66 +137,17 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 	)
 
 	useEffect(() => {
-		const abortController = new AbortController()
-
-		// an event has bubbled from the Chain
-		const onTransformersChanged = (event?: Event) => {
-			if (isConfigurationUpdate(event)) {
-				return
-			}
-			// const detail = event ? event.detail : null
-			const structure = getStructure(chain, true, true, layoutMode, chainId)
-			setNodes((previous) => {
-				const prior = new Map(previous.map((node) => [node.id, node]))
-				return layoutMeasuredNodes(
-					structure.nodes.map((node) => {
-						const existing = prior.get(node.id)
-						return existing
-							? {
-									...node,
-									measured: existing.measured,
-									width: existing.width,
-									height: existing.height,
-									style: existing.style
-								}
-							: node
-					}),
-					layoutMode
-				)
-			})
-			setEdges(structure.edges)
+		if (!isFront) {
+			return
 		}
-
-		chain.addEventListener(
-			EVENT_CONFIGURATION_CHANGED,
-			() => {
-				setLayoutMode(chain.options.graphLayout ?? DEFAULT_LAYOUT_MODE)
-				onTransformersChanged()
-			},
-			{ signal: abortController.signal }
-		)
-
-		// watch for additions / removals of Transformers
-		chain.transformerManager.addEventListener(
-			EVENT_TRANSFORMERS_UPDATED,
-			onTransformersChanged,
-			{ signal: abortController.signal }
-		)
-		chain.inputManager.addEventListener(EVENT_INPUTS_UPDATED, onTransformersChanged, {
-			signal: abortController.signal
+		return watchGraphStructure(chain, () => {
+			const mode = chain.options.graphLayout ?? DEFAULT_LAYOUT_MODE
+			setLayoutMode(mode)
+			const structure = getStructure(chain, true, true, mode, chainId, false)
+			setNodes((previous) => reconcileGraphNodes(previous, structure.nodes, mode))
+			setEdges((previous) => reuseGraphItems(previous, structure.edges))
 		})
-		chain.outputManager.addEventListener(EVENT_OUTPUTS_UPDATED, onTransformersChanged, {
-			signal: abortController.signal
-		})
-
-		onTransformersChanged()
-
-		// Cleanup: unsubscribe when component unmounts
-		const unsubscribe = () => {
-			abortController.abort()
-		}
-		return unsubscribe
-	}, [setNodes, setEdges, layoutMode, chainId, chain])
+	}, [chain, chainId, isFront])
 
 	const measuredSizes = nodes
 		.map((node) => `${node.id}:${node.measured?.width}:${node.measured?.height}`)
@@ -370,17 +322,20 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 	const fullscreenTriggerRef = React.useRef<HTMLElement | null>(null)
 	const fullscreenDialogRef = React.useRef<HTMLDivElement | null>(null)
 
-	const handleFullscreenMode = (nodeId: string) => {
-		if (!fullscreenNodeId) {
-			savedViewport.current = getViewport()
-			fullscreenTriggerRef.current =
-				document.activeElement instanceof HTMLElement &&
-				document.activeElement !== document.body
-					? document.activeElement
-					: null
-		}
-		setFullscreenNodeId((current) => (current === nodeId ? null : nodeId))
-	}
+	const handleFullscreenMode = useCallback(
+		(nodeId: string) => {
+			if (!fullscreenNodeId) {
+				savedViewport.current = getViewport()
+				fullscreenTriggerRef.current =
+					document.activeElement instanceof HTMLElement &&
+					document.activeElement !== document.body
+						? document.activeElement
+						: null
+			}
+			setFullscreenNodeId((current) => (current === nodeId ? null : nodeId))
+		},
+		[fullscreenNodeId, getViewport]
+	)
 
 	useEffect(() => {
 		if (fullscreenNodeId && !nodes.some((node) => node.id === fullscreenNodeId)) {
@@ -399,20 +354,23 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 		})
 	}
 
-	const handleMinimise = (nodeId: string) => {
-		setCompactNodeIds((previous) => {
-			const next = new Set(previous)
-			if (fullscreenNodeId === nodeId || !next.has(nodeId)) {
-				next.add(nodeId)
-			} else {
-				next.delete(nodeId)
+	const handleMinimise = useCallback(
+		(nodeId: string) => {
+			setCompactNodeIds((previous) => {
+				const next = new Set(previous)
+				if (fullscreenNodeId === nodeId || !next.has(nodeId)) {
+					next.add(nodeId)
+				} else {
+					next.delete(nodeId)
+				}
+				return next
+			})
+			if (fullscreenNodeId === nodeId) {
+				setFullscreenNodeId(null)
 			}
-			return next
-		})
-		if (fullscreenNodeId === nodeId) {
-			setFullscreenNodeId(null)
-		}
-	}
+		},
+		[fullscreenNodeId]
+	)
 
 	const cancelPendingConnection = useCallback((announce = false) => {
 		setPendingConnection(null)
@@ -438,25 +396,22 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 		[chain]
 	)
 
-	const cancelPendingMove = useCallback(
-		(revert = true, announce = false) => {
-			setPendingMoveNode((current) => {
-				if (current && revert) {
-					setNodes((snapshot) =>
-						snapshot.map((item) =>
-							item.id === current.nodeId ? { ...item, position: current.origin } : item
-						)
+	const cancelPendingMove = useCallback((revert = true, announce = false) => {
+		setPendingMoveNode((current) => {
+			if (current && revert) {
+				setNodes((snapshot) =>
+					snapshot.map((item) =>
+						item.id === current.nodeId ? { ...item, position: current.origin } : item
 					)
-				}
-				if (current && announce) {
-					announceLive(`Cancelled moving ${current.label}.`)
-				}
-				return null
-			})
-			setMovePointer(null)
-		},
-		[]
-	)
+				)
+			}
+			if (current && announce) {
+				announceLive(`Cancelled moving ${current.label}.`)
+			}
+			return null
+		})
+		setMovePointer(null)
+	}, [])
 
 	const handleStartNodeMove = useCallback(
 		(nodeId: string) => {
@@ -465,7 +420,7 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 				cancelPendingMove(true, true)
 				return
 			}
-			const node = nodes.find((item) => item.id === nodeId)
+			const node = currentNodes.current.find((item) => item.id === nodeId)
 			if (!node || !node.data.positionKey) {
 				return
 			}
@@ -489,7 +444,7 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 				`Moving ${label}. Click anywhere on the canvas to place it, use arrow keys to nudge and Enter to confirm, or press Escape to cancel.`
 			)
 		},
-		[nodes, pendingMoveNode, cancelPendingConnection, cancelPendingMove]
+		[pendingMoveNode, cancelPendingConnection, cancelPendingMove]
 	)
 
 	const commitMoveAtPosition = useCallback(
@@ -539,7 +494,10 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 			}
 			const matches: HTMLElement[] = []
 			for (const el of wrapper.querySelectorAll<HTMLElement>(".react-flow__handle")) {
-				if (el.style.visibility === "hidden" || el.classList.contains("connectable-false")) {
+				if (
+					el.style.visibility === "hidden" ||
+					el.classList.contains("connectable-false")
+				) {
 					continue
 				}
 				const other = readHandleDescriptor(el)
@@ -594,9 +552,7 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 			const intent = inferConnectionIntent(descriptor.handleId)
 			if (!partners.length) {
 				if (intent === "controls" && descriptor.handleType === "source") {
-					announceLive(
-						`Add a Control Surface to connect ${nodeLabel} controls.`
-					)
+					announceLive(`Add a Control Surface to connect ${nodeLabel} controls.`)
 				} else {
 					announceLive(`No compatible ports available for ${nodeLabel}.`)
 				}
@@ -702,19 +658,32 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 	}, [nodes, pendingConnection, pendingMoveNode, cancelPendingConnection, cancelPendingMove])
 
 	// Pass fullscreen & 2-click move handlers to node data
-	const nodesWithFullscreen: GraphNode[] = nodes.map((node) => ({
-		...node,
-		data: {
-			...node.data,
-			onFullscreen: handleFullscreenMode,
-			onMinimise: handleMinimise,
-			onMoveNode: node.draggable !== false ? handleStartNodeMove : undefined,
-			isMoving: pendingMoveNode?.nodeId === node.id,
-			isCompact: compactNodeIds.has(node.id),
-			isFullscreen: false,
-			layoutMode
-		}
-	}))
+	const projectedNodes = useRef<GraphNode[]>([])
+	const nodesWithFullscreen = useMemo(() => {
+		const next = nodes.map((node) => ({
+			...node,
+			data: {
+				...node.data,
+				onFullscreen: handleFullscreenMode,
+				onMinimise: handleMinimise,
+				onMoveNode: node.draggable !== false ? handleStartNodeMove : undefined,
+				isMoving: pendingMoveNode?.nodeId === node.id,
+				isCompact: compactNodeIds.has(node.id),
+				isFullscreen: false,
+				layoutMode
+			}
+		}))
+		projectedNodes.current = reuseGraphItems(projectedNodes.current, next)
+		return projectedNodes.current
+	}, [
+		nodes,
+		handleFullscreenMode,
+		handleMinimise,
+		handleStartNodeMove,
+		pendingMoveNode?.nodeId,
+		compactNodeIds,
+		layoutMode
+	])
 
 	const isFullscreenActive = fullscreenNodeId !== null
 	const selectedNode = nodesWithFullscreen.find((n) => n.id === fullscreenNodeId)
@@ -840,15 +809,14 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 						event.stopPropagation()
 						setNodes((snapshot) =>
 							snapshot.map((item) =>
-								item.id === pendingMoveNode.nodeId ? { ...item, position: nextPos } : item
+								item.id === pendingMoveNode.nodeId
+									? { ...item, position: nextPos }
+									: item
 							)
 						)
 						return
 					}
-					if (
-						event.key === "Enter" &&
-						!target?.closest(".graph-story-banner button")
-					) {
+					if (event.key === "Enter" && !target?.closest(".graph-story-banner button")) {
 						event.preventDefault()
 						event.stopPropagation()
 						commitMoveAtPosition(moving.position)
@@ -876,8 +844,8 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 					<div className="graph-story-banner nodrag nopan" role="status">
 						<span className="graph-story-step">Step 2 of 2</span>
 						<span>
-							Moving {pendingMoveNode.label} — click anywhere on the canvas to place it,
-							or use Arrow keys then Place here.
+							Moving {pendingMoveNode.label} — click anywhere on the canvas to place
+							it, or use Arrow keys then Place here.
 						</span>
 						<div className="graph-story-actions">
 							<button
@@ -924,8 +892,12 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 								className="graph-move-ghost"
 								aria-hidden="true"
 								style={{
-									left: movePointer.x - (pendingMoveNode.width * activeViewportZoom) / 2,
-									top: movePointer.y - (pendingMoveNode.height * activeViewportZoom) / 2,
+									left:
+										movePointer.x -
+										(pendingMoveNode.width * activeViewportZoom) / 2,
+									top:
+										movePointer.y -
+										(pendingMoveNode.height * activeViewportZoom) / 2,
 									width: pendingMoveNode.width * activeViewportZoom,
 									height: pendingMoveNode.height * activeViewportZoom
 								}}
@@ -1036,7 +1008,10 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 										if (event.shiftKey && document.activeElement === first) {
 											event.preventDefault()
 											last?.focus()
-										} else if (!event.shiftKey && document.activeElement === last) {
+										} else if (
+											!event.shiftKey &&
+											document.activeElement === last
+										) {
 											event.preventDefault()
 											first?.focus()
 										}
@@ -1070,11 +1045,23 @@ export default function Graph({
 	isFront: boolean
 	focusRequest: number
 }) {
+	const [pageVisible, setPageVisible] = useState(!document.hidden)
+	useEffect(() => {
+		const changed = () => setPageVisible(!document.hidden)
+		document.addEventListener(EVENT_VISIBILITY_CHANGE, changed)
+		changed()
+		return () => document.removeEventListener(EVENT_VISIBILITY_CHANGE, changed)
+	}, [])
+	const context = useMemo(() => ({ chain, chainId, manager }), [chain, chainId, manager])
+	const visible = isFront && pageVisible
+
 	return (
-		<ChainContext.Provider value={{ chain, chainId, manager }}>
-			<ReactFlowProvider>
-				<FlowComponent isFront={isFront} focusRequest={focusRequest} />
-			</ReactFlowProvider>
+		<ChainContext.Provider value={context}>
+			<GraphVisibilityContext.Provider value={visible}>
+				<ReactFlowProvider>
+					<FlowComponent isFront={visible} focusRequest={focusRequest} />
+				</ReactFlowProvider>
+			</GraphVisibilityContext.Provider>
 		</ChainContext.Provider>
 	)
 }
