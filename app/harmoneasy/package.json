@@ -84,7 +84,6 @@
 		"opendaw": "workspace:^",
 		"partysocket": "1.3.0",
 		"pitfalls": "workspace:^",
-		"prai": "0.4.16",
 		"qrcode": "^1.5.4",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",

@@ -1406,13 +1406,6 @@
 		"url": "https://github.com/chrisguttandin/automation-events"
 	},
 	{
-		"name": "aw8json",
-		"version": "0.4.16",
-		"authors": ["Bela Bohlender"],
-		"license": "MIT",
-		"url": "https://github.com/pmndrs/prai"
-	},
-	{
 		"name": "babel-runtime",
 		"version": "6.26.0",
 		"authors": ["Sebastian McKenzie"],
@@ -3742,13 +3735,6 @@
 		"authors": ["Maxime Thirouin", "Ben Briggs", "Chris Eppstein"],
 		"license": "MIT",
 		"url": "https://github.com/postcss/postcss-selector-parser"
-	},
-	{
-		"name": "prai",
-		"version": "0.4.16",
-		"authors": ["Bela Bohlender"],
-		"license": "MIT",
-		"url": "https://github.com/pmndrs/prai"
 	},
 	{
 		"name": "proc-log",

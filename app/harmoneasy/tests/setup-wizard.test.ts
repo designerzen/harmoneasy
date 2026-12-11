@@ -408,7 +408,6 @@ function describe(ui: ReturnType<typeof mount>, text: string) {
 it("asks local AI with the phrase reading as a hint and keeps agreeing evidence", async () => {
 	const prompt = vi.fn().mockResolvedValue(
 		JSON.stringify({
-			goal: "genre",
 			contextId: "samba",
 			inputs: ["gamepad"],
 			feedback: "sound",
@@ -416,16 +415,17 @@ it("asks local AI with the phrase reading as a hint and keeps agreeing evidence"
 			explanation: "Samba suits a Brazilian carnival feel."
 		})
 	)
+	const create = vi.fn().mockResolvedValue({ prompt, destroy: vi.fn() })
 	vi.stubGlobal("LanguageModel", {
 		availability: vi.fn().mockResolvedValue("available"),
-		create: vi.fn().mockResolvedValue({ prompt, destroy: vi.fn() })
+		create
 	})
 	const ui = mount()
 	describe(ui, "Latin carnival music on my game controller, not too fast")
 	await vi.waitFor(() => expect(ui.title()).toBe("Your setup is ready to create"))
 	const sent = prompt.mock.calls[0][0] as string
 	expect(sent).toContain("keyword reader")
-	expect(sent).toContain('"microphone-pitch"')
+	expect(create.mock.calls[0][0].initialPrompts[0].content).toContain("microphone-pitch")
 	expect(sent).toContain("carnival music")
 	expect(ui.dialog.textContent).toContain("Local AI read your description")
 	expect(ui.dialog.textContent).toContain("Samba suits a Brazilian carnival feel.")
