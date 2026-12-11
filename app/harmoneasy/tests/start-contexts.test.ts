@@ -158,9 +158,11 @@ it("preloads URL presets as the main start choice and keeps other presets availa
 	expect(picker.getSetup()?.id).toBe("drum-and-bass")
 	toggle.click()
 	expect(toggle.textContent?.trim()).toBe("Load another preset")
-	expect(root.querySelector<HTMLAnchorElement>(".start-footer a")!.getAttribute("href")).toBe(
-		"%BASE_URL%presets/"
-	)
+	expect(
+		root
+			.querySelector<HTMLAnchorElement>('.start-footer a[href$="presets/"]')!
+			.getAttribute("href")
+	).toBe("%BASE_URL%presets/")
 })
 
 it("presents the selected song as a focused click-to-start page", () => {
@@ -383,7 +385,9 @@ it("hides the browser until Presets is clicked and retains session actions", asy
 	const wizard = dialog.querySelector<HTMLButtonElement>("#start-wizard")!
 	expect(wizard.textContent?.trim()).toBe("Setup wizard")
 	expect(wizard.closest("[hidden], details")).toBeNull()
-	expect(dialog.querySelector(".start-footer a")?.textContent).toBe("Browse preset pages")
+	expect(dialog.querySelector('.start-footer a[href$="presets/"]')?.textContent).toBe(
+		"Browse preset pages"
+	)
 	expect(empty.form?.id).toBe("start-form")
 	expect(session.form).toBe(empty.form)
 	const submit = vi.fn((event: SubmitEvent) => event.preventDefault())
