@@ -1,5 +1,8 @@
 import "./assets/style/index.scss"
 import "./assets/style/harmony.scss"
+import "./assets/style/player.scss"
+import { adoptUrlPin, playerMode } from "./services/player-mode"
+import { createPlayerStart, screenPlayerPreset } from "./services/player-start"
 
 // Polyfills : https://github.com/webrtc/adapter
 import "webrtc-adapter"
@@ -30,6 +33,7 @@ import { readAccessProfileFromUrl, type AccessProfile } from "./services/access-
 import { createFocusStage } from "./services/focus-stage"
 import { installMotorStabilizer } from "./services/motor-stabilizer"
 import { setStartPresetPage } from "./services/start-preset-page"
+import { recordPresetPlay } from "./services/preset-usage"
 import { createEmptySetup } from "./services/empty-setup"
 import { nextPaint, setButtonBusy, showLoadingVeil } from "./libs/loader"
 import { applySetup } from "./components/graph/saved-presets"
@@ -61,6 +65,7 @@ import {
 } from "audiobus/events/event-constants"
 import { createClockSourceControls } from "./services/clock-source-controls"
 import { createMediaImporter } from "./services/media-import"
+import { createPermissionPrompt, type PermissionPrompt } from "./services/permission-prompt"
 import { wireExportControls } from "./services/export-wiring"
 import {
 	parseInitialTempo,
@@ -115,8 +120,12 @@ if (pendingAccessProfile) {
 const about = createAboutDialog(document)
 const pluginGuide = createPluginGuide(document)
 createHelpMenu(document, { openAbout: about.open, openPluginGuide: pluginGuide.open })
-createCommandPalette(document)
-registerInterfaceCommands(document)
+// A PIN in the link moves to this device, then leaves the address bar.
+void adoptUrlPin()
+if (!playerMode().player) {
+	createCommandPalette(document)
+	registerInterfaceCommands(document)
+}
 createRemoteControlButton(document)
 createAppFullscreen(document)
 
@@ -137,6 +146,7 @@ let bus: AudioBus
 let state: State
 let ui: UI
 let ioManager: IOChainManager
+let permissionPrompt: PermissionPrompt | undefined
 let metronome: OutputMetronome | null = null
 let metronomeEnabled = false
 let netronomeLink: ReturnType<typeof createNetronomeLink> | undefined
@@ -272,8 +282,11 @@ const initialiseApplication = async (
 	if (pageResult.error && !startupSetup && !roomSetup && !hasSavedWorkspace) {
 		throw pageResult.error
 	}
-	const pageSetup =
-		!startupSetup && !roomSetup && !hasSavedWorkspace ? pageResult.preset : undefined
+	let pageSetup =
+		!startupSetup && !roomSetup && (!hasSavedWorkspace || playerMode().player)
+			? pageResult.preset
+			: undefined
+	if (pageSetup && playOnScreen) pageSetup = screenPlayerPreset(pageSetup)
 	const presetClock = startupSetup?.clock ?? pageSetup?.clock
 	if (presetClock) {
 		state.set("tempo", presetClock.bpm)
@@ -294,7 +307,8 @@ const initialiseApplication = async (
 	const initialVolumePercent: number = parseInitialVolumePercent(state.get("volume"), 50)
 	const initialVolume: number = Math.max(0, Math.min(1, initialVolumePercent / 100))
 
-	bus = new AudioBus(initialVolume)
+	bus ??= new AudioBus(initialVolume)
+	bus.volume = initialVolume
 	await bus.loaded
 
 	timer = new AudioTimer(bus.audioContext, bus.hasAudioWorklets)
@@ -319,6 +333,8 @@ const initialiseApplication = async (
 		externalDevices: { ui }
 	})
 	createMixer(ioManager, bus.output)
+	permissionPrompt?.destroy()
+	permissionPrompt = createPermissionPrompt(ioManager)
 	installMotorStabilizer(ioManager, () => {
 		const prefs = accessibilityControls.getPreferences()
 		return {
@@ -395,6 +411,7 @@ const initialiseApplication = async (
 		state.set("io", ioManager.exportWorkspace())
 	} else if (pageSetup) {
 		await ioManager.restoreWorkspace(presetWorkspace(pageSetup))
+		if (pageSetup.catalogue?.id) recordPresetPlay(pageSetup.catalogue.id)
 		state.set("io", ioManager.exportWorkspace())
 	} else if (savedIOState) {
 		try {
@@ -759,6 +776,8 @@ if (storage) {
 
 // Keep context browsing available until the explicit audio activation gesture.
 const startDialog = document.querySelector<HTMLDialogElement>("#start-dialog")!
+let playerStart: ReturnType<typeof createPlayerStart> | undefined
+let playOnScreen = false
 let startContexts:
 	| ReturnType<(typeof import("./services/start-contexts"))["createStartContexts"]>
 	| undefined
@@ -824,6 +843,7 @@ startDialog.querySelector<HTMLElement>(".btn-continue-session span")!.textConten
 // Fetch before the audio activation gesture, and retain failures for the start dialog.
 const presetPageResult = loadPresetPage(window.location.href, import.meta.env.BASE_URL)
 	.then((preset) => {
+		playerStart?.setPreset(preset)
 		if (preset) {
 			startPreset = preset
 			setStartPresetPage(startDialog, preset)
@@ -832,6 +852,7 @@ const presetPageResult = loadPresetPage(window.location.href, import.meta.env.BA
 		return { preset, error: undefined }
 	})
 	.catch((error: unknown) => {
+		playerStart?.setError()
 		const message = document.getElementById("start-error")!
 		message.hidden = false
 		message.textContent = error instanceof Error ? error.message : "Could not load preset."
@@ -850,26 +871,27 @@ try {
 	message.hidden = false
 	message.textContent = error instanceof Error ? error.message : "Invalid room setup link."
 }
+const applyAccessChoice = (profile: AccessProfile, sensoryPreset: SensoryPresetId | "none") => {
+	pendingAccessProfile = profile
+	accessibilityControls.update(extractAccessibilityPreferences(profile))
+	if (ioManager && sensoryPreset !== "none") {
+		void applySensoryPreset(ioManager, sensoryPreset, accessibilityControls)
+	} else if (sensoryPreset !== "none") {
+		pendingSensoryPreset = sensoryPreset
+	}
+	if (focusStage) {
+		focusStage.applyProfile(profile)
+		if (profile.openFocusStage) {
+			focusStage.open("pads")
+		}
+	}
+}
 const calibrationDialog = createCalibrationDialog({
 	doc: document,
 	accessibility: accessibilityControls,
 	getStageConfig: () => focusStage?.getStageConfig() ?? {},
 	baseUrl: import.meta.env.BASE_URL,
-	onApply: (profile, sensoryPreset) => {
-		pendingAccessProfile = profile
-		accessibilityControls.update(extractAccessibilityPreferences(profile))
-		if (ioManager && sensoryPreset !== "none") {
-			void applySensoryPreset(ioManager, sensoryPreset, accessibilityControls)
-		} else if (sensoryPreset !== "none") {
-			pendingSensoryPreset = sensoryPreset
-		}
-		if (focusStage) {
-			focusStage.applyProfile(profile)
-			if (profile.openFocusStage) {
-				focusStage.open("pads")
-			}
-		}
-	}
+	onApply: applyAccessChoice
 })
 for (const trigger of document.querySelectorAll("#a11y-calibrate, #start-calibrate")) {
 	trigger.addEventListener(EVENT_CLICK, () => calibrationDialog.open())
@@ -889,7 +911,7 @@ const loadWizard = async (event: Event) => {
 			(setup) => {
 				void startApplication(wizardButton, setup)
 			},
-			{ onCalibrate: () => calibrationDialog.open() }
+			{ onCalibrate: () => calibrationDialog.open(), onAccess: applyAccessChoice }
 		)
 		wizardButton.removeEventListener(EVENT_CLICK, loadWizard)
 		wizardButton.disabled = false
@@ -903,6 +925,13 @@ const loadWizard = async (event: Event) => {
 	}
 }
 wizardButton.addEventListener(EVENT_CLICK, loadWizard)
+if (playerMode().player) {
+	document.documentElement.dataset.playerLocked = String(playerMode().locked)
+	playerStart = createPlayerStart(startDialog, (button, onScreen) => {
+		playOnScreen = onScreen
+		void startApplication(button)
+	})
+}
 startDialog.showModal()
 startDialog.addEventListener(EVENT_CANCEL, (event) => event.preventDefault())
 async function startApplication(button: HTMLButtonElement, setup?: PresetSetup) {
@@ -910,6 +939,8 @@ async function startApplication(button: HTMLButtonElement, setup?: PresetSetup) 
 		return
 	}
 	startDialog.inert = true
+	// Start the audio context in the tap gesture, before loading or painting.
+	if (playerMode().player) bus ??= new AudioBus(0)
 	const buttons = startDialog.querySelectorAll<HTMLButtonElement>(
 		'button[type="submit"], .preset-apply-button'
 	)
@@ -925,6 +956,8 @@ async function startApplication(button: HTMLButtonElement, setup?: PresetSetup) 
 	const veil = await showLoadingVeil("Starting Harmoneasy…")
 	try {
 		await initialiseApplication(onTick, false, setup)
+		if (playerMode().player && clockSource?.source === "internal")
+			await ioManager.transport("start")
 		startDialog.close()
 		startContexts?.destroy()
 		presetsButton.removeEventListener(EVENT_CLICK, loadStartContexts)
@@ -941,6 +974,7 @@ async function startApplication(button: HTMLButtonElement, setup?: PresetSetup) 
 			focusStage.applyProfile(pendingAccessProfile)
 			focusStage.open("pads")
 		}
+		if (playerMode().player) focusStage?.open(playOnScreen ? "pads" : playerMode().view)
 	} catch (error) {
 		veil.hide()
 		setButtonBusy(button, false)
