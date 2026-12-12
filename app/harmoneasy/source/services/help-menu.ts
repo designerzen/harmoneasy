@@ -26,6 +26,11 @@ export function createHelpMenu(
 		{ label: "About Harmoneasy", run: openAbout },
 		{ label: "DAW plugin guide", run: openPluginGuide },
 		{
+			label: "Supported hardware",
+			external: true,
+			run: openLink(`${base}hardware.html`)
+		},
+		{
 			label: "Stream Deck setup & profiles",
 			external: true,
 			run: openLink(`${base}stream-deck.html`)

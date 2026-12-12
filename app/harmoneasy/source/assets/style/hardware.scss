@@ -1,0 +1,171 @@
+@use "./contrast" as *;
+
+@font-face {
+	font-family: "IBM Plex Sans Condensed";
+	src: url("../../../public/fonts/IBMPlexSansCondensed-Regular.ttf") format("truetype");
+	font-weight: 400;
+	font-display: swap;
+}
+@font-face {
+	font-family: "IBM Plex Sans Condensed";
+	src: url("../../../public/fonts/IBMPlexSansCondensed-SemiBold.ttf") format("truetype");
+	font-weight: 600 800;
+	font-display: swap;
+}
+:root {
+	font-family: "IBM Plex Sans Condensed", sans-serif;
+	font-size: 18px;
+	line-height: 1.55;
+	scroll-behavior: smooth;
+	@include readable(var(--col-bg));
+}
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		scroll-behavior: auto;
+	}
+}
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+}
+h1,
+h2,
+h3,
+p {
+	margin: 0;
+}
+h1,
+h2,
+h3 {
+	line-height: 1.12;
+}
+a {
+	color: var(--col-accent);
+	text-underline-offset: 0.2em;
+}
+a:focus-visible {
+	outline: 3px solid var(--col-fg);
+	outline-offset: 4px;
+	border-radius: 4px;
+}
+.hardware-guide {
+	max-width: 1120px;
+	margin: auto;
+	padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem;
+}
+.hardware-brand {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--control-height, 44px);
+	font-weight: 600;
+	font-size: 1.4rem;
+	text-decoration: none;
+	color: var(--col-fg);
+}
+.hardware-intro {
+	padding: 2rem 0;
+}
+.hardware-intro h1 {
+	font-size: clamp(2.4rem, 7vw, 4.4rem);
+	letter-spacing: -0.03em;
+}
+.hardware-intro p {
+	margin-top: 1rem;
+	max-width: 60ch;
+	font-size: 1.2rem;
+	@include readable-text(var(--col-bg), var(--col-muted));
+}
+.hardware-nav {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	padding: 0.75rem 0;
+	border-bottom: 1px solid var(--col-line);
+	@include readable(var(--col-bg));
+}
+.hardware-nav a {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--control-height, 44px);
+	padding: 0 0.9rem;
+	border: 1px solid var(--col-line-strong);
+	border-radius: 999px;
+	text-decoration: none;
+	color: var(--col-fg);
+}
+.hardware-nav a:hover {
+	background: var(--col-hover);
+}
+.hardware-section {
+	padding: 2.5rem 0 1rem;
+	// Keep headings clear of the sticky section links when jumped to.
+	scroll-margin-top: 4.5rem;
+}
+.hardware-section-heading {
+	margin-bottom: 1.25rem;
+}
+.hardware-section-heading h2 {
+	font-size: 1.9rem;
+}
+.hardware-section-heading p {
+	margin-top: 0.35rem;
+	@include readable-text(var(--col-bg), var(--col-muted));
+}
+.hardware-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+	gap: 1rem;
+}
+.hardware-card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+	padding: 1.25rem 1.4rem;
+	border: 1px solid var(--col-line-strong);
+	border-radius: 1rem;
+	scroll-margin-top: 4.5rem;
+	@include readable(var(--col-surface));
+}
+.hardware-card h3 {
+	font-size: 1.35rem;
+}
+.hardware-summary {
+	@include readable-text(var(--col-surface), var(--col-muted));
+}
+.hardware-card ul {
+	display: grid;
+	gap: 0.35rem;
+	margin: 0.2rem 0 0;
+	padding-left: 1.1rem;
+}
+.hardware-needs {
+	margin-top: auto;
+	padding-top: 0.6rem;
+	border-top: 1px solid var(--col-line);
+	font-size: 0.95rem;
+}
+.hardware-needs strong {
+	margin-right: 0.35rem;
+}
+.hardware-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1.1rem;
+}
+.hardware-links a {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--control-height, 44px);
+	font-weight: 600;
+}
+.hardware-footer {
+	margin-top: 2.5rem;
+	padding-top: 1.5rem;
+	border-top: 1px solid var(--col-line);
+	@include readable-text(var(--col-bg), var(--col-muted));
+}

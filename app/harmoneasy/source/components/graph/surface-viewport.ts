@@ -17,7 +17,7 @@ import { playerMode, editorUrl, EVENT_PLAYER_UNLOCKED } from "../../services/pla
 import { createPlayerUnlock, openPlayerShare, playerButton } from "../../services/player-controls"
 import { readAccessibilityPreferences } from "../../services/accessibility"
 import { createDropdown } from "control-surface/dropdown"
-import { requestAppFullscreen } from "../../services/app-fullscreen"
+import { EVENT_FULLSCREEN_CHANGE, requestAppFullscreen } from "../../services/app-fullscreen"
 
 const FOCUSABLE =
 	'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
@@ -104,7 +104,8 @@ export function createSurfaceViewport(
 	)
 	const exitControl = playerButton("", () => close())
 	const exit = exitControl.button
-	exit.className = "surface-viewport-exit close-icon"
+	exit.className = "surface-viewport-exit surface-viewport-icon"
+	exit.innerHTML = icon("M6 6l12 12M18 6 6 18")
 	exit.title = "Leave performance view (Esc)"
 	exit.setAttribute("aria-label", "Exit fullscreen view")
 	const menu = createDropdown("Performance options")
@@ -113,8 +114,7 @@ export function createSurfaceViewport(
 	menu.trigger.before(menuHost)
 	menuControl.append(menu.trigger)
 	menuHost.append(menuControl)
-	const share = playerButton("Share for players", () => {
-		menu.close(true)
+	const shareForPlayers = () =>
 		openPlayerShare({
 			location: window.location.href,
 			profile: { ...readAccessibilityPreferences(document), ...stage?.getStageConfig() },
@@ -125,6 +125,9 @@ export function createSurfaceViewport(
 			locked: playerMode().locked,
 			view
 		})
+	const share = playerButton("Share for players", () => {
+		menu.close(true)
+		shareForPlayers()
 	})
 	share.button.setAttribute("role", "menuitem")
 	menu.content.append(share.host)
@@ -135,7 +138,28 @@ export function createSurfaceViewport(
 	})
 	openEditor.button.setAttribute("role", "menuitem")
 	menu.content.append(openEditor.host)
-	const fullscreen = playerButton("Fullscreen", () => void requestAppFullscreen(document))
+	const fullscreen = playerButton("", () => {
+		if (document.fullscreenElement) {
+			void document.exitFullscreen().catch(() => {})
+		} else {
+			void requestAppFullscreen(document)
+		}
+	})
+	fullscreen.button.className = "surface-viewport-icon"
+	const syncFullscreen = () => {
+		const active = Boolean(document.fullscreenElement)
+		const label = active ? "Exit fullscreen" : "Fullscreen"
+		fullscreen.button.innerHTML = icon(
+			active
+				? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"
+				: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"
+		)
+		fullscreen.button.title = label
+		fullscreen.button.setAttribute("aria-label", label)
+		fullscreen.button.setAttribute("aria-pressed", String(active))
+		fullscreen.host.hidden = !active && !document.fullscreenEnabled
+	}
+	syncFullscreen()
 	const unlock = createPlayerUnlock()
 	const resume = playerButton("Tap to play", () => {
 		resume.host.remove()
@@ -143,7 +167,8 @@ export function createSurfaceViewport(
 		show(resumeView)
 	})
 	resume.host.className = "player-resume"
-	header.append(views, toolbar, exitControl.host, unlock.element, menu.element, fullscreen.host)
+	// Views, then the surface's own bar, then window chrome: one menu, fullscreen, close last.
+	header.append(views, toolbar, unlock.element, menu.element, fullscreen.host, exitControl.host)
 	panel.append(header, content, lockNotice)
 	viewport.append(panel)
 	const syncHeader = () => {
@@ -151,13 +176,14 @@ export function createSurfaceViewport(
 		exit.hidden = mode.locked
 		exitControl.host.hidden = mode.locked
 		unlock.element.hidden = !mode.locked
-		menu.element.hidden = mode.locked
+		toolbar.hidden = view !== "controls" || mode.player
+		// The surface toolbar brings its own menu; never show two.
+		menu.element.hidden = mode.locked || !toolbar.hidden
 		openEditor.host.hidden = !mode.player
 		controlsButton.disabled = !entries.length
 		controlsButton.title = entries.length ? "" : "This workspace has no control surfaces yet"
 		controlsButton.setAttribute("aria-pressed", String(view === "controls"))
 		padsButton.setAttribute("aria-pressed", String(view === "pads"))
-		toolbar.hidden = view !== "controls" || mode.player
 		panel.dataset.view = view ?? ""
 	}
 	const leavePads = () => {
@@ -201,7 +227,9 @@ export function createSurfaceViewport(
 	const focusOnOpen = () => {
 		const mode = playerMode()
 		if (!mode.locked) {
-			exit.focus({ preventScroll: true })
+			// The current view, not Close, so the first Enter cannot dismiss the viewport.
+			const current = stage ? (view === "pads" ? padsButton : controlsButton) : exit
+			current.focus({ preventScroll: true })
 			return
 		}
 		collectFocusables(viewport)[0]?.focus({ preventScroll: true })
@@ -215,12 +243,15 @@ export function createSurfaceViewport(
 	/** The focused unlock button is hidden once unlocked; move to Exit instead of <body>. */
 	const unlocked = () => {
 		syncHeader()
-		if (!view) {return}
+		if (!view) {
+			return
+		}
 		exit.focus({ preventScroll: true })
 		// A PIN dialog closing afterwards returns focus to the hidden button.
 		requestAnimationFrame(() => {
-			if (view && !viewport.contains(document.activeElement))
-				{exit.focus({ preventScroll: true })}
+			if (view && !viewport.contains(document.activeElement)) {
+				exit.focus({ preventScroll: true })
+			}
 		})
 	}
 	const removeAction = {
@@ -268,6 +299,7 @@ export function createSurfaceViewport(
 								action: () => select(item)
 							}))
 						: []),
+					{ label: "Share for players…", icon: "share", action: shareForPlayers },
 					...(!playerMode().player
 						? [{ ...removeAction, editOnly: true, action: removeAction.run }]
 						: [])
@@ -351,8 +383,11 @@ export function createSurfaceViewport(
 			if (next) {
 				select(next)
 			} else {
-				if (stage) {showPads()}
-				else {close()}
+				if (stage) {
+					showPads()
+				} else {
+					close()
+				}
 			}
 		} else if (view) {
 			syncHeader()
@@ -414,6 +449,7 @@ export function createSurfaceViewport(
 	manager.addEventListener(EVENT_CHAINS_UPDATED, onChainsUpdated)
 	document.addEventListener(EVENT_KEY_DOWN, keydown, true)
 	document.addEventListener(EVENT_PLAYER_UNLOCKED, unlocked)
+	document.addEventListener(EVENT_FULLSCREEN_CHANGE, syncFullscreen)
 	refresh()
 	if (startExpanded && entries.length) {
 		select(
@@ -430,6 +466,7 @@ export function createSurfaceViewport(
 			unlock.destroy()
 			menu.destroy()
 			document.removeEventListener(EVENT_PLAYER_UNLOCKED, unlocked)
+			document.removeEventListener(EVENT_FULLSCREEN_CHANGE, syncFullscreen)
 			detachStage?.()
 			manager.removeEventListener(EVENT_CHAINS_UPDATED, onChainsUpdated)
 			document.removeEventListener(EVENT_KEY_DOWN, keydown, true)

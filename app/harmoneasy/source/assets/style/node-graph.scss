@@ -3571,25 +3571,54 @@ dialog.add-transformer-dialog {
 
 		.surface-titlebar {
 			flex: 1;
-			min-width: min(100%, 260px);
+			min-width: 0;
 
 			&[hidden] {
 				display: none;
 			}
 		}
 
-		.surface-viewport-exit {
-			margin-left: 0;
+		// Close, fullscreen and the menu read as one family with the surface toolbar buttons.
+		.surface-viewport-icon,
+		> .he-dropdown > ag-button button,
+		> .he-dropdown > button {
+			display: inline-grid;
+			place-items: center;
 			flex: none;
+			inline-size: var(--control-height, 44px);
+			block-size: var(--control-height, 44px);
+			padding: 0;
+			border: var(--border);
+			border-radius: var(--radius-sm, 8px);
+			cursor: pointer;
+			@include readable(var(--col-surface-raised));
+
+			&:hover {
+				@include readable(
+					color-mix(in oklch, var(--col-fg) 10%, var(--col-surface-raised))
+				);
+			}
+
+			svg {
+				width: 20px;
+				height: 20px;
+				fill: none;
+				stroke: currentColor;
+				stroke-width: 1.8;
+				stroke-linecap: round;
+				stroke-linejoin: round;
+			}
+		}
+
+		// A thin rule separates window chrome from the surface's own actions.
+		> ag-button:has(.surface-viewport-exit) {
+			padding-inline-start: 0.75rem;
+			border-inline-start: var(--border);
 		}
 
 		.cs-toolbar {
 			margin: 0;
 		}
-	}
-
-	&[data-view="pads"] > .surface-viewport-header .surface-viewport-exit {
-		margin-left: auto;
 	}
 
 	> .surface-viewport-content {

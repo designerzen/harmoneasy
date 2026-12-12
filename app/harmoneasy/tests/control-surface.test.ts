@@ -550,7 +550,7 @@ describe("surface interaction and bindings", () => {
 			true
 		)
 		const cycle = [...surface.element.querySelectorAll<HTMLButtonElement>("button")].find(
-			(button) => button.textContent?.startsWith("Visualiser:")
+			(button) => button.getAttribute("aria-label")?.startsWith("Visualiser:")
 		)!
 		cycle.click()
 		expect(saved.background).toMatchObject({ sourceId: "audio", kind: "waveform" })

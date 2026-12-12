@@ -27,6 +27,8 @@
 .surface-viewport-header {
 	--control-height: max(44px, 2.75rem);
 	--ag-control-height: var(--control-height);
+	// playerButton pins 48px; header buttons match the 44px toolbar instead.
+	--player-control-height: var(--control-height);
 	color: var(--col-fg);
 	color: color-contrast(var(--col-bg) vs white, black);
 	button {
