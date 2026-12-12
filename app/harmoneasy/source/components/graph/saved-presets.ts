@@ -116,7 +116,7 @@ export function saveSetup(manager: IOChainManager, name: string): PresetSetup {
 	if (!name.trim()) {
 		throw new Error("Enter a setup name")
 	}
-	const workspace = manager.exportWorkspaceData()
+	const workspace = manager.exportWorkspaceData({ runState: false })
 	const setup: PresetSetup = {
 		id: crypto.randomUUID(),
 		name: name.trim().slice(0, 80),

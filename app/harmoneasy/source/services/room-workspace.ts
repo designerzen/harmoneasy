@@ -30,6 +30,8 @@ const MUSICAL_COMMANDS = new Set([
 	CHANNEL_PRESSURE
 ])
 const MAX_WORKSPACE = 1024 * 1024
+/** Running state is per machine: a Stop on one peer must not rebuild or stop devices on the others. */
+const LOCAL_RUN_STATE = { runState: false } as const
 
 export function packRoomCommand(command: IAudioCommand) {
 	return {
@@ -509,7 +511,7 @@ export class RoomWorkspace {
 				if (this.connection.role === "leader") {
 					this.publish()
 				} else if (this.ready || this.loaded) {
-					const encoded = this.manager.exportWorkspace()
+					const encoded = this.manager.exportWorkspace(LOCAL_RUN_STATE)
 					if (encoded === this.encoded) {
 						this.dirty = false
 						this.finishJoining()
@@ -528,7 +530,7 @@ export class RoomWorkspace {
 	}
 
 	private publish() {
-		const encoded = this.manager.exportWorkspace()
+		const encoded = this.manager.exportWorkspace(LOCAL_RUN_STATE)
 		if (encoded.length > MAX_WORKSPACE) {
 			throw new Error("Workspace exceeds the 1 MB sharing limit.")
 		}
@@ -558,7 +560,7 @@ export class RoomWorkspace {
 		this.applying = true
 		this.clearNotes()
 		try {
-			await this.manager.restoreWorkspace(encoded)
+			await this.manager.restoreWorkspace(encoded, { keepRunState: true })
 		} finally {
 			this.applying = false
 		}
@@ -627,7 +629,7 @@ export class RoomWorkspace {
 			this.report("Loading the room’s instruments and chains…")
 			if (
 				this.encoded !== message.encoded ||
-				this.manager.exportWorkspace() !== message.encoded
+				this.manager.exportWorkspace(LOCAL_RUN_STATE) !== message.encoded
 			) {
 				await this.restore(message.encoded)
 			}

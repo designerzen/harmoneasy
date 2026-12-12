@@ -1,0 +1,56 @@
+@use "./contrast" as *;
+
+// Appears when instruments are waiting for the microphone or camera. Fixed above the editor
+// and the performance view, with big targets so it is easy to hit from anywhere.
+.permission-prompt {
+	position: fixed;
+	inset: auto 0 1rem;
+	z-index: 20000;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	width: min(36rem, calc(100vw - 1rem));
+	margin-inline: auto;
+	padding: 1rem;
+	border: 3px solid var(--col-accent);
+	border-radius: var(--radius-lg);
+	box-shadow: 0 0.5rem 2rem var(--col-backdrop);
+	@include readable(var(--col-surface-raised));
+	font-size: 1.125rem;
+	line-height: 1.4;
+	&[hidden] {
+		display: none;
+	}
+	.permission-prompt-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+		p {
+			flex: 1 1 14rem;
+			margin: 0;
+		}
+	}
+	ag-button {
+		display: inline-block;
+		button {
+			min-height: max(var(--control-height), 3.5rem);
+			min-width: max(var(--control-height), 7rem);
+			padding: 0.5rem 1.25rem;
+			font-size: 1.25rem;
+			font-weight: 700;
+		}
+	}
+	.permission-prompt-allow button {
+		@include readable(var(--col-accent), var(--col-on-accent));
+		border-color: var(--col-accent);
+	}
+	.permission-prompt-dismiss {
+		align-self: flex-end;
+		button {
+			font-size: 1rem;
+			font-weight: 500;
+		}
+	}
+}

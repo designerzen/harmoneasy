@@ -6,8 +6,20 @@ import { EVENT_CHANGE } from "audiobus/events/event-constants"
 import { deviceIcon, elementIcon } from "../components/graph/element-icons"
 import { createDialogFromTemplate, showDialog } from "../libs/dialog-utils"
 import { profileArtwork } from "./midi-devices-dialog"
+import { playerMode } from "./player-mode"
 
 const chainName = (chain: IOChain, index: number) => chain.options.name ?? `Chain ${index + 1}`
+
+export type MidiHotplugMode = "auto" | "ask"
+let hotplugMode: MidiHotplugMode = "auto"
+
+/**
+ * "auto" adds a hot-plugged device to the active chain without asking when there is
+ * only one chain, or in player mode; with several chains it still asks. "ask" always asks.
+ */
+export function setMidiHotplugMode(mode: MidiHotplugMode): void {
+	hotplugMode = mode
+}
 
 // Ask which chains a hot-plugged MIDI device should join. Closing the dialog
 // or choosing Ignore resolves with no chains.
@@ -18,6 +30,10 @@ export async function chooseChainsForMidiDevice(
 	const chains = manager.chains.filter((chain) => !chain.isDestroyed)
 	if (!chains.length) {
 		return []
+	}
+	if (hotplugMode === "auto" && (chains.length === 1 || playerMode().player)) {
+		const active = manager.activeChain
+		return [active && !active.isDestroyed ? active : chains[0]]
 	}
 	let chosen: IOChain[] = []
 	const selections: HTMLInputElement[] = []

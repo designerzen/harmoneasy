@@ -206,7 +206,7 @@ export function createNetronomeLink(
 		options.manager && sharing.value !== "harmony"
 			? {
 					version: 1,
-					workspace: options.manager.exportWorkspace(),
+					workspace: options.manager.exportWorkspace({ runState: false }),
 					bpm: timer.BPM,
 					swing: timer.swing,
 					divisions: timer.divisions,

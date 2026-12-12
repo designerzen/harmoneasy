@@ -211,6 +211,29 @@ describe("P2P room workspace", () => {
 		expect(guest.manager.exportWorkspace()).toBe(host.manager.exportWorkspace())
 	})
 
+	it("keeps a player's own Start and Stop out of what the room shares", async () => {
+		const host = machine("host", "leader"),
+			guest = machine("guest", "follower")
+		pair(host, guest)
+		await joined(host, guest)
+		const shared = host.manager.exportWorkspace({ runState: false })
+		const edits = () =>
+			guest.connection.sendData.mock.calls.filter(([, data]: any) => data.type === "edit")
+		const changed = () =>
+			guest.manager.activeChain!.dispatchEvent(new Event("configurationChanged"))
+		// A device with a Start / Stop button.
+		Object.assign(guest.input, { requiresConnectionControl: true, connect: vi.fn() })
+		guest.input.setAsConnected()
+		changed()
+		guest.input.setAsDisconnected()
+		changed()
+		await new Promise((resolve) => setTimeout(resolve, 250))
+		expect(guest.manager.exportWorkspace()).not.toBe(guest.manager.exportWorkspace({ runState: false }))
+		expect(guest.manager.exportWorkspace({ runState: false })).toBe(shared)
+		expect(edits()).toHaveLength(0)
+		expect(host.manager.exportWorkspace({ runState: false })).toBe(shared)
+	})
+
 	it("waits for the shared clock to lock before allowing notes", async () => {
 		const host = machine("host", "leader"),
 			guest = machine("guest", "follower")

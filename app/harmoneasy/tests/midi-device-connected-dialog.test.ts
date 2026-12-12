@@ -2,7 +2,10 @@
 import { readFileSync } from "node:fs"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
-import { chooseChainsForMidiDevice } from "../source/services/midi-device-connected-dialog"
+import {
+	chooseChainsForMidiDevice,
+	setMidiHotplugMode
+} from "../source/services/midi-device-connected-dialog"
 
 vi.mock("../source/components/graph/element-icons", () => ({
 	deviceIcon: () => "/icons/device-synth.svg",
@@ -27,7 +30,11 @@ beforeEach(() => {
 	const page = new DOMParser().parseFromString(readFileSync("index.html", "utf8"), "text/html")
 	document.body.append(page.querySelector("#midi-device-connected-template")!.cloneNode(true))
 })
-afterEach(() => document.body.replaceChildren())
+afterEach(() => {
+	document.body.replaceChildren()
+	setMidiHotplugMode("auto")
+	;(window as any).happyDOM?.setURL("about:blank")
+})
 
 it("selects an arbitrary subset without closing and only adds on confirmation", async () => {
 	const chains = [chain("Lead"), chain("Bass"), chain("Pads")]
@@ -61,6 +68,7 @@ it("toggles all and clears selection, disabling confirmation", async () => {
 })
 
 it("ignores pending selections and preselects a sole chain", async () => {
+	setMidiHotplugMode("ask")
 	const result = chooseChainsForMidiDevice(manager([chain("Lead")]), device)
 	expect(choices()[0].checked).toBe(true)
 	expect(document.querySelector<HTMLElement>(".midi-chain-all")!.hidden).toBe(true)
@@ -80,4 +88,24 @@ it("excludes chains destroyed while the dialog is open", async () => {
 it("does not open a dialog when there are no live chains", async () => {
 	expect(await chooseChainsForMidiDevice(manager([]), device)).toEqual([])
 	expect(document.querySelector("dialog")).toBeNull()
+})
+it("adds to the only chain without a dialog by default", async () => {
+	const lead = chain("Lead")
+	expect(await chooseChainsForMidiDevice(manager([lead]), device)).toEqual([lead])
+	expect(document.querySelector("dialog")).toBeNull()
+})
+
+it("adds to the active chain without a dialog in player mode, even with several chains", async () => {
+	;(window as any).happyDOM.setURL("http://localhost/?player=1")
+	const chains = [chain("Lead"), chain("Bass")]
+	const active = { ...manager(chains), activeChain: chains[1] } as unknown as IOChainManager
+	expect(await chooseChainsForMidiDevice(active, device)).toEqual([chains[1]])
+	expect(document.querySelector("dialog")).toBeNull()
+})
+
+it("still asks with several chains outside player mode", async () => {
+	const result = chooseChainsForMidiDevice(manager([chain("Lead"), chain("Bass")]), device)
+	expect(dialog().open).toBe(true)
+	dialog().close()
+	expect(await result).toEqual([])
 })

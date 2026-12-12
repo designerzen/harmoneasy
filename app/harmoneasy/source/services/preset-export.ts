@@ -18,7 +18,7 @@ export function exportPublishedPreset(
 			version: 1,
 			name: name.trim(),
 			description: description.trim(),
-			workspace: manager.exportWorkspaceData(),
+			workspace: manager.exportWorkspaceData({ runState: false }),
 			clock,
 			midiControls
 		})

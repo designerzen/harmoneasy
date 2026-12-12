@@ -18,6 +18,7 @@ import {
 	onMidiDeviceProfilesChanged
 } from "audiobus/hardware/midi-devices/device-profiles"
 import { sharedWebMidi } from "audiobus/midi/shared-webmidi"
+import { autoStartDevice } from "audiobus/io/device-autostart"
 import {
 	EVENT_DEVICE_LIST_CHANGED,
 	EVENT_READY,
@@ -278,6 +279,13 @@ export function createDevicePicker(
 						await (device as any).destroy?.()
 						throw error
 					}
+				} else {
+					// Arrive started, as long as the browser need not ask first. A device that
+					// cannot start stays stopped, with its Start button.
+					await autoStartDevice(device, {
+						timeoutMs: 8000,
+						stillWanted: () => manager.devices.some((entry) => entry.device === device)
+					})
 				}
 				return device
 			}
