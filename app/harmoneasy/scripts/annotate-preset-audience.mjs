@@ -345,12 +345,12 @@ function annotate(page, path) {
 	let screen = false
 	for (const { direction, definition } of page.workspace.devices) {
 		if (direction === "output") {
-			if (definition.type === "vibrator") devices.add("vibration")
+			if (definition.type === "vibrator") {devices.add("vibration")}
 			continue
 		}
-		if (definition.factory === "keyboard-input") screen = true
+		if (definition.factory === "keyboard-input") {screen = true}
 		const type = definition.type
-		if (deviceTypes[type]) devices.add(deviceTypes[type])
+		if (deviceTypes[type]) {devices.add(deviceTypes[type])}
 		if (
 			[
 				"pads",
@@ -365,12 +365,12 @@ function annotate(page, path) {
 				"arcana-strum"
 			].includes(type)
 		)
-			screen = true
-		if (type === "cosmo-dots" || type === "stream-deck") devices.add("computer-keyboard")
+			{screen = true}
+		if (type === "cosmo-dots" || type === "stream-deck") {devices.add("computer-keyboard")}
 		if (type === "channel-trigger") {
 			screen = true // Every channel trigger also has a playable surface pad.
-			if (definition.options?.key) devices.add("computer-keyboard")
-			if (definition.options?.gamepadIndex >= 0) devices.add("gamepad")
+			if (definition.options?.key) {devices.add("computer-keyboard")}
+			if (definition.options?.gamepadIndex >= 0) {devices.add("gamepad")}
 		}
 	}
 	// An Ensemble creates these inputs dynamically when its song is loaded.
@@ -386,11 +386,11 @@ function annotate(page, path) {
 			(!screen && device !== "vibration") ||
 			(device === "vibration" && name === "vibrate-notes")
 		)
-			requires.push(device)
-		else worksWith.push(device)
+			{requires.push(device)}
+		else {worksWith.push(device)}
 	}
 	if (!screen && !requires.length)
-		throw new Error(`${path} has no on-screen way to play and no required device`)
+		{throw new Error(`${path} has no on-screen way to play and no required device`)}
 	const group = /^(ensemble-|classroom$|call-response$|group-|jam$|percussion-ensemble$)/.test(
 		name
 	)
@@ -466,12 +466,12 @@ function annotate(page, path) {
 			"frere-jacques"
 		].includes(name)
 	)
-		access.add("cognitive")
+		{access.add("cognitive")}
 	const blurb =
 		path === "inputs/strum-strings/bass.json"
 			? "Sweep your finger across the strings to play deep bass notes."
 			: blurbs[name]
-	if (!blurb || blurb.length > 80) throw new Error(`Missing or long blurb: ${path}`)
+	if (!blurb || blurb.length > 80) {throw new Error(`Missing or long blurb: ${path}`)}
 	const channelCount = page.workspace.devices.filter(
 		(d) => d.definition.type === "channel-trigger"
 	).length
@@ -500,7 +500,7 @@ function annotate(page, path) {
 function insertAudience(text, audience) {
 	// Replace only this member when rerunning; leave every existing byte intact.
 	const catalogue = /^(\s*)"catalogue": \{/m.exec(text)
-	if (!catalogue) throw new Error("Published preset has no catalogue")
+	if (!catalogue) {throw new Error("Published preset has no catalogue")}
 	const newline = text.includes("\r\n") ? "\r\n" : "\n"
 	const indent = catalogue[1].replace(/[\r\n]/g, "")
 	const unit = indent.includes("\t") ? "\t" : " ".repeat(indent.length || 2)
@@ -528,10 +528,10 @@ function insertAudience(text, audience) {
 				escaped = true
 				continue
 			}
-			if (char === '"') quoted = !quoted
-			if (!quoted && char === "{") depth++
+			if (char === '"') {quoted = !quoted}
+			if (!quoted && char === "{") {depth++}
 			if (!quoted && char === "}" && --depth === 0)
-				return text.slice(0, from) + newline + member + text.slice(index + 1)
+				{return text.slice(0, from) + newline + member + text.slice(index + 1)}
 		}
 		throw new Error("Unclosed audience")
 	}
@@ -551,17 +551,17 @@ for (const file of files(root)) {
 	const path = relative(root, file).replaceAll("\\", "/")
 	const text = readFileSync(file, "utf8")
 	const page = JSON.parse(text)
-	if (page.format !== "harmoneasy-preset") continue
+	if (page.format !== "harmoneasy-preset") {continue}
 	const audience = annotate(page, path)
 	writeFileSync(file, insertAudience(text, audience))
 	counts.presets++
 	for (const key of ["requires", "worksWith"])
-		for (const value of audience[key]) counts[key][value] = (counts[key][value] ?? 0) + 1
+		{for (const value of audience[key]) {counts[key][value] = (counts[key][value] ?? 0) + 1}}
 	for (const age of audience.ages ?? ["(all four)"])
-		counts.ages[age] = (counts.ages[age] ?? 0) + 1
+		{counts.ages[age] = (counts.ages[age] ?? 0) + 1}
 	const players = `${audience.players.min}-${audience.players.max}`
 	counts.players[players] = (counts.players[players] ?? 0) + 1
 	counts.difficulty[audience.difficulty] = (counts.difficulty[audience.difficulty] ?? 0) + 1
-	if (audience.featured) counts.featured.push(path)
+	if (audience.featured) {counts.featured.push(path)}
 }
 console.log(JSON.stringify(counts, null, 2))

@@ -34,7 +34,7 @@ function createCaches(initial: Record<string, string[]> = {}) {
 		])
 	)
 	const open = async (name: string) => {
-		if (!stores.has(name)) stores.set(name, new Map())
+		if (!stores.has(name)) {stores.set(name, new Map())}
 		const store = stores.get(name)!
 		return {
 			add: async (url: string) => void store.set(url, new Response(`cached ${url}`)),
@@ -51,7 +51,7 @@ function createCaches(initial: Record<string, string[]> = {}) {
 		keys: async () => [...stores.keys()],
 		delete: async (name: string) => stores.delete(name),
 		match: async (url: string) => {
-			for (const store of stores.values()) if (store.has(url)) return store.get(url)!.clone()
+			for (const store of stores.values()) {if (store.has(url)) {return store.get(url)!.clone()}}
 		}
 	}
 }
@@ -126,7 +126,7 @@ it("never rejects the install when a file is missing or the cache cannot open", 
 		caches: {
 			open: async () => ({
 				add: async (url: string) => {
-					if (url.endsWith("dependency.js")) throw new TypeError("404")
+					if (url.endsWith("dependency.js")) {throw new TypeError("404")}
 				}
 			})
 		}
@@ -162,9 +162,9 @@ it("leaves WAM archives to their handler and adds COI headers to offline navigat
 it("keys navigations by path and stores only shell and preset pages", async () => {
 	const { listeners, caches } = run({ fetch: async () => basic("page") })
 	for (const query of ["?player=1", "?player=1&lock=1", "?utm_source=a"])
-		await fetchEvent(listeners, `${SCOPE}presets/activities/first-notes/${query}`, {
+		{await fetchEvent(listeners, `${SCOPE}presets/activities/first-notes/${query}`, {
 			mode: "navigate"
-		})
+		})}
 	await fetchEvent(listeners, `${SCOPE}rooms/secret/?room=1`, { mode: "navigate" })
 	const [cache] = [...caches.stores.values()]
 	expect([...cache.keys()]).toEqual([`${SCOPE}presets/activities/first-notes/`])
@@ -177,7 +177,7 @@ it("does not cache arbitrary images or wasm, but keeps hashed assets and preset 
 		"assets/main-AbCdEf12.js",
 		"presets/activities/first-notes/preset.json"
 	])
-		await fetchEvent(listeners, `${SCOPE}${path}`, { destination: "script" })
+		{await fetchEvent(listeners, `${SCOPE}${path}`, { destination: "script" })}
 	const [cache] = [...caches.stores.values()]
 	expect([...cache.keys()].sort()).toEqual([
 		`${SCOPE}assets/main-AbCdEf12.js`,
@@ -188,7 +188,7 @@ it("trims the runtime cache to its cap without evicting the shell", async () => 
 	const { listeners, caches } = run({ fetch: async () => basic("p") })
 	await install(listeners)
 	for (let index = 0; index < 160; index++)
-		await fetchEvent(listeners, `${SCOPE}presets/set/song-${index}/preset.json`)
+		{await fetchEvent(listeners, `${SCOPE}presets/set/song-${index}/preset.json`)}
 	const keys = [...[...caches.stores.values()][0].keys()]
 	expect(keys).toContain(`${SCOPE}index.html`)
 	expect(keys.filter((key) => key.includes("/presets/")).length).toBe(150)

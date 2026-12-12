@@ -83,14 +83,14 @@ export function matchAudience(
 ): AudienceMatch {
 	const missing = missingDevices(audience, query.devices)
 	let score = missing.length ? -100 * missing.length : 0
-	if (!audience) return { score, missing }
+	if (!audience) {return { score, missing }}
 
 	if (query.players !== undefined && audience.players) {
 		const { min, max } = audience.players
-		if (query.players < min) score += -20
-		else if (query.players <= max) score += min > 1 && query.players > 1 ? 40 : 30
+		if (query.players < min) {score += -20}
+		else if (query.players <= max) {score += min > 1 && query.players > 1 ? 40 : 30}
 		// A little over the maximum still works, as people take turns or share a screen.
-		else if (query.players - max > PLAYERS_OVER_TOLERANCE) score += -20
+		else if (query.players - max > PLAYERS_OVER_TOLERANCE) {score += -20}
 	}
 	if (query.age && audience.ages?.length) {
 		score += audience.ages.includes(query.age) ? 20 : -10
@@ -99,9 +99,9 @@ export function matchAudience(
 		score += audience.access?.includes(need) ? 25 : -5
 	}
 	const have = new Set(["screen", ...(query.devices ?? [])])
-	for (const device of new Set(audience.worksWith ?? [])) if (have.has(device)) score += 5
-	for (const device of new Set(audience.requires ?? [])) if (have.has(device)) score += 10
-	if (audience.featured) score += 3
+	for (const device of new Set(audience.worksWith ?? [])) {if (have.has(device)) {score += 5}}
+	for (const device of new Set(audience.requires ?? [])) {if (have.has(device)) {score += 10}}
+	if (audience.featured) {score += 3}
 	if (
 		audience.difficulty &&
 		(query.age === "young-child" || query.access?.includes("cognitive"))
@@ -109,6 +109,6 @@ export function matchAudience(
 		score -= (audience.difficulty - 1) * 8
 	}
 	// Even a strong age/access match cannot make unavailable hardware playable.
-	if (missing.length) score = Math.min(score, -100 * missing.length)
+	if (missing.length) {score = Math.min(score, -100 * missing.length)}
 	return { score, missing }
 }
