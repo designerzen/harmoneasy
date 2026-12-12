@@ -6,7 +6,9 @@ import {
 	listFavouritePresets,
 	toggleFavouritePreset,
 	readPresetUsage,
-	recordPresetPlay
+	recordPresetPlay,
+	savedPresetUsageId,
+	savedSetupUsageId
 } from "../source/services/preset-usage"
 
 let storage: Map<string, string>
@@ -37,7 +39,9 @@ it("persists favourites, returns independent lists and announces changes", () =>
 })
 
 it("retains the last twelve distinct plays in order and counts every play", () => {
-	for (let index = 0; index < 15; index++) {recordPresetPlay(String(index))}
+	for (let index = 0; index < 15; index++) {
+		recordPresetPlay(String(index))
+	}
 	recordPresetPlay("5")
 	const usage = readPresetUsage()
 	expect(usage.recent).toEqual(["5", "14", "13", "12", "11", "10", "9", "8", "7", "6", "4", "3"])
@@ -97,4 +101,21 @@ it("ignores empty ids", () => {
 	recordPresetPlay("")
 	expect(toggleFavouritePreset("")).toBe(false)
 	expect(storage.size).toBe(0)
+})
+
+it("tracks saved presets and setups under ids that cannot collide with published ones", () => {
+	expect(savedPresetUsageId("abc")).toBe("saved:abc")
+	expect(savedSetupUsageId("abc")).toBe("setup:abc")
+	expect(savedPresetUsageId("abc")).not.toBe(savedSetupUsageId("abc"))
+	// The same raw id as a published preset keeps separate history.
+	toggleFavouritePreset(savedPresetUsageId("abc"))
+	recordPresetPlay("abc")
+	recordPresetPlay(savedPresetUsageId("abc"))
+	recordPresetPlay(savedPresetUsageId("abc"))
+	recordPresetPlay(savedSetupUsageId("rig"))
+	const usage = readPresetUsage()
+	expect(usage.favourites).toEqual(["saved:abc"])
+	expect(isFavouritePreset("abc")).toBe(false)
+	expect(usage.recent).toEqual(["setup:rig", "saved:abc", "abc"])
+	expect(usage.playCounts).toEqual({ abc: 1, "saved:abc": 2, "setup:rig": 1 })
 })

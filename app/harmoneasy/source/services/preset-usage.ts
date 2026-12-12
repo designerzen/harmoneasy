@@ -7,6 +7,13 @@ export interface PresetUsage {
 	playCounts: Record<string, number>
 }
 
+/**
+ * Saved library items share the usage lists with published presets, so their ids carry a
+ * prefix that no published id uses and a saved id can never collide with a published one.
+ */
+export const savedPresetUsageId = (id: string) => `saved:${id}`
+export const savedSetupUsageId = (id: string) => `setup:${id}`
+
 const empty = (): PresetUsage => ({ favourites: [], recent: [], playCounts: {} })
 let memory = empty()
 let storageOwner: unknown
@@ -63,7 +70,9 @@ function save(usage: PresetUsage) {
 	} catch {
 		storageFailed = true
 	}
-	if (typeof window !== "undefined") {window.dispatchEvent(new Event(EVENT_PRESET_USAGE_CHANGED))}
+	if (typeof window !== "undefined") {
+		window.dispatchEvent(new Event(EVENT_PRESET_USAGE_CHANGED))
+	}
 }
 
 export function listFavouritePresets() {
@@ -73,7 +82,9 @@ export function isFavouritePreset(id: string) {
 	return listFavouritePresets().includes(id)
 }
 export function toggleFavouritePreset(id: string): boolean {
-	if (!id) {return false}
+	if (!id) {
+		return false
+	}
 	const usage = readPresetUsage()
 	const favourite = !usage.favourites.includes(id)
 	usage.favourites = favourite
@@ -84,7 +95,9 @@ export function toggleFavouritePreset(id: string): boolean {
 }
 
 export function recordPresetPlay(id: string) {
-	if (!id) {return}
+	if (!id) {
+		return
+	}
 	const usage = readPresetUsage()
 	usage.recent = [id, ...usage.recent.filter((item) => item !== id)].slice(0, 12)
 	usage.playCounts[id] = Math.min(Number.MAX_SAFE_INTEGER, (usage.playCounts[id] ?? 0) + 1)

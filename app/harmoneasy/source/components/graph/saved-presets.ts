@@ -4,6 +4,12 @@ import type IOChainManager from "audiobus/io/IO-chain-manager"
 import { EVENT_PRESET_LIBRARY_UPDATED } from "audiobus/events/event-constants"
 import { DEFAULT_PRESET_LIBRARY } from "audiobus/io/transformer-presets"
 import { parsePresetPage, presetPageSetup } from "../../services/preset-page"
+import { isUserPresetId, publishedOriginId } from "../../services/preset-origin"
+import {
+	recordPresetPlay,
+	savedPresetUsageId,
+	savedSetupUsageId
+} from "../../services/preset-usage"
 import {
 	configurationSteps,
 	parsePresetLibrary,
@@ -12,6 +18,23 @@ import {
 	type PresetSetup,
 	type TransformerPreset
 } from "audiobus/io/preset-library"
+
+/** Saved items remember the published preset they started from, so they inherit its audience. */
+export type SavedPreset = TransformerPreset & { basedOn?: string; savedAt?: number }
+export type SavedSetup = PresetSetup & { basedOn?: string; savedAt?: number }
+
+// Best-effort memory of what was last applied, in this session only.
+const chainOrigins = new WeakMap<IOChain, string>()
+let workspaceOrigin: string | undefined
+
+/** A play that cannot be recorded (storage blocked) never stops the preset from applying. */
+function recordSavedPlay(usageId: string) {
+	try {
+		recordPresetPlay(usageId)
+	} catch {
+		/* History is optional. */
+	}
+}
 
 const KEY = "harmoneasy.preset-library.v1"
 const LEGACY_KEY = "harmoneasy.chain-presets.v1"
@@ -86,7 +109,8 @@ export function savePreset(chain: IOChain, name: string, overwriteId?: string): 
 	const { options, transformers } = chain.exportConfiguration()
 	delete options.name
 	delete options.active
-	const preset: TransformerPreset = {
+	const basedOn = chainOrigins.get(chain) ?? (existing as SavedPreset | undefined)?.basedOn
+	const preset: SavedPreset = {
 		id: crypto.randomUUID(),
 		name: trimmed,
 		category: "Saved presets",
@@ -94,7 +118,9 @@ export function savePreset(chain: IOChain, name: string, overwriteId?: string): 
 		useCase: "Recall a previously saved performance chain.",
 		...existing,
 		steps: configurationSteps(transformers),
-		options
+		options,
+		...(basedOn ? { basedOn } : {}),
+		savedAt: Date.now()
 	}
 	updatePreset(preset)
 	return preset
@@ -111,16 +137,30 @@ export function applyPreset(chain: IOChain, preset: TransformerPreset) {
 		transformers: stepsConfiguration(preset.steps)
 	})
 	chain.setGraphOptions({})
+	const basedOn = isUserPresetId(preset.id)
+		? (preset as SavedPreset).basedOn
+		: publishedOriginId(preset.id)
+	if (basedOn) {
+		chainOrigins.set(chain, basedOn)
+	} else {
+		chainOrigins.delete(chain)
+	}
+	// Published presets are counted by the browser that chose them.
+	if (isUserPresetId(preset.id)) {
+		recordSavedPlay(savedPresetUsageId(preset.id))
+	}
 }
 export function saveSetup(manager: IOChainManager, name: string): PresetSetup {
 	if (!name.trim()) {
 		throw new Error("Enter a setup name")
 	}
 	const workspace = manager.exportWorkspaceData({ runState: false })
-	const setup: PresetSetup = {
+	const setup: SavedSetup = {
 		id: crypto.randomUUID(),
 		name: name.trim().slice(0, 80),
 		description: "",
+		...(workspaceOrigin ? { basedOn: workspaceOrigin } : {}),
+		savedAt: Date.now(),
 		activeChainId: workspace.activeChainId,
 		devices: workspace.devices,
 		chains: workspace.chains.map(({ transformers, ...chain }) => ({
@@ -136,14 +176,21 @@ export function saveSetup(manager: IOChainManager, name: string): PresetSetup {
 	writeLibrary(library)
 	return setup
 }
-export async function applySetup(manager: IOChainManager, setup: PresetSetup) {
+/**
+ * Replaces the workspace. Saved setups, and published presets saved as the user's own,
+ * count as a play here; published presets are counted by the browser that chose them.
+ * `basedOn` names the published preset the setup came from, for later saves.
+ */
+export async function applySetup(manager: IOChainManager, setup: PresetSetup, basedOn?: string) {
 	const library = { ...structuredClone(DEFAULT_PRESET_LIBRARY), presets: [], setups: [setup] }
-	const checked = parsePresetLibrary(JSON.stringify(library)).setups[0]
+	const checked = parsePresetLibrary(JSON.stringify(library)).setups[0] as SavedSetup
 	const {
 		id: _id,
 		name: _name,
 		description: _description,
 		clock: _clock,
+		basedOn: _basedOn,
+		savedAt: _savedAt,
 		...configuration
 	} = checked
 	const workspace = {
@@ -157,6 +204,17 @@ export async function applySetup(manager: IOChainManager, setup: PresetSetup) {
 		}))
 	}
 	await manager.restoreWorkspace("workspace:" + compressToBase64(JSON.stringify(workspace)))
+	workspaceOrigin = basedOn ?? (setup as SavedSetup).basedOn ?? publishedOriginId(setup.id)
+	try {
+		if (readLibrary().setups.some((item) => item.id === setup.id)) {
+			recordSavedPlay(savedSetupUsageId(setup.id))
+		} else if (isUserPresetId(setup.id) && readPresets().some((item) => item.id === setup.id)) {
+			// A saved preset started as a whole setup (the start screen) is still that preset.
+			recordSavedPlay(savedPresetUsageId(setup.id))
+		}
+	} catch {
+		/* An unreadable library only means the play is not counted. */
+	}
 }
 export function importLibrary(json: string) {
 	const data = JSON.parse(json)

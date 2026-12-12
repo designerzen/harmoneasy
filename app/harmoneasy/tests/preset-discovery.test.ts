@@ -5,6 +5,8 @@ import {
 	buildPresetShelves,
 	detectPresetDevices,
 	matchesAudienceFilters,
+	matchesSavedFilters,
+	newestFirst,
 	rankDiscoveryPresets,
 	type AudienceFilters,
 	type DiscoveryPreset
@@ -224,4 +226,87 @@ it("builds shelves from all published audience metadata", () => {
 		"Preset shelf counts (screen, keyboard, gamepad, mic, camera, MIDI):",
 		Object.fromEntries(shelves.map((shelf) => [shelf.title, shelf.presets.length]))
 	)
+})
+
+const saved = (
+	id: string,
+	savedAt?: number,
+	audience?: PresetAudience,
+	kind: "preset" | "setup" = "preset"
+): DiscoveryPreset => ({
+	...preset(id, audience),
+	audience,
+	saved: kind,
+	usageId: kind === "setup" ? `setup:${id}` : `saved:${id}`,
+	savedAt
+})
+
+it("puts the user's saved items on a My presets shelf between Play again and the starters", () => {
+	const published = [preset("a", { featured: true, difficulty: 2 }), preset("b")]
+	const mine = newestFirst([
+		saved("old", 1),
+		saved("new", 3),
+		saved("rig", 2, undefined, "setup")
+	])
+	const shelves = buildPresetShelves(
+		[...published, ...mine.filter((item) => item.saved === "preset")],
+		{ favourites: [], recent: ["a"], playCounts: {} },
+		["screen"],
+		mine
+	)
+	expect(shelves.map((shelf) => shelf.id)).toEqual(["recent", "mine", "featured", "all"])
+	expect(shelves[1].title).toBe("My presets")
+	expect(shelves[1].presets.map(({ id }) => id)).toEqual(["new", "rig", "old"])
+	// Saved items stay out of the audience shelves, but remain in Everything.
+	expect(shelves.find((shelf) => shelf.id === "featured")!.presets.map(({ id }) => id)).toEqual([
+		"a"
+	])
+	expect(shelves.at(-1)!.presets.map(({ id }) => id)).toContain("old")
+	expect(buildPresetShelves(published, emptyUsage, ["screen"]).some((s) => s.id === "mine")).toBe(
+		false
+	)
+})
+
+it("keeps saved and published ids apart in favourites, recents and most played", () => {
+	// A saved item may share its raw id with a published preset without being confused with it.
+	const published = preset("same", { featured: true })
+	const mine = saved("same", 1)
+	const shelves = buildPresetShelves(
+		[published, mine],
+		{
+			favourites: ["saved:same", "setup:rig", "same"],
+			recent: ["setup:rig", "saved:same"],
+			playCounts: { "saved:same": 3, "setup:rig": 7, same: 1 }
+		},
+		["screen"],
+		[mine, saved("rig", 2, undefined, "setup")]
+	)
+	const ids = (shelf: string) =>
+		shelves.find((item) => item.id === shelf)!.presets.map((item) => item.usageId ?? item.id)
+	expect(ids("favourites")).toEqual(["saved:same", "setup:rig", "same"])
+	expect(ids("recent")).toEqual(["setup:rig", "saved:same"])
+	expect(ids("popular")).toEqual(["setup:rig", "saved:same", "same"])
+	expect(shelves[0].presets[0]).toBe(mine)
+})
+
+it("sorts saved items newest first, undated ones by order added", () => {
+	expect(
+		newestFirst([saved("a"), saved("b", 5), saved("c"), saved("d", 9)]).map(({ id }) => id)
+	).toEqual(["d", "b", "c", "a"])
+})
+
+it("matches saved items without an audience to every filter but their devices", () => {
+	const selected = filters()
+	selected.players.add("2+")
+	selected.ages.add("young-child")
+	selected.needs.add("see")
+	expect(matchesAudienceFilters(undefined, selected)).toBe(false)
+	expect(matchesSavedFilters(undefined, selected)).toBe(true)
+	selected.devices.add("gamepad")
+	expect(matchesSavedFilters(undefined, selected)).toBe(false)
+	selected.devices.clear()
+	selected.devices.add("screen")
+	expect(matchesSavedFilters(undefined, selected)).toBe(true)
+	// An inherited audience is judged like a published one.
+	expect(matchesSavedFilters({ players: { min: 1, max: 1 } }, selected)).toBe(false)
 })

@@ -8,6 +8,7 @@ import type IOChainManager from "audiobus/io/IO-chain-manager"
 import { DEFAULT_PRESET_LIBRARY } from "../../../packages/audiobus/io/transformer-presets"
 import { completePresets } from "../source/components/graph/preset-catalogue"
 import { writeLibrary } from "../source/components/graph/saved-presets"
+import { readPresetUsage } from "../source/services/preset-usage"
 import {
 	defineDevice,
 	type DeviceDefinition
@@ -459,4 +460,75 @@ it("narrows by audience chips with OR inside a group and keeps type filters unde
 	chip("devices:camera", false)
 	chip("players:2+", false)
 	expect(document.querySelector("nav")!.textContent).toContain("Great places to start")
+})
+it("lists saved presets and setups on a My presets shelf, newest first, with favourites and plays", async () => {
+	const storage = new Map<string, string>()
+	vi.stubGlobal("localStorage", {
+		getItem: (key: string) => storage.get(key) ?? null,
+		setItem: (key: string, value: string) => storage.set(key, value)
+	})
+	host = document.createElement("div")
+	document.body.append(host)
+	const restoreWorkspace = vi.fn(async () => {})
+	writeLibrary({
+		...structuredClone(DEFAULT_PRESET_LIBRARY),
+		presets: [
+			...DEFAULT_PRESET_LIBRARY.presets,
+			{
+				id: "mine",
+				name: "My lead",
+				category: "Saved presets",
+				description: "A lead",
+				useCase: "Play a lead",
+				steps: [],
+				savedAt: 1
+			} as never
+		],
+		setups: [
+			{
+				id: "rig",
+				name: "My rig",
+				description: "",
+				activeChainId: null,
+				devices: [],
+				chains: [],
+				savedAt: 2
+			} as never
+		]
+	})
+	root = createPresetBrowser({ onApply: vi.fn(), manager: { restoreWorkspace } as never })
+	host.append(root.element)
+	const shelves = () =>
+		[...document.querySelectorAll("nav .preset-shelf")].map((shelf) => ({
+			title: shelf.querySelector("h3")!.textContent,
+			cards: [...shelf.querySelectorAll(".preset-card-title")].map((node) => node.textContent)
+		}))
+	const mine = shelves().find((shelf) => shelf.title === "My presets")!
+	expect(mine.cards).toEqual(["My rig", "My lead"])
+	const titles = shelves().map((shelf) => shelf.title)
+	expect(titles.indexOf("My presets")).toBeLessThan(titles.indexOf("Great places to start"))
+	const press = (label: string) =>
+		runUI(() => {
+			const control = document.querySelector<HTMLButtonElement>(
+				`.preset-shelf [aria-label="${label}"]`
+			)!
+			expect(control).toBeTruthy()
+			control.click()
+		})
+	press("Favourite My lead")
+	expect(readPresetUsage().favourites).toEqual(["saved:mine"])
+	expect(shelves()[0]).toEqual({ title: "Your favourites", cards: ["My lead"] })
+	press("Play My rig")
+	await vi.waitFor(() => expect(readPresetUsage().playCounts).toEqual({ "setup:rig": 1 }))
+	expect(restoreWorkspace).toHaveBeenCalledTimes(1)
+	expect(shelves().find((shelf) => shelf.title === "Play again")!.cards).toEqual(["My rig"])
+})
+
+it("hides the My presets shelf when nothing is saved", () => {
+	vi.stubGlobal("localStorage", { getItem: () => null })
+	host = document.createElement("div")
+	document.body.append(host)
+	root = createPresetBrowser({ onApply: vi.fn() })
+	host.append(root.element)
+	expect(document.querySelector("nav")?.textContent).not.toContain("My presets")
 })

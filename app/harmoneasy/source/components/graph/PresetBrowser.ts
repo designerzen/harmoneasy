@@ -21,11 +21,12 @@ import {
 	gadgetFile,
 	gadgetTextarea
 } from "audiobus/io/device-controls"
-import { publishedPreset } from "../../services/preset-files"
 import {
 	EVENT_PRESET_USAGE_CHANGED,
 	readPresetUsage,
 	recordPresetPlay,
+	savedPresetUsageId,
+	savedSetupUsageId,
 	toggleFavouritePreset
 } from "../../services/preset-usage"
 import {
@@ -33,13 +34,17 @@ import {
 	buildPresetShelves,
 	detectPresetDevices,
 	matchesAudienceFilters,
+	matchesSavedFilters,
+	newestFirst,
 	rankDiscoveryPresets,
+	usageKey,
 	type AudienceFilters,
 	type DiscoveryPreset
 } from "./preset-discovery"
 import type { PresetDevice } from "../../services/preset-audience"
 import { builtinPresetRoute } from "../../services/builtin-preset-pages"
 import { isWorkspacePreset } from "../../services/preset-files"
+import { isUserPresetId, presetAudienceFor } from "../../services/preset-origin"
 import { exportPublishedPreset } from "../../services/preset-export"
 import { getState } from "../../libs/state"
 import { TRANSFORMER_DEFINITIONS } from "audiobus/io/transformer-definitions"
@@ -52,6 +57,8 @@ import {
 	importLibrary,
 	readLibrary,
 	saveSetup,
+	type SavedPreset,
+	type SavedSetup,
 	updatePreset,
 	writeLibrary
 } from "./saved-presets"
@@ -195,7 +202,9 @@ export function createPresetBrowser({
 			value: "",
 			populate(values: { name: string; value: string }[]) {
 				const signature = JSON.stringify([this.value, values])
-				if (signature === previous) {return}
+				if (signature === previous) {
+					return
+				}
 				previous = signature
 				label.replaceChildren(
 					gadgetSelect(
@@ -230,8 +239,11 @@ export function createPresetBrowser({
 			chip.control.dataset.audienceFilter = `${group}:${value}`
 			chip.control.addEventListener(EVENT_CHECKED_CHANGE, (event) => {
 				const values = audienceFilters[group as keyof AudienceFilters]
-				if ((event as CustomEvent<{ value: boolean }>).detail?.value) {values.add(value)}
-				else {values.delete(value)}
+				if ((event as CustomEvent<{ value: boolean }>).detail?.value) {
+					values.add(value)
+				} else {
+					values.delete(value)
+				}
 				render()
 			})
 			fieldset.append(chip.host)
@@ -249,7 +261,9 @@ export function createPresetBrowser({
 	const updateReset = searchReset(searchLabel, search, () => {
 		search.value = category.value = transformer.value = ""
 		selectedTags.clear()
-		for (const values of Object.values(audienceFilters)) {values.clear()}
+		for (const values of Object.values(audienceFilters)) {
+			values.clear()
+		}
 		for (const chip of audienceChips.querySelectorAll<HTMLElement & { checked: boolean }>(
 			"ui-checkbox"
 		)) {
@@ -470,7 +484,9 @@ export function createPresetBrowser({
 	footer.append(applyText, apply)
 	surface.append(header, scroll, footer)
 	const open = () => {
-		if (lazy) {refresh()}
+		if (lazy) {
+			refresh()
+		}
 		dialog?.showModal()
 		search.focus({ preventScroll: true })
 	}
@@ -496,20 +512,42 @@ export function createPresetBrowser({
 		return perform(() => {
 			let result: void | Promise<void>
 			if (setup) {
-				if (onChooseSetup) {result = onChooseSetup(setup)}
-				else if (manager) {result = applySetup(manager, setup)}
-				else {return}
-			} else if (preset) {result = onApply(preset)}
-			else {return}
-			const record = () => recordPresetPlay(preset?.id ?? `setup:${setup!.id}`)
-			if (result) {return Promise.resolve(result).then(record)}
+				if (onChooseSetup) {
+					result = onChooseSetup(setup)
+				} else if (manager) {
+					result = applySetup(manager, setup, preset?.id)
+				} else {
+					return
+				}
+			} else if (preset) {
+				// Discovery bookkeeping stays in the browser; callers get the library preset.
+				const { saved: _saved, usageId: _usageId, ...plain } = preset as DiscoveryPreset
+				result = onApply(plain)
+			} else {
+				return
+			}
+			// Saved presets and setups are counted where they are applied (see saved-presets).
+			if (!preset || isUserPresetId(preset.id)) {
+				return result
+			}
+			const record = () => recordPresetPlay(preset.id)
+			if (result) {
+				return Promise.resolve(result).then(record)
+			}
 			record()
 		})
 	}
 	function selected() {
 		const presets: DiscoveryPreset[] = completePresets(library.presets).map((preset) => ({
 			...preset,
-			audience: publishedPreset(preset.id)?.page.catalogue?.audience
+			audience: presetAudienceFor(preset as SavedPreset),
+			...(isUserPresetId(preset.id)
+				? {
+						saved: "preset" as const,
+						usageId: savedPresetUsageId(preset.id),
+						savedAt: (preset as SavedPreset).savedAt
+					}
+				: {})
 		}))
 		const setup = library.setups.find((item) => `setup:${item.id}` === selection)
 		const preset = setup
@@ -589,7 +627,9 @@ export function createPresetBrowser({
 		const matchesTags = (item: TransformerPreset | PresetSetup, except?: string) => {
 			const groups = new Map<string, string[]>()
 			for (const id of selectedTags) {
-				if (id === except) {continue}
+				if (id === except) {
+					continue
+				}
 				const group = id.split(":")[0]
 				groups.set(group, [...(groups.get(group) ?? []), id])
 			}
@@ -625,13 +665,19 @@ export function createPresetBrowser({
 		const filtered = rankDiscoveryPresets(
 			candidates.filter(
 				(item) =>
-					matchesTags(item) && matchesAudienceFilters(item.audience, audienceFilters)
+					matchesTags(item) &&
+					(item.saved ? matchesSavedFilters : matchesAudienceFilters)(
+						item.audience,
+						audienceFilters
+					)
 			),
 			query,
 			devices
 		)
 		const setups = setupCandidates.filter(
-			(item) => matchesTags(item) && matchesAudienceFilters(undefined, audienceFilters)
+			(item) =>
+				matchesTags(item) &&
+				matchesSavedFilters(presetAudienceFor(item as SavedSetup), audienceFilters)
 		)
 		if (query) {
 			setups.sort((a, b) => discoveryRank(query, b.name) - discoveryRank(query, a.name))
@@ -674,10 +720,14 @@ export function createPresetBrowser({
 				choice.control.setAttribute("aria-pressed", String(selectedTags.has(tag.id)))
 				choice.control.setAttribute("aria-disabled", String(busy))
 				choice.control.addEventListener(EVENT_CHECKED_CHANGE, (event) => {
-					if (busy) {return}
-					if ((event as CustomEvent<{ value: boolean }>).detail?.value)
-						{selectedTags.add(tag.id)}
-					else {selectedTags.delete(tag.id)}
+					if (busy) {
+						return
+					}
+					if ((event as CustomEvent<{ value: boolean }>).detail?.value) {
+						selectedTags.add(tag.id)
+					} else {
+						selectedTags.delete(tag.id)
+					}
 					render()
 					tagGroups
 						.querySelector<HTMLElement>(`[data-tag="${CSS.escape(tag.id)}"]`)
@@ -721,13 +771,14 @@ export function createPresetBrowser({
 				createPresetArtwork({ preset: item }),
 				element("span", "preset-card-title", item.name)
 			)
+			const starred = usage.favourites.includes(usageKey(item))
 			const favourite = button(
-				usage.favourites.includes(item.id) ? "★" : "☆",
-				() => toggleFavouritePreset(item.id),
+				starred ? "★" : "☆",
+				() => toggleFavouritePreset(usageKey(item)),
 				"preset-favourite"
 			)
 			favourite.setAttribute("aria-label", `Favourite ${item.name}`)
-			favourite.setAttribute("aria-pressed", String(usage.favourites.includes(item.id)))
+			favourite.setAttribute("aria-pressed", String(starred))
 			favourite.disabled = busy
 			const action = button(
 				id.startsWith("setup:") || isWorkspacePreset(item) ? "Play" : "Apply",
@@ -761,11 +812,19 @@ export function createPresetBrowser({
 				parent === nav && !filtering && !expandedShelves.has(title)
 					? items.slice(0, 8)
 					: items
-			for (const item of visible)
-				{grid.append(card(item, `preset:${item.id}`, preset?.id === item.id))}
+			for (const item of visible) {
+				const isSetup = item.saved === "setup"
+				grid.append(
+					card(
+						item,
+						`${isSetup ? "setup" : "preset"}:${item.id}`,
+						(isSetup ? setup?.id : preset?.id) === item.id
+					)
+				)
+			}
 			section.append(grid)
-			if (visible.length < items.length)
-				{section.append(
+			if (visible.length < items.length) {
+				section.append(
 					button(
 						`Show all ${items.length}`,
 						() => {
@@ -774,7 +833,8 @@ export function createPresetBrowser({
 						},
 						"preset-show-all"
 					)
-				)}
+				)
+			}
 			parent.append(section)
 		}
 		const filtering = Boolean(
@@ -784,10 +844,23 @@ export function createPresetBrowser({
 			selectedTags.size ||
 			Object.values(audienceFilters).some((values) => values.size)
 		)
+		const setupCards: DiscoveryPreset[] = setups.map((item) => ({
+			...item,
+			category: "Setups",
+			useCase: "",
+			steps: item.chains.flatMap((chain) => chain.steps),
+			audience: presetAudienceFor(item as SavedSetup),
+			saved: "setup",
+			usageId: savedSetupUsageId(item.id),
+			savedAt: (item as SavedSetup).savedAt
+		}))
 		if (filtering) {
-			if (filtered.length) {addSection("Search results", filtered)}
+			if (filtered.length) {
+				addSection("Search results", filtered)
+			}
 		} else {
-			for (const shelf of buildPresetShelves(filtered, usage, devices)) {
+			const mine = newestFirst([...filtered.filter((item) => item.saved), ...setupCards])
+			for (const shelf of buildPresetShelves(filtered, usage, devices, mine)) {
 				if (shelf.id !== "all") {
 					addSection(shelf.title, shelf.presets)
 					continue
@@ -795,20 +868,27 @@ export function createPresetBrowser({
 				const all = element("details", "preset-all")
 				all.append(element("summary", "", `All presets · ${shelf.presets.length}`))
 				const populateAll = () => {
-					if (all.children.length > 1) {return}
+					if (all.children.length > 1) {
+						return
+					}
 					all.append(element("h3", "", "Everything"))
-					for (const name of categories)
-						{addSection(
+					for (const name of categories) {
+						addSection(
 							name,
 							shelf.presets.filter((item) => item.category === name),
 							all
-						)}
+						)
+					}
 				}
 				all.open = allOpen
-				if (allOpen) {populateAll()}
+				if (allOpen) {
+					populateAll()
+				}
 				all.addEventListener(EVENT_TOGGLE, () => {
 					allOpen = all.open
-					if (allOpen) {populateAll()}
+					if (allOpen) {
+						populateAll()
+					}
 				})
 				nav.append(all)
 			}
@@ -816,19 +896,8 @@ export function createPresetBrowser({
 		if (setups.length) {
 			const section = element("section")
 			section.append(element("h3", "", "Setups · multiple chains"))
-			for (const item of setups) {
-				section.append(
-					card(
-						{
-							...item,
-							category: "Setups",
-							useCase: "",
-							steps: item.chains.flatMap((chain) => chain.steps)
-						},
-						`setup:${item.id}`,
-						setup?.id === item.id
-					)
-				)
+			for (const item of setupCards) {
+				section.append(card(item, `setup:${item.id}`, setup?.id === item.id))
 			}
 			nav.append(section)
 		}
