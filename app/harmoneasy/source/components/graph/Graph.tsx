@@ -320,7 +320,7 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 	}
 
 	const fullscreenTriggerRef = React.useRef<HTMLElement | null>(null)
-	const fullscreenDialogRef = React.useRef<HTMLDivElement | null>(null)
+	const fullscreenDialogRef = React.useRef<HTMLDialogElement | null>(null)
 
 	const handleFullscreenMode = useCallback(
 		(nodeId: string) => {
@@ -342,6 +342,12 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 			setFullscreenNodeId(null)
 		}
 	}, [nodes, fullscreenNodeId])
+
+	useEffect(() => {
+		if (fullscreenNodeId) {
+			fullscreenDialogRef.current?.querySelector<HTMLButtonElement>(".device-expand")?.focus()
+		}
+	}, [fullscreenNodeId])
 
 	const exitFullscreenMode = () => {
 		setFullscreenNodeId(null)
@@ -706,6 +712,7 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 	const activeViewportZoom = getViewport().zoom || 1
 
 	return (
+		// oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Delegates pointer and keyboard events from React Flow handles; the shell is not a separate control.
 		<div
 			ref={flowWrapperRef}
 			className="graph-flow-shell"
@@ -825,9 +832,9 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 			}}
 		>
 			{pendingConnection && (
-				<div className="graph-story-banner nodrag nopan" role="status">
+				<div className="graph-story-banner nodrag nopan">
 					<span className="graph-story-step">Step 2 of 2</span>
-					<span>{describeConnectionStory(pendingConnection)}</span>
+					<output>{describeConnectionStory(pendingConnection)}</output>
 					<div className="graph-story-actions">
 						<button
 							type="button"
@@ -841,12 +848,12 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 			)}
 			{pendingMoveNode && (
 				<>
-					<div className="graph-story-banner nodrag nopan" role="status">
+					<div className="graph-story-banner nodrag nopan">
 						<span className="graph-story-step">Step 2 of 2</span>
-						<span>
+						<output>
 							Moving {pendingMoveNode.label} — click anywhere on the canvas to place
 							it, or use Arrow keys then Place here.
-						</span>
+						</output>
 						<div className="graph-story-actions">
 							<button
 								type="button"
@@ -871,12 +878,20 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 							</button>
 						</div>
 					</div>
-					<div
+					<button
+						type="button"
 						className="graph-move-overlay nodrag nopan"
-						role="button"
-						tabIndex={0}
 						aria-label={`Click to place ${pendingMoveNode.label} on canvas`}
 						onClick={(event) => {
+							if (event.detail === 0) {
+								const moving = nodes.find(
+									(item) => item.id === pendingMoveNode.nodeId
+								)
+								if (moving) {
+									commitMoveAtPosition(moving.position)
+								}
+								return
+							}
 							const flowPoint = screenToFlowPosition({
 								x: event.clientX,
 								y: event.clientY
@@ -888,7 +903,7 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 						}}
 					>
 						{movePointer && (
-							<div
+							<span
 								className="graph-move-ghost"
 								aria-hidden="true"
 								style={{
@@ -903,9 +918,9 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 								}}
 							>
 								Place {pendingMoveNode.label} here
-							</div>
+							</span>
 						)}
-					</div>
+					</button>
 				</>
 			)}
 			{((pendingConnection && wireOrigin && wireTarget) ||
@@ -984,10 +999,10 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 				{selectedNode &&
 					ExpandedNode &&
 					createPortal(
-						<div
+						<dialog
+							open
 							ref={fullscreenDialogRef}
 							className="node-viewport-editor nodrag nopan nowheel"
-							role="dialog"
 							aria-modal="true"
 							aria-label={`${selectedNode.data.label || selectedNode.data.input?.name || selectedNode.data.output?.name} settings`}
 							onKeyDown={(event) => {
@@ -1024,7 +1039,7 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 								id={selectedNode.id}
 								data={{ ...selectedNode.data, isFullscreen: true }}
 							/>
-						</div>,
+						</dialog>,
 						document.body
 					)}
 			</ReactFlow>

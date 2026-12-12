@@ -157,7 +157,6 @@ export function DeviceTitleBar({
 					type="button"
 					className="device-expand"
 					onClick={onExpand}
-					autoFocus={expanded}
 					aria-expanded={expanded}
 					title={expandLabel}
 					aria-label={expandLabel}

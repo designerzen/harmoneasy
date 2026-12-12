@@ -29,14 +29,14 @@ function TransformerStatus({ element }: { element: { status: string; statusState
 		return () => clearInterval(interval)
 	}, [element])
 	return (
-		<div role="status" className="transformer-status" data-state={status.state}>
+		<output className="transformer-status" data-state={status.state}>
 			<span className="transformer-status-dot" aria-hidden="true" />
-			<p>
+			<span>
 				{status.state === "disabled"
 					? "Accompaniment is off. Your notes still pass through."
 					: status.text}
-			</p>
-		</div>
+			</span>
+		</output>
 	)
 }
 
@@ -148,7 +148,6 @@ export function TransformerNode(props: any) {
 					type="button"
 					className="device-expand"
 					onClick={handleFullscreen}
-					autoFocus={isFullscreen}
 					aria-expanded={isFullscreen}
 					title={isFullscreen ? "Exit fullscreen transformer" : "Expand transformer"}
 					aria-label={isFullscreen ? "Exit fullscreen transformer" : "Expand transformer"}
@@ -245,6 +244,7 @@ export function TransformerNode(props: any) {
 						style={isVertical ? { top: "80%" } : { left: "80%" }}
 						className="control-connector"
 						tabIndex={0}
+						// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- React Flow Handle owns its div for drag connections; Graph handles Enter/Space.
 						role="button"
 						aria-label={`${props.data.element.name} controls`}
 					/>

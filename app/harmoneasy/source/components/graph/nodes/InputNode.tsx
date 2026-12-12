@@ -130,6 +130,7 @@ export function InputNode(props: any) {
 					type="source"
 					position={isVertical ? Position.Bottom : Position.Right}
 					tabIndex={0}
+					// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- React Flow Handle owns its div for drag connections; Graph handles Enter/Space.
 					role="button"
 					aria-label={`${input.name} output`}
 				/>
@@ -148,6 +149,7 @@ export function InputNode(props: any) {
 						style={isVertical ? { top: "80%" } : { left: "80%" }}
 						className="control-connector"
 						tabIndex={0}
+						// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- React Flow Handle owns its div for drag connections; Graph handles Enter/Space.
 						role="button"
 						aria-label={`${input.name} controls`}
 					/>

@@ -69,6 +69,7 @@ export function ControlSurfaceNode({ id, data }: any) {
 				position={data.layoutMode === "vertical" ? Position.Left : Position.Top}
 				className="control-connector"
 				tabIndex={0}
+				// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- React Flow Handle owns its div for drag connections; Graph handles Enter/Space.
 				role="button"
 				aria-label={`Connect component controls to ${data.surface.name}`}
 			/>

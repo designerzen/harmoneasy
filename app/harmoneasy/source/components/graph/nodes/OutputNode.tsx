@@ -133,6 +133,7 @@ export function OutputNode(props: any) {
 					id={output.audioInput ? "audio-in" : undefined}
 					position={isVertical ? Position.Top : Position.Left}
 					tabIndex={0}
+					// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- React Flow Handle owns its div for drag connections; Graph handles Enter/Space.
 					role="button"
 					aria-label={
 						output.audioInput ? `${output.name} audio in` : `${output.name} input`
@@ -148,6 +149,7 @@ export function OutputNode(props: any) {
 					// Always mounted so the speaker edge finds it if an engine gains audio later.
 					style={{ visibility: hasAudibleOutput(output) ? undefined : "hidden" }}
 					tabIndex={hasAudibleOutput(output) ? 0 : -1}
+					// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- React Flow Handle owns its div for drag connections; Graph handles Enter/Space.
 					role="button"
 					aria-label={`${output.name} audio out`}
 				/>
@@ -166,6 +168,7 @@ export function OutputNode(props: any) {
 						style={isVertical ? { top: "80%" } : { left: "80%" }}
 						className="control-connector"
 						tabIndex={0}
+						// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- React Flow Handle owns its div for drag connections; Graph handles Enter/Space.
 						role="button"
 						aria-label={`${output.name} controls`}
 					/>

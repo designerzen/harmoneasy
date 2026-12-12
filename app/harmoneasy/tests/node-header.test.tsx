@@ -12,7 +12,18 @@ it("keeps the menu open after the first click selects and rerenders its graph no
 	function Node() {
 		const [selection, select] = useState(0)
 		return (
-			<div onClick={() => select((value) => value + 1)}>
+			// oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Mirrors React Flow node selection bubbling from its child buttons.
+			<div
+				onClick={() => select((value) => value + 1)}
+				onKeyDown={(event) => {
+					if (
+						event.target === event.currentTarget &&
+						(event.key === "Enter" || event.key === " ")
+					) {
+						select((value) => value + 1)
+					}
+				}}
+			>
 				<NodeHeader
 					title="Input"
 					removeLabel="Remove input"

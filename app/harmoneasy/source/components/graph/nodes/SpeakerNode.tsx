@@ -13,7 +13,7 @@ export function SpeakerNode({
 }) {
 	const visible = useGraphVisible()
 	const [open, setOpen] = useState(false)
-	const root = useRef<HTMLDivElement>(null)
+	const root = useRef<HTMLFieldSetElement>(null)
 	const outputs = data.outputs
 	useEffect(() => {
 		if (!visible) {
@@ -32,13 +32,7 @@ export function SpeakerNode({
 	}, [outputs, visible])
 	const label = `Speakers, fed by ${outputs.length} audio ${outputs.length === 1 ? "output" : "outputs"}`
 	return (
-		<div
-			ref={root}
-			className="node-speaker graph-node"
-			role="group"
-			aria-label={label}
-			title={label}
-		>
+		<fieldset ref={root} className="node-speaker graph-node" aria-label={label} title={label}>
 			<svg viewBox="0 0 120 80" aria-hidden="true">
 				<g className="speaker-waves">
 					<path d="M18 26a24 24 0 0 0 0 28" />
@@ -73,6 +67,6 @@ export function SpeakerNode({
 				position={data.layoutMode === "vertical" ? Position.Top : Position.Left}
 				isConnectable={false}
 			/>
-		</div>
+		</fieldset>
 	)
 }
