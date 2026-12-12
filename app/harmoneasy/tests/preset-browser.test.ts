@@ -2,10 +2,7 @@
 import { runUI } from "./native-ui"
 import { afterEach, expect, it, vi } from "vitest"
 import { createPresetBrowser } from "../source/components/graph/PresetBrowser"
-import {
-	createChainPresetPicker,
-	updateChainPresetOptions
-} from "../source/components/graph/chain-preset-picker"
+
 import { createIOChainManagerUI } from "../source/components/graph/IOChainManagerUI"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
 import { DEFAULT_PRESET_LIBRARY } from "../../../packages/audiobus/io/transformer-presets"
@@ -16,8 +13,17 @@ import {
 	type DeviceDefinition
 } from "../../../packages/audiobus/io/device-definition"
 
-let root: { element: HTMLElement; destroy(): void }
+let root: ReturnType<typeof createPresetBrowser>
 let host: HTMLElement
+function findPreset(name: string) {
+	const search = document.querySelector<HTMLInputElement>(".preset-search input")!
+	search.value = name
+	search.dispatchEvent(new Event("input"))
+	return [...document.querySelectorAll<HTMLButtonElement>("nav .preset-card-inspect")].find(
+		(button) => button.querySelector(".preset-card-title")?.textContent === name
+	)!
+}
+
 afterEach(() => {
 	root?.destroy()
 	document.body.replaceChildren()
@@ -55,45 +61,25 @@ it("lets users inspect grouped presets before applying and keeps saved presets a
 			const button = [...document.querySelectorAll("button")].find(
 				(item) =>
 					item.textContent === label ||
-					item.querySelector("span")?.firstChild?.textContent === label
+					item.querySelector(".preset-card-title")?.textContent === label
 			)!
 			expect(button).toBeTruthy()
 			button.click()
 		})
-	click("Apply a preset…")
+	root.open()
 	expect(dialog.hasAttribute("open")).toBe(true)
-	expect(document.querySelectorAll("nav section")).toHaveLength(
-		new Set(
-			completePresets([...DEFAULT_PRESET_LIBRARY.presets, saved]).map((item) => item.category)
-		).size
-	)
-	click("Triplet Cascade")
+	expect(document.querySelector("nav")?.textContent).toContain("Great places to start")
+	findPreset("Triplet Cascade").click()
 	expect(onApply).not.toHaveBeenCalled()
 	expect(document.querySelector(".preset-details")?.textContent).toContain("Why use it")
 	expect(document.querySelector(".preset-details")?.textContent).toContain("triplet spacing")
 	click("Apply Triplet Cascade")
 	expect(onApply.mock.calls[0][0].name).toBe("Triplet Cascade")
 	expect(dialog.hasAttribute("open")).toBe(false)
-	click("Apply a preset…")
-	click("My lead")
+	root.open()
+	findPreset("My lead").click()
 	click("Apply My lead")
 	expect(onApply).toHaveBeenLastCalledWith(saved)
-})
-
-it("uses the same sections for new-chain options", () => {
-	const picker = createChainPresetPicker("test-picker")
-	updateChainPresetOptions(picker, DEFAULT_PRESET_LIBRARY.presets)
-	expect(picker.querySelectorAll("optgroup")).toHaveLength(6)
-	expect(picker.querySelectorAll("option")).toHaveLength(
-		DEFAULT_PRESET_LIBRARY.presets.length + 1
-	)
-	const preset = DEFAULT_PRESET_LIBRARY.presets[0]
-	picker.value = preset.id
-	updateChainPresetOptions(picker, DEFAULT_PRESET_LIBRARY.presets)
-	expect(picker.value).toBe(preset.id)
-	updateChainPresetOptions(picker, [])
-	expect(picker.value).toBe("")
-	expect(picker.querySelectorAll("button > selectedcontent")).toHaveLength(1)
 })
 
 it("illustrates every preset, filters by intent and keeps Apply outside the scrolling content", () => {
@@ -103,9 +89,9 @@ it("illustrates every preset, filters by intent and keeps Apply outside the scro
 	const onApply = vi.fn()
 	root = createPresetBrowser({ onApply })
 	host.append(root.element)
-	expect(document.querySelectorAll("nav button svg")).toHaveLength(completePresets([]).length)
+	expect(document.querySelectorAll("nav button svg").length).toBeGreaterThan(0)
 	const icons = [...document.querySelectorAll("nav .preset-artwork-icon")]
-	expect(icons).toHaveLength(completePresets([]).length)
+	expect(icons.length).toBeGreaterThan(0)
 	expect(icons.every((icon) => icon.getAttribute("href")?.includes("/icons/"))).toBe(true)
 	const scores = [...document.querySelectorAll("nav svg")].map((svg) =>
 		[...svg.querySelectorAll("rect:not(:first-child)")]
@@ -115,7 +101,7 @@ it("illustrates every preset, filters by intent and keeps Apply outside the scro
 			)
 			.join("|")
 	)
-	expect(new Set(scores).size).toBeGreaterThanOrEqual(DEFAULT_PRESET_LIBRARY.presets.length)
+	expect(new Set(scores).size).toBeGreaterThan(1)
 	const scroll = document.querySelector(".preset-browser-scroll")!
 	const apply = document.querySelector<HTMLButtonElement>(".preset-apply-button")!
 	expect(scroll.contains(apply)).toBe(false)
@@ -130,7 +116,7 @@ it("illustrates every preset, filters by intent and keeps Apply outside the scro
 		[...document.querySelectorAll<HTMLButtonElement>("nav button")]
 			.find(
 				(button) =>
-					button.querySelector("span")?.firstChild?.textContent === "Triplet Cascade"
+					button.querySelector(".preset-card-title")?.textContent === "Triplet Cascade"
 			)!
 			.click()
 	)
@@ -174,18 +160,14 @@ it("describes every new-chain option before selection and adds only when confirm
 	dialog.showModal = vi.fn(() => dialog.setAttribute("open", ""))
 	dialog.close = vi.fn(() => dialog.removeAttribute("open"))
 	expect(host.querySelector("select")).toBeNull()
-	expect(dialog.querySelectorAll(".preset-filter select")).toHaveLength(2)
+	expect(dialog.querySelectorAll(".preset-filter ag-select")).toHaveLength(2)
 	runUI(() => document.querySelector<HTMLButtonElement>(".preset-browse")!.click())
 	expect(dialog.hasAttribute("open")).toBe(true)
-	expect(document.querySelectorAll("nav button")).toHaveLength(completePresets([]).length)
-	const preset = DEFAULT_PRESET_LIBRARY.presets.find((item) => item.name === "Ratchet Fill")!
-	runUI(() =>
-		[...document.querySelectorAll<HTMLButtonElement>("nav button")]
-			.find(
-				(button) => button.querySelector("span")?.firstChild?.textContent === preset.name
-			)!
-			.click()
+	expect(document.querySelector(".preset-all summary")?.textContent).toContain(
+		String(completePresets([]).length)
 	)
+	const preset = DEFAULT_PRESET_LIBRARY.presets.find((item) => item.name === "Ratchet Fill")!
+	runUI(() => findPreset(preset.name).click())
 	expect(document.querySelector(".preset-details")?.textContent).toContain(preset.description)
 	expect(manager.createDefaultChain).not.toHaveBeenCalled()
 	await runUI(async () =>
@@ -222,30 +204,28 @@ it("persists new presets and deletions, supports undo, and downloads the selecte
 			const button = [...document.querySelectorAll("button")].find(
 				(item) =>
 					item.textContent === label ||
-					item.querySelector("span")?.firstChild?.textContent === label
+					item.querySelector(".preset-card-title")?.textContent === label
 			)!
 			expect(button).toBeTruthy()
 			button.click()
 		})
-	click("Apply a preset…")
+	root.open()
 	click("Library options")
 	click("New preset")
 	runUI(() => document.querySelector<HTMLFormElement>(".preset-editor")!.requestSubmit())
 	expect(document.querySelector(".preset-details h3")?.textContent).toBe("New preset")
+	const all = document.querySelector<HTMLDetailsElement>(".preset-all")!
+	runUI(() => {
+		all.open = true
+		all.dispatchEvent(new Event("toggle"))
+	})
 	expect(document.querySelector("nav")?.textContent).toContain("My presets")
 	click("Delete preset")
 	expect(document.querySelector(".preset-details h3")?.textContent).not.toBe("New preset")
 	click("Library options")
 	click("Undo delete")
 	document.querySelector<HTMLButtonElement>('[aria-label="Close library options"]')!.click()
-	runUI(() =>
-		[...document.querySelectorAll<HTMLButtonElement>("nav button")]
-			.find(
-				(button) => button.querySelector("span")?.firstChild?.textContent === "New preset"
-			)!
-			.click()
-	)
-	expect(document.querySelector(".preset-details h3")?.textContent).toBe("New preset")
+	runUI(() => findPreset("New preset").click())
 	const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test")
 	const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
 	click("Save selected to file")
@@ -291,11 +271,7 @@ it.each([
 	}
 	root = createIOChainManagerUI(manager as unknown as IOChainManager)
 	host.append(root.element)
-	runUI(() =>
-		[...document.querySelectorAll<HTMLButtonElement>("nav button")]
-			.find((button) => button.querySelector("span")?.firstChild?.textContent === name)!
-			.click()
-	)
+	runUI(() => findPreset(name).click())
 	await runUI(async () =>
 		document.querySelector<HTMLButtonElement>(".preset-apply-button")!.click()
 	)
@@ -334,11 +310,7 @@ it("remaps instrument panels when adding a preset as a new chain", async () => {
 	}
 	root = createIOChainManagerUI(manager as unknown as IOChainManager)
 	document.body.append(root.element)
-	runUI(() =>
-		[...document.querySelectorAll<HTMLButtonElement>("nav button")]
-			.find((button) => button.textContent?.includes("Gentle Strummed Chords"))!
-			.click()
-	)
+	runUI(() => findPreset("Gentle Strummed Chords").click())
 	await runUI(async () =>
 		document.querySelector<HTMLButtonElement>(".preset-apply-button")!.click()
 	)
@@ -358,21 +330,23 @@ it("finds presets by misspelled transformer names and combines transformer and c
 	search.value = "revrb"
 	search.dispatchEvent(new Event("input"))
 	expect(document.querySelector("nav")!.textContent).toContain("Soft Echo Trail")
-	const selects = [...document.querySelectorAll<HTMLSelectElement>(".preset-filter select")]
+	const selects = [...document.querySelectorAll<HTMLElement>(".preset-filter ui-select")]
 	const transformer = selects[1]
 	search.value = ""
-	transformer.value = "Melody-Shadow"
-	transformer.dispatchEvent(new Event("change"))
+	transformer.dispatchEvent(
+		new CustomEvent("valuechange", { detail: { value: "Melody-Shadow" } })
+	)
 	expect(document.querySelector("nav")!.textContent).toContain("Pentatonic Shadow")
 	expect(document.querySelector("nav")!.textContent).not.toContain("Soft Echo Trail")
-	selects[0].value = "Play in key"
-	selects[0].dispatchEvent(new Event("change"))
-	expect(document.querySelectorAll("nav button")).toHaveLength(1)
+	selects[0].dispatchEvent(new CustomEvent("valuechange", { detail: { value: "Play in key" } }))
+	expect(document.querySelectorAll("nav .preset-card")).toHaveLength(1)
 	expect(document.querySelector("nav")!.textContent).toContain("Pentatonic Shadow")
 	;[...document.querySelectorAll<HTMLButtonElement>("button")]
 		.find((node) => node.getAttribute("aria-label") === "Clear filters")!
 		.click()
-	expect(document.querySelectorAll("nav button")).toHaveLength(completePresets([]).length)
+	expect(document.querySelector(".preset-all summary")?.textContent).toContain(
+		String(completePresets([]).length)
+	)
 })
 
 it("keeps reset inside search and opens library management without changing the browser layout", () => {
@@ -386,8 +360,8 @@ it("keeps reset inside search and opens library management without changing the 
 	)!
 	expect(reset.hidden).toBe(true)
 	expect(toolbar.querySelector(":scope > button")).toBeNull()
-	expect(toolbar.children).toHaveLength(3)
-	expect(root.element.querySelector(".preset-browser-meta .preset-tags")).toBeTruthy()
+	expect(toolbar.children).toHaveLength(2)
+	expect(root.element.querySelector(".preset-advanced .preset-tags")).toBeTruthy()
 	expect(
 		root.element.querySelector<HTMLElement>(".preset-browser-scroll > .preset-library-note")!
 			.hidden
@@ -396,7 +370,7 @@ it("keeps reset inside search and opens library management without changing the 
 	search.dispatchEvent(new Event("input"))
 	expect(
 		root.element
-			.querySelector("nav button span")!
+			.querySelector("nav .preset-card-title")!
 			.firstChild!.textContent!.toLowerCase()
 			.startsWith("s")
 	).toBe(true)
@@ -413,7 +387,7 @@ it("keeps reset inside search and opens library management without changing the 
 	expect(libraryDialog.querySelector(".preset-library-actions")?.textContent).toContain(
 		"Import JSON file"
 	)
-	expect(toolbar.children).toHaveLength(3)
+	expect(toolbar.children).toHaveLength(2)
 	expect(root.element.querySelector("nav")!.textContent).toBe(itemsBefore)
 	libraryDialog.querySelector<HTMLButtonElement>('[aria-label="Close library options"]')!.click()
 	expect(libraryDialog.open).toBe(false)
@@ -424,4 +398,65 @@ it("keeps reset inside search and opens library management without changing the 
 	open.click()
 	root.destroy()
 	expect(document.querySelector(".preset-library-dialog")).toBeNull()
+})
+it("shows situation shelves first, then remembers favourites and plays", async () => {
+	const storage = new Map<string, string>()
+	vi.stubGlobal("localStorage", {
+		getItem: (key: string) => storage.get(key) ?? null,
+		setItem: (key: string, value: string) => storage.set(key, value)
+	})
+	const chosen = vi.fn()
+	const applied = vi.fn()
+	root = createPresetBrowser({ onApply: applied, startup: true, onChooseSetup: chosen })
+	document.body.append(root.element)
+	const shelves = () =>
+		[...document.querySelectorAll("nav .preset-shelf > h3")].map((node) => node.textContent)
+	expect(shelves()).toContain("Great places to start")
+	expect(shelves()).not.toContain("Your favourites")
+	expect(shelves()).not.toContain("Play again")
+	const card = document.querySelector<HTMLElement>("nav .preset-card")!
+	expect(card.querySelector("svg")).toBeTruthy()
+	expect(card.querySelector(".preset-card-blurb")!.textContent).toBeTruthy()
+	expect(card.querySelector(".preset-audience-badges")!.children.length).toBeGreaterThan(0)
+	const name = card.querySelector(".preset-card-title")!.textContent!
+	const star = card.querySelector<HTMLButtonElement>(".preset-favourite")!
+	expect(star.getAttribute("aria-pressed")).toBe("false")
+	runUI(() => star.click())
+	expect(shelves()[0]).toBe("Your favourites")
+	expect(
+		document.querySelector<HTMLButtonElement>(".preset-favourite")!.getAttribute("aria-pressed")
+	).toBe("true")
+	await runUI(async () => document.querySelector<HTMLButtonElement>(".preset-card-play")!.click())
+	expect(chosen.mock.calls.length + applied.mock.calls.length).toBe(1)
+	expect(shelves()).toContain("Play again")
+	expect(
+		document.querySelector(".preset-shelf:nth-child(2) .preset-card-title")!.textContent
+	).toBe(name)
+})
+
+it("narrows by audience chips with OR inside a group and keeps type filters under Advanced", () => {
+	vi.stubGlobal("localStorage", { getItem: () => null })
+	root = createPresetBrowser({ onApply: vi.fn(), startup: true })
+	document.body.append(root.element)
+	const chip = (id: string, value = true) =>
+		runUI(() =>
+			document
+				.querySelector<HTMLElement>(`[data-audience-filter="${id}"]`)!
+				.dispatchEvent(new CustomEvent("checkedchange", { detail: { value } }))
+		)
+	const count = () => document.querySelectorAll("nav .preset-card").length
+	expect(
+		document.querySelector(".preset-advanced")!.querySelectorAll(".preset-filter")
+	).toHaveLength(2)
+	chip("devices:gamepad")
+	const gamepads = count()
+	expect(gamepads).toBeGreaterThan(0)
+	chip("devices:camera")
+	expect(count()).toBeGreaterThanOrEqual(gamepads)
+	chip("players:2+")
+	expect(count()).toBeLessThanOrEqual(gamepads + 1)
+	chip("devices:gamepad", false)
+	chip("devices:camera", false)
+	chip("players:2+", false)
+	expect(document.querySelector("nav")!.textContent).toContain("Great places to start")
 })

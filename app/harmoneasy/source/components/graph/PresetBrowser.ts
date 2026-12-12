@@ -2,13 +2,42 @@ import type IOChainManager from "audiobus/io/IO-chain-manager"
 import type { TransformerPreset, PresetSetup, PresetLibrary } from "audiobus/io/preset-library"
 import {
 	EVENT_CLOSE,
+	EVENT_CHECKED_CHANGE,
+	EVENT_GAMEPAD_CONNECTED,
+	EVENT_GAMEPAD_DISCONNECTED,
+	EVENT_DEVICE_CHANGE,
+	EVENT_TOGGLE,
 	EVENT_PRESET_LIBRARY_UPDATED,
 	EVENT_STORAGE
 } from "audiobus/events/event-constants"
-import { createPresetDetails } from "./PresetDetails"
+import { createPresetDetails, createAudienceBadges } from "./PresetDetails"
 import { createPresetArtwork } from "./PresetArtwork"
 import { completePresets, presetSetup } from "./preset-catalogue"
 import { presetTags } from "./preset-tags"
+import {
+	gadgetInput,
+	gadgetSelect,
+	gadgetCheckbox,
+	gadgetFile,
+	gadgetTextarea
+} from "audiobus/io/device-controls"
+import { publishedPreset } from "../../services/preset-files"
+import {
+	EVENT_PRESET_USAGE_CHANGED,
+	readPresetUsage,
+	recordPresetPlay,
+	toggleFavouritePreset
+} from "../../services/preset-usage"
+import {
+	AUDIENCE_FILTERS,
+	buildPresetShelves,
+	detectPresetDevices,
+	matchesAudienceFilters,
+	rankDiscoveryPresets,
+	type AudienceFilters,
+	type DiscoveryPreset
+} from "./preset-discovery"
+import type { PresetDevice } from "../../services/preset-audience"
 import { builtinPresetRoute } from "../../services/builtin-preset-pages"
 import { isWorkspacePreset } from "../../services/preset-files"
 import { exportPublishedPreset } from "../../services/preset-export"
@@ -26,14 +55,13 @@ import {
 	updatePreset,
 	writeLibrary
 } from "./saved-presets"
-import { element, button, option, searchReset } from "./dom"
+import { element, button, searchReset } from "./dom"
 import { setButtonBusy } from "../../libs/loader"
 
 export interface PresetBrowserOptions {
 	manager?: IOChainManager
 	onApply: (preset: TransformerPreset) => void | Promise<void>
 	createChain?: boolean
-	hideTrigger?: boolean
 	startup?: boolean
 	lazy?: boolean
 	onChooseSetup?: (setup: PresetSetup) => void | Promise<void>
@@ -43,7 +71,6 @@ export function createPresetBrowser({
 	manager,
 	onApply,
 	createChain = false,
-	hideTrigger = false,
 	startup = false,
 	lazy = false,
 	onChooseSetup
@@ -61,8 +88,17 @@ export function createPresetBrowser({
 	let busy = false,
 		destroyed = false
 	let editor: { kind: "presets" | "setups"; id: string; json: string } | null = null
+	let devices: PresetDevice[] = ["screen", "computer-keyboard"]
+	let allOpen = false
+	const expandedShelves = new Set<string>()
+	const audienceFilters: AudienceFilters = {
+		players: new Set(),
+		ages: new Set(),
+		devices: new Set(),
+		needs: new Set()
+	}
 	const host = element(
-		startup ? "section" : "button",
+		startup ? "section" : createChain ? "button" : "span",
 		startup ? "preset-browser preset-browser-inline" : ""
 	)
 	const dialog = startup ? null : element("dialog", "preset-browser")
@@ -140,35 +176,86 @@ export function createPresetBrowser({
 		)
 	}
 	const searchLabel = element("div", "preset-search")
-	const search = element("input")
+	const searchField = gadgetInput("Search presets")
+	const search = searchField.control
 	search.type = "search"
 	search.placeholder = "Search sounds, moods or ideas…"
 	search.autofocus = startup
 	search.setAttribute("aria-label", "Search presets")
-	searchLabel.append(element("span", "sr-only", "Search presets"), search)
+	searchLabel.append(searchField.host)
+	const advanced = element("details", "preset-advanced")
+	advanced.append(element("summary", "", "Advanced"))
+	const advancedFilters = element("div", "preset-advanced-filters")
+	advanced.append(advancedFilters)
 	const makeFilter = (name: string, all: string) => {
-		const label = element("label", "preset-filter")
-		const select = element("select")
-		select.setAttribute("aria-label", name)
-		select.title = name
-		select.append(option(all, ""))
-		label.append(element("span", "sr-only", name), select)
-		toolbar.append(label)
-		select.onchange = () => render()
-		return select
+		const label = element("div", "preset-filter")
+		advancedFilters.append(label)
+		let previous = ""
+		return {
+			value: "",
+			populate(values: { name: string; value: string }[]) {
+				const signature = JSON.stringify([this.value, values])
+				if (signature === previous) return
+				previous = signature
+				label.replaceChildren(
+					gadgetSelect(
+						name,
+						[{ name: all, value: "" }, ...values],
+						this.value,
+						(value) => {
+							this.value = value
+							render()
+						}
+					).host
+				)
+			}
+		}
 	}
 	toolbar.append(searchLabel)
 	const category = makeFilter("Preset type", "All preset types")
 	const transformer = makeFilter("Transformer", "All transformers")
+	const audienceChips = element("div", "preset-audience-filters")
+	for (const [group, choices] of Object.entries(AUDIENCE_FILTERS)) {
+		const fieldset = element("fieldset")
+		fieldset.append(
+			element(
+				"legend",
+				"",
+				{ players: "Players", ages: "Age", devices: "Devices", needs: "Needs" }[group]
+			)
+		)
+		for (const [value, label] of choices) {
+			const chip = gadgetCheckbox(label, false)
+			chip.host.classList.add("preset-audience-chip")
+			chip.control.dataset.audienceFilter = `${group}:${value}`
+			chip.control.addEventListener(EVENT_CHECKED_CHANGE, (event) => {
+				const values = audienceFilters[group as keyof AudienceFilters]
+				if ((event as CustomEvent<{ value: boolean }>).detail?.value) values.add(value)
+				else values.delete(value)
+				render()
+			})
+			fieldset.append(chip.host)
+		}
+		audienceChips.append(fieldset)
+	}
+	toolbar.append(advanced)
 	const selectedTags = new Set<string>()
 	const tagFilters = element("details", "preset-tags")
 	const tagSummary = element("summary", "", "Filter by tags")
 	const tagGroups = element("div", "preset-tag-groups")
 	tagFilters.append(tagSummary, tagGroups)
+	advanced.append(tagFilters)
 	search.oninput = () => render()
 	const updateReset = searchReset(searchLabel, search, () => {
 		search.value = category.value = transformer.value = ""
 		selectedTags.clear()
+		for (const values of Object.values(audienceFilters)) values.clear()
+		for (const chip of audienceChips.querySelectorAll<HTMLElement & { checked: boolean }>(
+			"ui-checkbox"
+		)) {
+			chip.checked = false
+			chip.removeAttribute("default-checked")
+		}
 		render()
 	})
 	const resultCount = element("p", "preset-library-note")
@@ -194,15 +281,8 @@ export function createPresetBrowser({
 		}
 	})
 	const toolActions = element("div", "preset-library-actions")
-	const fileInput = element("input", "sr-only")
-	fileInput.type = "file"
-	fileInput.accept = ".json,application/json"
-	fileInput.tabIndex = -1
-	fileInput.setAttribute("aria-hidden", "true")
-	fileInput.setAttribute("aria-label", "Import preset library")
-	fileInput.onchange = async () => {
-		const file = fileInput.files?.[0]
-		if (!file || busy) {
+	const importFile = gadgetFile("Import JSON file", ".json,application/json", async ([file]) => {
+		if (busy) {
 			return
 		}
 		busy = true
@@ -217,24 +297,24 @@ export function createPresetBrowser({
 		} catch (error) {
 			message = error instanceof Error ? error.message : String(error)
 		} finally {
-			fileInput.value = ""
+			importFile.control.value = []
 			busy = false
 			if (!destroyed) {
 				render()
 			}
 		}
-	}
+	})
+	const fileHost = importFile.host
 	const saveForm = element("form", "preset-setup-save")
 	saveForm.hidden = true
-	const setupName = element("input")
+	const setupField = gadgetInput("Setup name")
+	const setupName = setupField.control
 	setupName.required = true
 	setupName.maxLength = 80
-	const setupLabel = element("label", "", "Setup name ")
-	setupLabel.append(setupName)
 	const saveSetupButton = element("button", "", "Save setup")
 	saveSetupButton.type = "submit"
 	saveForm.append(
-		setupLabel,
+		setupField.host,
 		saveSetupButton,
 		button("Cancel", () => {
 			saveForm.hidden = true
@@ -255,8 +335,7 @@ export function createPresetBrowser({
 	}
 	toolActions.append(
 		button("Save library to file", () => run(() => downloadLibrary(exportLibrary()))),
-		button("Import JSON file", () => fileInput.click()),
-		fileInput,
+		fileHost,
 		button("New preset", () => {
 			const item: TransformerPreset = {
 				id: crypto.randomUUID(),
@@ -284,12 +363,11 @@ export function createPresetBrowser({
 	const publishForm = element("form", "preset-setup-save")
 	publishForm.hidden = true
 	const publishField = (labelText: string, initial: string) => {
-		const label = element("label", "", labelText)
-		const input = element("input")
+		const field = gadgetInput(labelText)
+		const input = field.control
 		input.value = initial
 		input.required = true
-		label.append(input)
-		publishForm.append(label)
+		publishForm.append(field.host)
 		return input
 	}
 	const publishName = publishField("Preset name ", "My performance")
@@ -377,42 +455,33 @@ export function createPresetBrowser({
 	const preview = element("div", "preset-preview")
 	content.append(nav, preview)
 	const meta = element("div", "preset-browser-meta")
-	meta.append(resultCount, tagFilters, openTools)
-	scroll.append(toolbar, meta, status, content)
+	meta.append(resultCount, openTools)
+	scroll.append(toolbar, audienceChips, meta, status, content)
 	const footer = element("footer", "preset-apply-bar")
 	const applyText = element("p")
 	const apply = button(
 		"",
 		() => {
 			const { preset, setup } = selected()
-			void perform(() =>
-				setup
-					? onChooseSetup
-						? onChooseSetup(setup)
-						: manager
-							? applySetup(manager, setup)
-							: undefined
-					: preset
-						? onApply(preset)
-						: undefined
-			)
+			void play(preset, setup)
 		},
 		"preset-apply-button primary"
 	)
 	footer.append(applyText, apply)
 	surface.append(header, scroll, footer)
+	const open = () => {
+		if (lazy) refresh()
+		dialog?.showModal()
+		search.focus({ preventScroll: true })
+	}
 	if (dialog) {
-		const trigger = host as HTMLButtonElement
-		trigger.type = "button"
-		trigger.className = `preset-browse${createChain ? " secondary-action" : ""}`
-		trigger.textContent = createChain ? "New" : "Apply a preset…"
-		trigger.onclick = () => {
-			if (lazy) {
-				refresh()
-			}
-			dialog.showModal()
-			const searchInput = surface.querySelector<HTMLElement>('input[type="search"]')
-			;(searchInput ?? apply).focus({ preventScroll: true })
+		if (createChain) {
+			const trigger = host as HTMLButtonElement
+			trigger.type = "button"
+			trigger.className = `preset-browse${createChain ? " secondary-action" : ""}`
+			trigger.textContent = "New"
+			trigger.onclick = open
+			trigger.setAttribute("aria-label", "Add new chain")
 		}
 		if (lazy) {
 			dialog.addEventListener(EVENT_CLOSE, () => {
@@ -420,15 +489,28 @@ export function createPresetBrowser({
 				preview.replaceChildren()
 			})
 		}
-		trigger.hidden = hideTrigger
-		if (createChain) {
-			trigger.setAttribute("aria-label", "Add new chain")
-		}
 		document.body.append(dialog)
 	}
 	document.body.append(tools)
+	function play(preset?: TransformerPreset, setup?: PresetSetup) {
+		return perform(() => {
+			let result: void | Promise<void>
+			if (setup) {
+				if (onChooseSetup) result = onChooseSetup(setup)
+				else if (manager) result = applySetup(manager, setup)
+				else return
+			} else if (preset) result = onApply(preset)
+			else return
+			const record = () => recordPresetPlay(preset?.id ?? `setup:${setup!.id}`)
+			if (result) return Promise.resolve(result).then(record)
+			record()
+		})
+	}
 	function selected() {
-		const presets = completePresets(library.presets)
+		const presets: DiscoveryPreset[] = completePresets(library.presets).map((preset) => ({
+			...preset,
+			audience: publishedPreset(preset.id)?.page.catalogue?.audience
+		}))
 		const setup = library.setups.find((item) => `setup:${item.id}` === selection)
 		const preset = setup
 			? undefined
@@ -441,7 +523,13 @@ export function createPresetBrowser({
 	}
 	function render() {
 		updateReset(
-			Boolean(search.value || category.value || transformer.value || selectedTags.size)
+			Boolean(
+				search.value ||
+				category.value ||
+				transformer.value ||
+				selectedTags.size ||
+				Object.values(audienceFilters).some((values) => values.size)
+			)
 		)
 		const current = selected()
 		const { presets } = current
@@ -451,17 +539,7 @@ export function createPresetBrowser({
 			...new Set(categories.map((value) => value.replace(/^Activities · /, ""))),
 			...((!createChain || startup) && library.setups.length ? ["Setups"] : [])
 		]
-		if (
-			JSON.stringify([...category.options].slice(1).map((option) => option.value)) !==
-			JSON.stringify(values)
-		) {
-			const previous = category.value
-			category.replaceChildren(
-				option("All preset types", ""),
-				...values.map((value) => option(value, value))
-			)
-			category.value = previous
-		}
+		category.populate(values.map((value) => ({ name: value, value })))
 		const types = [
 			...new Set([
 				...presets.flatMap((item) => item.steps.map((step) => step.type)),
@@ -474,23 +552,19 @@ export function createPresetBrowser({
 				TRANSFORMER_DEFINITIONS[b]?.name ?? b
 			)
 		)
-		if (
-			JSON.stringify([...transformer.options].slice(1).map((item) => item.value)) !==
-			JSON.stringify(types)
-		) {
-			const previous = transformer.value
-			transformer.replaceChildren(
-				option("All transformers", ""),
-				...types.map((type) => option(TRANSFORMER_DEFINITIONS[type]?.name ?? type, type))
-			)
-			transformer.value = previous
-		}
+		transformer.populate(
+			types.map((type) => ({
+				name: TRANSFORMER_DEFINITIONS[type]?.name ?? type,
+				value: type
+			}))
+		)
 		const matches = (
 			item: {
 				name: string
 				description: string
 				category?: string
 				useCase?: string
+				audience?: DiscoveryPreset["audience"]
 				steps?: TransformerPreset["steps"]
 			},
 			labels: string[] = []
@@ -501,6 +575,7 @@ export function createPresetBrowser({
 				item.description,
 				item.category,
 				item.useCase,
+				item.audience?.blurb,
 				...labels,
 				...(item.steps?.flatMap((step) => [
 					step.type,
@@ -511,10 +586,17 @@ export function createPresetBrowser({
 		const tags = new Map(
 			[...presets, ...library.setups].map((item) => [item, presetTags(item)])
 		)
-		const matchesTags = (item: TransformerPreset | PresetSetup, except?: string) =>
-			[...selectedTags].every(
-				(id) => id === except || tags.get(item)!.some((tag) => tag.id === id)
+		const matchesTags = (item: TransformerPreset | PresetSetup, except?: string) => {
+			const groups = new Map<string, string[]>()
+			for (const id of selectedTags) {
+				if (id === except) continue
+				const group = id.split(":")[0]
+				groups.set(group, [...(groups.get(group) ?? []), id])
+			}
+			return [...groups.values()].every((ids) =>
+				ids.some((id) => tags.get(item)!.some((tag) => tag.id === id))
 			)
+		}
 		const candidates = presets.filter(
 			(item) =>
 				matches(
@@ -540,10 +622,18 @@ export function createPresetBrowser({
 						)
 					})
 		const query = search.value.trim()
-		const filtered = candidates.filter((item) => matchesTags(item))
-		const setups = setupCandidates.filter((item) => matchesTags(item))
+		const filtered = rankDiscoveryPresets(
+			candidates.filter(
+				(item) =>
+					matchesTags(item) && matchesAudienceFilters(item.audience, audienceFilters)
+			),
+			query,
+			devices
+		)
+		const setups = setupCandidates.filter(
+			(item) => matchesTags(item) && matchesAudienceFilters(undefined, audienceFilters)
+		)
 		if (query) {
-			filtered.sort((a, b) => discoveryRank(query, b.name) - discoveryRank(query, a.name))
 			setups.sort((a, b) => discoveryRank(query, b.name) - discoveryRank(query, a.name))
 		}
 		if ((!preset || !filtered.includes(preset)) && (!setup || !setups.includes(setup))) {
@@ -577,24 +667,22 @@ export function createPresetBrowser({
 						tags.get(item)!.some((value) => value.id === tag.id) &&
 						matchesTags(item, tag.id)
 				).length
-				const chip = button(
-					`${tag.label} (${count})`,
-					() => {
-						if (selectedTags.has(tag.id)) {
-							selectedTags.delete(tag.id)
-						} else {
-							selectedTags.add(tag.id)
-						}
-						render()
-						tagGroups
-							.querySelector<HTMLButtonElement>(`[data-tag="${CSS.escape(tag.id)}"]`)
-							?.focus({ preventScroll: true })
-					},
-					"preset-tag"
-				)
-				chip.dataset.tag = tag.id
-				chip.setAttribute("aria-pressed", String(selectedTags.has(tag.id)))
-				chip.disabled = busy || (!count && !selectedTags.has(tag.id))
+				const choice = gadgetCheckbox(`${tag.label} (${count})`, selectedTags.has(tag.id))
+				const chip = choice.host
+				chip.classList.add("preset-tag")
+				choice.control.dataset.tag = tag.id
+				choice.control.setAttribute("aria-pressed", String(selectedTags.has(tag.id)))
+				choice.control.setAttribute("aria-disabled", String(busy))
+				choice.control.addEventListener(EVENT_CHECKED_CHANGE, (event) => {
+					if (busy) return
+					if ((event as CustomEvent<{ value: boolean }>).detail?.value)
+						selectedTags.add(tag.id)
+					else selectedTags.delete(tag.id)
+					render()
+					tagGroups
+						.querySelector<HTMLElement>(`[data-tag="${CSS.escape(tag.id)}"]`)
+						?.focus({ preventScroll: true })
+				})
 				fieldset.append(chip)
 			}
 			tagGroups.append(fieldset)
@@ -621,33 +709,109 @@ export function createPresetBrowser({
 				})
 			}
 		}
-		const card = (item: TransformerPreset, id: string, active: boolean) => {
-			const node = button("", () => choose(id))
-			node.dataset.presetId = id
-			node.disabled = busy
-			node.setAttribute("aria-pressed", String(active))
-			node.setAttribute("aria-current", active ? "true" : "false")
-			const label = element("span", "", item.name)
-			if (id.startsWith("preset:")) {
-				label.append(element("small", "preset-list-description", item.description))
-			}
-			node.append(createPresetArtwork({ preset: item, compact: true }), label)
+		const usage = readPresetUsage()
+		const card = (item: DiscoveryPreset, id: string, active: boolean) => {
+			const node = element("article", "preset-card")
+			const inspect = button("", () => choose(id), "preset-card-inspect")
+			inspect.dataset.presetId = id
+			inspect.disabled = busy
+			inspect.setAttribute("aria-current", active ? "true" : "false")
+			inspect.setAttribute("aria-label", `Explore ${item.name}`)
+			inspect.append(
+				createPresetArtwork({ preset: item }),
+				element("span", "preset-card-title", item.name)
+			)
+			const favourite = button(
+				usage.favourites.includes(item.id) ? "★" : "☆",
+				() => toggleFavouritePreset(item.id),
+				"preset-favourite"
+			)
+			favourite.setAttribute("aria-label", `Favourite ${item.name}`)
+			favourite.setAttribute("aria-pressed", String(usage.favourites.includes(item.id)))
+			favourite.disabled = busy
+			const action = button(
+				id.startsWith("setup:") || isWorkspacePreset(item) ? "Play" : "Apply",
+				() => {
+					selection = id
+					const chosen = selected()
+					void play(chosen.preset, chosen.setup)
+				},
+				"preset-card-play primary"
+			)
+			action.setAttribute("aria-label", `${action.textContent} ${item.name}`)
+			action.disabled =
+				busy ||
+				!!storageError ||
+				((id.startsWith("setup:") || isWorkspacePreset(item)) && !manager && !onChooseSetup)
+			const actions = element("div", "preset-card-actions")
+			actions.append(favourite, action)
+			node.append(
+				inspect,
+				element("p", "preset-card-blurb", item.audience?.blurb || item.description),
+				createAudienceBadges(item.audience),
+				actions
+			)
 			return node
 		}
-		const orderedCategories = query
-			? [...new Set(filtered.map((item) => item.category))]
-			: categories
-		for (const name of orderedCategories) {
-			const items = filtered.filter((item) => item.category === name)
-			if (!items.length) {
-				continue
+		const addSection = (title: string, items: DiscoveryPreset[], parent: HTMLElement = nav) => {
+			const section = element("section", "preset-shelf")
+			section.append(element("h3", "", title))
+			const grid = element("div", "preset-card-grid")
+			const visible =
+				parent === nav && !filtering && !expandedShelves.has(title)
+					? items.slice(0, 8)
+					: items
+			for (const item of visible)
+				grid.append(card(item, `preset:${item.id}`, preset?.id === item.id))
+			section.append(grid)
+			if (visible.length < items.length)
+				section.append(
+					button(
+						`Show all ${items.length}`,
+						() => {
+							expandedShelves.add(title)
+							render()
+						},
+						"preset-show-all"
+					)
+				)
+			parent.append(section)
+		}
+		const filtering = Boolean(
+			query ||
+			category.value ||
+			transformer.value ||
+			selectedTags.size ||
+			Object.values(audienceFilters).some((values) => values.size)
+		)
+		if (filtering) {
+			if (filtered.length) addSection("Search results", filtered)
+		} else {
+			for (const shelf of buildPresetShelves(filtered, usage, devices)) {
+				if (shelf.id !== "all") {
+					addSection(shelf.title, shelf.presets)
+					continue
+				}
+				const all = element("details", "preset-all")
+				all.append(element("summary", "", `All presets · ${shelf.presets.length}`))
+				const populateAll = () => {
+					if (all.children.length > 1) return
+					all.append(element("h3", "", "Everything"))
+					for (const name of categories)
+						addSection(
+							name,
+							shelf.presets.filter((item) => item.category === name),
+							all
+						)
+				}
+				all.open = allOpen
+				if (allOpen) populateAll()
+				all.addEventListener(EVENT_TOGGLE, () => {
+					allOpen = all.open
+					if (allOpen) populateAll()
+				})
+				nav.append(all)
 			}
-			const section = element("section")
-			section.append(element("h3", "", name))
-			for (const item of items) {
-				section.append(card(item, `preset:${item.id}`, preset?.id === item.id))
-			}
-			nav.append(section)
 		}
 		if (setups.length) {
 			const section = element("section")
@@ -686,15 +850,14 @@ export function createPresetBrowser({
 				"",
 				`Edit ${editing.kind === "presets" ? "preset" : "setup"} JSON`
 			)
-			const text = element("textarea")
+			const { host: textHost, control: text } = gadgetTextarea("Edit JSON", 20)
 			text.required = true
-			text.rows = 20
 			text.spellcheck = false
 			text.value = editing.json
 			text.oninput = () => {
 				editing.json = text.value
 			}
-			label.append(text)
+			label.append(textHost)
 			const save = element("button", "", "Save changes")
 			save.type = "submit"
 			form.append(
@@ -734,9 +897,18 @@ export function createPresetBrowser({
 			text.focus()
 		} else {
 			if (preset) {
-				preview.append(createPresetDetails(preset))
+				const article = createPresetDetails(preset)
+				const playButton = button(
+					isWorkspacePreset(preset) ? "Play" : "Apply",
+					() => void play(preset, setup),
+					"preset-preview-play primary"
+				)
+				playButton.disabled =
+					busy || !!storageError || (!!setup && !manager && !onChooseSetup)
+				article.querySelector(".preset-steps")?.before(playButton)
+				preview.append(article)
 			}
-			if (setup) {
+			if (setup && !preset) {
 				const article = element("article", "preset-details")
 				article.append(
 					createPresetArtwork({
@@ -898,15 +1070,33 @@ export function createPresetBrowser({
 	}
 	window.addEventListener(EVENT_PRESET_LIBRARY_UPDATED, onExternalRefresh)
 	window.addEventListener(EVENT_STORAGE, onExternalRefresh)
+	window.addEventListener(EVENT_PRESET_USAGE_CHANGED, onExternalRefresh)
+	const updateDevices = () => {
+		void detectPresetDevices().then((next) => {
+			if (!destroyed) {
+				devices = next
+				render()
+			}
+		})
+	}
+	window.addEventListener(EVENT_GAMEPAD_CONNECTED, updateDevices)
+	window.addEventListener(EVENT_GAMEPAD_DISCONNECTED, updateDevices)
+	navigator.mediaDevices?.addEventListener(EVENT_DEVICE_CHANGE, updateDevices)
+	updateDevices()
 	if (!lazy || !dialog) {
 		refresh()
 	}
 	return {
 		element: host,
+		open,
 		destroy() {
 			destroyed = true
 			window.removeEventListener(EVENT_PRESET_LIBRARY_UPDATED, onExternalRefresh)
 			window.removeEventListener(EVENT_STORAGE, onExternalRefresh)
+			window.removeEventListener(EVENT_PRESET_USAGE_CHANGED, onExternalRefresh)
+			window.removeEventListener(EVENT_GAMEPAD_CONNECTED, updateDevices)
+			window.removeEventListener(EVENT_GAMEPAD_DISCONNECTED, updateDevices)
+			navigator.mediaDevices?.removeEventListener(EVENT_DEVICE_CHANGE, updateDevices)
 			tools.remove()
 			dialog?.remove()
 			host.remove()

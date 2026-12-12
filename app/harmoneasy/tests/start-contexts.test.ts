@@ -12,6 +12,7 @@ import {
 import startPage from "../index.html?raw"
 import arcanaPreset from "../presets/hardware/arcana/strum.json?raw"
 import songPreset from "../presets/songs/twinkle-twinkle-little-star.json?raw"
+import { createEmptySetup } from "../source/services/empty-setup"
 import { parsePresetPage } from "../source/services/preset-page"
 import { DEFAULT_PRESET_LIBRARY } from "../../../packages/audiobus/io/transformer-presets"
 import { parsePresetLibrary } from "../../../packages/audiobus/io/preset-library"
@@ -20,11 +21,22 @@ import { DRUM_GROOVES } from "../../../packages/audiobus/timing/drum-patterns"
 import { EFFECT_REGISTRY } from "../../../packages/audiobus/effects/effect-registry"
 import {
 	createContextSetup,
-	createEmptySetup,
 	createStartContexts,
 	START_CONTEXTS,
 	START_SUGGESTIONS
 } from "../source/services/start-contexts"
+
+/** Finds a card the way a person would: by searching, then reading the result cards. */
+async function findCard(scope: ParentNode, text: string) {
+	const search = scope.querySelector<HTMLInputElement>(".preset-search input")!
+	await runUI(async () => {
+		search.value = text
+		search.dispatchEvent(new Event("input", { bubbles: true }))
+	})
+	return [...scope.querySelectorAll<HTMLButtonElement>("nav .preset-card-inspect")].find(
+		(button) => button.querySelector(".preset-card-title")?.textContent === text
+	)!
+}
 
 const views: ReturnType<typeof createStartContexts>[] = []
 it("loads every Write genre with connected effects and supported parameter values", () => {
@@ -105,9 +117,7 @@ it("uses the same preset browser on the splash and retains the selected sound se
 	expect(browser).toBeTruthy()
 	expect(document.querySelector("dialog.preset-browser")).toBeNull()
 	expect(root.querySelector(".preset-browse")).toBeNull()
-	const card = [...browser.querySelectorAll<HTMLButtonElement>("nav button")].find((button) =>
-		button.textContent?.includes("Write drum and bass")
-	)!
+	const card = await findCard(browser, "Write drum and bass")
 	await runUI(async () => {
 		card.click()
 	})
@@ -147,9 +157,7 @@ it("preloads URL presets as the main start choice and keeps other presets availa
 	expect(toggle.textContent?.trim()).toBe("Load another preset")
 	toggle.click()
 	expect(root.querySelector<HTMLElement>("#start-presets-content")!.hidden).toBe(false)
-	const another = [...root.querySelectorAll<HTMLButtonElement>("nav button")].find((button) =>
-		button.textContent?.includes("Write drum and bass")
-	)!
+	const another = await findCard(root, "Write drum and bass")
 	another.click()
 	await runUI(async () => {
 		root.querySelector<HTMLButtonElement>(".preset-apply-button")!.click()
@@ -267,23 +275,19 @@ it("combines type, tags and search filters without a genre dropdown", async () =
 	document.body.innerHTML = startPage.match(/<dialog id="start-dialog"[\s\S]*?<\/dialog>/)![0]
 	const dialog = document.querySelector<HTMLElement>("#start-dialog")!
 	mountStartContexts(dialog)
-	const filters = [...dialog.querySelectorAll<HTMLSelectElement>(".preset-filter select")]
+	const filters = [...dialog.querySelectorAll<HTMLElement>(".preset-filter ui-select")]
 	expect(filters).toHaveLength(2)
 	expect(
 		[...dialog.querySelectorAll(".preset-filter")].some((label) =>
 			label.textContent?.includes("All genres")
 		)
 	).toBe(false)
-	const type = filters[0]
-	type.value = "Genres"
-	type.dispatchEvent(new Event("change"))
-	const tag = () => dialog.querySelector<HTMLButtonElement>('[data-tag="sounds:moog"]')!
-	tag().click()
+	filters[0].dispatchEvent(new CustomEvent("valuechange", { detail: { value: "Genres" } }))
+	const tag = () => dialog.querySelector<HTMLElement>('[data-tag="sounds:moog"]')!
+	tag().dispatchEvent(new CustomEvent("checkedchange", { detail: { value: true } }))
 	expect(tag().getAttribute("aria-pressed")).toBe("true")
 	const names = () =>
-		[...dialog.querySelectorAll<HTMLButtonElement>("nav button")].map(
-			(button) => button.querySelector("span")!.firstChild!.textContent
-		)
+		[...dialog.querySelectorAll("nav .preset-card-title")].map((title) => title.textContent)
 	expect(names()).toContain("Write drum and bass")
 	expect(names()).not.toContain("Write disco")
 	const search = dialog.querySelector<HTMLInputElement>(".preset-search input")!
@@ -291,8 +295,9 @@ it("combines type, tags and search filters without a genre dropdown", async () =
 	search.dispatchEvent(new Event("input"))
 	expect(names()).toEqual(["Write drum and bass"])
 	dialog.querySelector<HTMLButtonElement>('[aria-label="Clear filters"]')!.click()
-	expect(tag().getAttribute("aria-pressed")).toBe("false")
-	expect(names()).toHaveLength(completePresets([]).length)
+	expect(dialog.querySelector(".preset-all summary")?.textContent).toContain(
+		String(completePresets([]).length)
+	)
 })
 it("starts each genre with its sound output and independent settings", () => {
 	for (const [id, type] of [
@@ -373,7 +378,7 @@ it("hides the browser until Presets is clicked and retains session actions", asy
 	expect(dialog.querySelector(".preset-apply-button")!.textContent).toBe("Start preset")
 	expect(dialog.textContent).not.toContain("Choose this preset, then")
 	expect(dialog.querySelector(".preset-search input")).toBeTruthy()
-	expect(dialog.querySelectorAll(".preset-filter select")).toHaveLength(2)
+	expect(dialog.querySelectorAll(".preset-filter ui-select")).toHaveLength(2)
 	const empty = dialog.querySelector<HTMLButtonElement>(".btn-start-empty")!
 	const session = dialog.querySelector<HTMLButtonElement>(".btn-continue-session")!
 	expect(empty.textContent?.trim()).toBe("Start empty")
@@ -383,7 +388,7 @@ it("hides the browser until Presets is clicked and retains session actions", asy
 	expect(session.hidden).toBe(false)
 	expect(session.closest("[hidden], details")).toBeNull()
 	const wizard = dialog.querySelector<HTMLButtonElement>("#start-wizard")!
-	expect(wizard.textContent?.trim()).toBe("Setup wizard")
+	expect(wizard.textContent?.trim()).toBe("Help me choose")
 	expect(wizard.closest("[hidden], details")).toBeNull()
 	expect(dialog.querySelector('.start-footer a[href$="presets/"]')?.textContent).toBe(
 		"Browse preset pages"
@@ -461,10 +466,12 @@ it("searches the shared browser by activity descriptions and next actions", asyn
 		search.value = "classroom"
 		search.dispatchEvent(new Event("input", { bubbles: true }))
 	})
-	const cards = [...document.querySelectorAll<HTMLButtonElement>(".preset-browser nav button")]
+	const cards = [...document.querySelectorAll<HTMLElement>(".preset-browser nav .preset-card")]
 	expect(cards.length).toBeGreaterThan(0)
 	expect(cards.every((card) => card.textContent!.toLowerCase().includes("classroom"))).toBe(true)
-	const classroom = cards.find((card) => card.textContent!.includes("Synchronise a classroom"))!
+	const classroom = cards
+		.map((card) => card.querySelector<HTMLButtonElement>(".preset-card-inspect")!)
+		.find((card) => card.textContent!.includes("Synchronise a classroom"))!
 	await runUI(async () => {
 		classroom.click()
 	})

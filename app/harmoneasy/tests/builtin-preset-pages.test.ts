@@ -252,6 +252,9 @@ describe("complete public preset catalogue", () => {
 		const onApply = vi.fn()
 		const browser = createPresetBrowser({ manager: manager as any, onApply })
 		try {
+			const search = document.querySelector<HTMLInputElement>(".preset-search input")!
+			search.value = "Leap Motion Aurora"
+			search.dispatchEvent(new Event("input"))
 			const card = [...document.querySelectorAll<HTMLButtonElement>("nav button")].find(
 				(button) => button.textContent?.includes("Leap Motion Aurora")
 			)!

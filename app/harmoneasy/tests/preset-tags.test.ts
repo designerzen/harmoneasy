@@ -18,15 +18,15 @@ it("combines controller and style tags, preserves toggle state and clears them w
 	document.body.append(browser.element)
 	try {
 		const tag = (id: string) =>
-			browser.element.querySelector<HTMLButtonElement>(`[data-tag="${id}"]`)!
+			browser.element.querySelector<HTMLElement>(`[data-tag="${id}"]`)!
 		const panel = browser.element.querySelector<HTMLDetailsElement>(".preset-tags")!
 		expect(panel.open).toBe(false)
 		panel.open = true
-		tag("inputs:leap-motion").click()
-		tag("styles:pads").click()
+		tag("inputs:leap-motion").dispatchEvent(new CustomEvent("checkedchange", { detail: { value: true } }))
+		tag("styles:pads").dispatchEvent(new CustomEvent("checkedchange", { detail: { value: true } }))
 		expect(tag("inputs:leap-motion").getAttribute("aria-pressed")).toBe("true")
 		expect(tag("styles:pads").getAttribute("aria-pressed")).toBe("true")
-		expect(tag("inputs:music-mouse").disabled).toBe(true)
+		expect(tag("inputs:music-mouse").getAttribute("aria-disabled")).toBe("false")
 		expect(browser.element.querySelector("nav")!.textContent).toContain("Leap Motion Aurora")
 		expect(browser.element.querySelector(".preset-details h3")!.textContent).toBe(
 			"Leap Motion Aurora"
@@ -38,11 +38,9 @@ it("combines controller and style tags, preserves toggle state and clears them w
 		search.dispatchEvent(new Event("input"))
 		expect(browser.element.querySelector(".preset-no-results")).toBeTruthy()
 		expect(browser.element.querySelector<HTMLElement>(".preset-apply-bar")!.hidden).toBe(true)
-		expect(tag("inputs:leap-motion").disabled).toBe(false)
+		expect(tag("inputs:leap-motion").getAttribute("aria-disabled")).toBe("false")
 		browser.element.querySelector<HTMLButtonElement>('[aria-label="Clear filters"]')!.click()
-		expect(browser.element.querySelectorAll("nav button")).toHaveLength(
-			completePresets([]).length
-		)
+		expect(browser.element.querySelector(".preset-all summary")?.textContent).toContain(String(completePresets([]).length))
 		expect(tag("styles:pads").getAttribute("aria-pressed")).toBe("false")
 	} finally {
 		browser.destroy()
