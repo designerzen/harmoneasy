@@ -11,6 +11,7 @@ import { presetPagesPlugin } from "./scripts/preset-pages.js"
 import { cloudflareAssetsPlugin } from "./scripts/cloudflare-assets.js"
 import { agentDocsPlugin } from "./scripts/agent-docs.js"
 import { buildVersionPlugin } from "./scripts/build-version.js"
+import { playerOfflinePlugin } from "./scripts/player-offline.js"
 
 // Vite's static middleware emits an empty MIME type for .tar.gz bundles.
 // Serve WCLAP archives explicitly so browser fetch does not treat them as downloads.
@@ -71,6 +72,7 @@ export default defineConfig({
 		midiDeviceFilesPlugin(),
 		supersonicFilesPlugin(),
 		crossOriginIsolationPlugin(),
+		playerOfflinePlugin(),
 		opendawFilesPlugin(),
 		roomPagesPlugin(),
 		presetPagesPlugin(),

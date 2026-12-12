@@ -9,8 +9,32 @@ import {
 } from "audiobus/events/event-constants"
 import type { FocusStage, PerformanceView } from "../../services/focus-stage"
 import { isConfigurationUpdate } from "audiobus/io/configuration-events"
-import { button, element } from "./dom"
+import { element } from "./dom"
 import { mountControlSurface, removeSurface } from "./control-surfaces"
+import { controlComponents } from "./control-surfaces"
+import { portableComponents } from "./control-surface-share"
+import { playerMode, editorUrl, EVENT_PLAYER_UNLOCKED } from "../../services/player-mode"
+import { createPlayerUnlock, openPlayerShare, playerButton } from "../../services/player-controls"
+import { readAccessibilityPreferences } from "../../services/accessibility"
+import { createDropdown } from "control-surface/dropdown"
+import { requestAppFullscreen } from "../../services/app-fullscreen"
+
+const FOCUSABLE =
+	'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
+const LOCKED_NOTICE = "Locked. Hold the corner button for 3 seconds to unlock."
+
+function collectFocusables(root: ParentNode): HTMLElement[] {
+	const found: HTMLElement[] = []
+	for (const node of root.querySelectorAll<HTMLElement>("*")) {
+		if (node.matches(FOCUSABLE) && !node.closest("[hidden]") && node.tabIndex >= 0) {
+			found.push(node)
+		}
+		if (node.shadowRoot) {
+			found.push(...collectFocusables(node.shadowRoot))
+		}
+	}
+	return found
+}
 
 /**
  * The one fullscreen performance view: every chain's control surfaces, and the
@@ -29,6 +53,7 @@ export function createSurfaceViewport(
 	let previousFocus: HTMLElement | null = null
 	let overflow = ""
 	let view: PerformanceView | undefined
+	let resumeView: PerformanceView | undefined
 	const subscriptions = new Map<IOChain, AbortController>()
 	const viewport = element("div", "node-viewport-editor surface-viewport nodrag nopan nowheel")
 	viewport.setAttribute("role", "dialog")
@@ -40,15 +65,22 @@ export function createSurfaceViewport(
 	views.setAttribute("aria-label", "Performance view")
 	views.hidden = !stage
 	const toolbar = element("div", "surface-titlebar")
+	// Inside the modal viewport, so assistive tech announces it while the page behind is inert.
+	const lockNotice = element("p", "sr-only")
+	lockNotice.setAttribute("role", "status")
+	let lockAnnounced = false
 	const content = element("div", "surface-viewport-content nodrag nopan nowheel")
 	content.id = `surface-panel-${crypto.randomUUID()}`
 	content.setAttribute("role", "region")
 	const icon = (path: string) =>
 		`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" /></svg>`
 	const viewButton = (label: string, path: string, action: () => void) => {
-		const control = button("", action, "surface-viewport-view")
+		const gadget = playerButton("", action)
+		const control = gadget.button
+		control.className = "surface-viewport-view"
 		control.innerHTML = `${icon(path)}<span>${label}</span>`
 		control.setAttribute("aria-controls", content.id)
+		views.append(gadget.host)
 		return control
 	}
 	const controlsButton = viewButton(
@@ -70,19 +102,62 @@ export function createSurfaceViewport(
 		"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
 		() => showPads()
 	)
-	views.append(controlsButton, padsButton)
-	const exit = button("", () => close(), "surface-viewport-exit close-icon")
-	exit.title = "Return to the workspace (Esc)"
+	const exitControl = playerButton("", () => close())
+	const exit = exitControl.button
+	exit.className = "surface-viewport-exit close-icon"
+	exit.title = "Leave performance view (Esc)"
 	exit.setAttribute("aria-label", "Exit fullscreen view")
-	header.append(views, toolbar, exit)
-	panel.append(header, content)
+	const menu = createDropdown("Performance options")
+	const menuHost = document.createElement("ag-button")
+	const menuControl = document.createElement("ui-button")
+	menu.trigger.before(menuHost)
+	menuControl.append(menu.trigger)
+	menuHost.append(menuControl)
+	const share = playerButton("Share for players", () => {
+		menu.close(true)
+		openPlayerShare({
+			location: window.location.href,
+			profile: { ...readAccessibilityPreferences(document), ...stage?.getStageConfig() },
+			surface: view === "controls" ? selected?.surface : undefined,
+			components: selected
+				? portableComponents(controlComponents(selected.chain))
+				: undefined,
+			locked: playerMode().locked,
+			view
+		})
+	})
+	share.button.setAttribute("role", "menuitem")
+	menu.content.append(share.host)
+	// Leaving player mode is rare, so it lives in the options menu rather than on the surface.
+	const openEditor = playerButton("Open editor", () => {
+		menu.close(true)
+		window.location.assign(editorUrl(window.location.href))
+	})
+	openEditor.button.setAttribute("role", "menuitem")
+	menu.content.append(openEditor.host)
+	const fullscreen = playerButton("Fullscreen", () => void requestAppFullscreen(document))
+	const unlock = createPlayerUnlock()
+	const resume = playerButton("Tap to play", () => {
+		resume.host.remove()
+		void requestAppFullscreen(document)
+		show(resumeView)
+	})
+	resume.host.className = "player-resume"
+	header.append(views, toolbar, exitControl.host, unlock.element, menu.element, fullscreen.host)
+	panel.append(header, content, lockNotice)
 	viewport.append(panel)
 	const syncHeader = () => {
+		const mode = playerMode()
+		exit.hidden = mode.locked
+		exitControl.host.hidden = mode.locked
+		unlock.element.hidden = !mode.locked
+		menu.element.hidden = mode.locked
+		openEditor.host.hidden = !mode.player
 		controlsButton.disabled = !entries.length
 		controlsButton.title = entries.length ? "" : "This workspace has no control surfaces yet"
 		controlsButton.setAttribute("aria-pressed", String(view === "controls"))
 		padsButton.setAttribute("aria-pressed", String(view === "pads"))
-		toolbar.hidden = view !== "controls"
+		toolbar.hidden = view !== "controls" || mode.player
 		panel.dataset.view = view ?? ""
 	}
 	const leavePads = () => {
@@ -91,11 +166,12 @@ export function createSurfaceViewport(
 			stage?.element.remove()
 		}
 	}
-	const close = () => {
-		if (!view) {
+	const close = (force = false) => {
+		if (!view || (!force && playerMode().locked)) {
 			return
 		}
 		leavePads()
+		resumeView = view
 		view = undefined
 		surfaceView?.destroy()
 		surfaceView = undefined
@@ -103,6 +179,10 @@ export function createSurfaceViewport(
 		viewport.remove()
 		document.body.style.overflow = overflow
 		previousFocus?.focus({ preventScroll: true })
+		if (!force && playerMode().player) {
+			document.body.append(resume.host)
+			resume.button.focus()
+		}
 	}
 	/** Returns true when this call put the viewport on screen. */
 	const openShell = () => {
@@ -114,7 +194,34 @@ export function createSurfaceViewport(
 		overflow = document.body.style.overflow
 		document.body.style.overflow = "hidden"
 		document.body.append(viewport)
+		resume.host.remove()
 		return true
+	}
+	/** A locked player has no Exit: focus the first control that can take it, and say why. */
+	const focusOnOpen = () => {
+		const mode = playerMode()
+		if (!mode.locked) {
+			exit.focus({ preventScroll: true })
+			return
+		}
+		collectFocusables(viewport)[0]?.focus({ preventScroll: true })
+		if (!lockAnnounced) {
+			lockAnnounced = true
+			queueMicrotask(() => {
+				lockNotice.textContent = LOCKED_NOTICE
+			})
+		}
+	}
+	/** The focused unlock button is hidden once unlocked; move to Exit instead of <body>. */
+	const unlocked = () => {
+		syncHeader()
+		if (!view) return
+		exit.focus({ preventScroll: true })
+		// A PIN dialog closing afterwards returns focus to the hidden button.
+		requestAnimationFrame(() => {
+			if (view && !viewport.contains(document.activeElement))
+				exit.focus({ preventScroll: true })
+		})
 	}
 	const removeAction = {
 		label: "Remove control surface",
@@ -161,7 +268,9 @@ export function createSurfaceViewport(
 								action: () => select(item)
 							}))
 						: []),
-					{ ...removeAction, editOnly: true, action: removeAction.run }
+					...(!playerMode().player
+						? [{ ...removeAction, editOnly: true, action: removeAction.run }]
+						: [])
 				]
 			)
 		}
@@ -169,14 +278,14 @@ export function createSurfaceViewport(
 		content.setAttribute("aria-label", entry.surface.name)
 		syncHeader()
 		if (opening) {
-			exit.focus({ preventScroll: true })
+			focusOnOpen()
 		}
 	}
 	const showPads = () => {
 		if (!stage || view === "pads") {
 			return
 		}
-		openShell()
+		const opening = openShell()
 		surfaceView?.destroy()
 		surfaceView = undefined
 		content.replaceChildren(stage.element)
@@ -185,6 +294,9 @@ export function createSurfaceViewport(
 		content.setAttribute("aria-label", "Pads")
 		syncHeader()
 		stage.activate()
+		if (opening) {
+			focusOnOpen()
+		}
 	}
 	/** Without a requested view, open the active chain's controls, or pads when it has none. */
 	const show = (requested?: PerformanceView) => {
@@ -239,14 +351,24 @@ export function createSurfaceViewport(
 			if (next) {
 				select(next)
 			} else {
-				close()
+				if (stage) showPads()
+				else close()
 			}
 		} else if (view) {
 			syncHeader()
 		}
 	}
+	/**
+	 * Dialogs of the viewport and lock UI (PIN, share) manage their own focus and keys. An
+	 * unrelated open dialog elsewhere in the page must not switch the Tab trap off.
+	 */
+	const dialogHasFocus = (event: KeyboardEvent) =>
+		event.composedPath().some((node) => node instanceof HTMLDialogElement && node.open) ||
+		Array.from(document.querySelectorAll<HTMLDialogElement>("dialog[open]")).some(
+			(dialog) => viewport.contains(dialog) || dialog.classList.contains("player-dialog")
+		)
 	const keydown = (event: KeyboardEvent) => {
-		if (!view || document.querySelector("dialog[open]")) {
+		if (!view || dialogHasFocus(event)) {
 			return
 		}
 		if (event.key === "Escape") {
@@ -267,20 +389,6 @@ export function createSurfaceViewport(
 			close()
 		}
 		if (event.key === "Tab") {
-			const selector =
-				'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
-			const collectFocusables = (root: ParentNode): HTMLElement[] => {
-				const found: HTMLElement[] = []
-				for (const node of root.querySelectorAll<HTMLElement>("*")) {
-					if (node.matches(selector) && !node.closest("[hidden]") && node.tabIndex >= 0) {
-						found.push(node)
-					}
-					if (node.shadowRoot) {
-						found.push(...collectFocusables(node.shadowRoot))
-					}
-				}
-				return found
-			}
 			const controls = collectFocusables(viewport)
 			const first = controls[0],
 				last = controls.at(-1)
@@ -305,6 +413,7 @@ export function createSurfaceViewport(
 	}
 	manager.addEventListener(EVENT_CHAINS_UPDATED, onChainsUpdated)
 	document.addEventListener(EVENT_KEY_DOWN, keydown, true)
+	document.addEventListener(EVENT_PLAYER_UNLOCKED, unlocked)
 	refresh()
 	if (startExpanded && entries.length) {
 		select(
@@ -316,7 +425,11 @@ export function createSurfaceViewport(
 		refresh,
 		show,
 		destroy() {
-			close()
+			close(true)
+			resume.host.remove()
+			unlock.destroy()
+			menu.destroy()
+			document.removeEventListener(EVENT_PLAYER_UNLOCKED, unlocked)
 			detachStage?.()
 			manager.removeEventListener(EVENT_CHAINS_UPDATED, onChainsUpdated)
 			document.removeEventListener(EVENT_KEY_DOWN, keydown, true)

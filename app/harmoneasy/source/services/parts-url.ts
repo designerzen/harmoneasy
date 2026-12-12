@@ -37,6 +37,8 @@ const PASSTHROUGH = new Set([
 	"room-setup",
 	"sync-bundle",
 	"access",
+	"player",
+	"lock",
 	PARTS_REDIRECT_KEY
 ])
 const MAX_DATA = 65536
@@ -129,7 +131,7 @@ export function parsePartsUrl(location: string, base: string): PartsLink | undef
 		const path = new URLSearchParams()
 		for (let index = 0; index < parts.length; index += 2) {
 			const key = parts[index]
-			if (!KEYS.has(key) || key === "v") {
+			if ((!KEYS.has(key) && !PASSTHROUGH.has(key)) || key === "v") {
 				fail(`unknown path option ${key}`)
 			}
 			let value: string
@@ -634,7 +636,8 @@ export async function loadPartsPage(
 	} else if (fresh) {
 		page.description = describeSetup(page)
 	}
-	delete page.catalogue
+	if (page.catalogue?.audience) page.catalogue = { audience: page.catalogue.audience }
+	else delete page.catalogue
 	if (midi) {
 		delete (page as PresetPage & { source?: unknown }).source
 	}

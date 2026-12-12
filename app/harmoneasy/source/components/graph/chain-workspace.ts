@@ -26,6 +26,7 @@ import {
 } from "./control-surface-share"
 import { controlComponents } from "./control-surfaces"
 import { createWorkspaceWindows } from "./workspace-windows"
+import { playerMode } from "../../services/player-mode"
 
 export interface GraphView {
 	update(isFront: boolean, focusRequest: number): void
@@ -95,7 +96,8 @@ function openSharedSurface(manager: IOChainManager): boolean {
 	}
 	const url = new URL(window.location.href)
 	const fragment = new URLSearchParams(url.hash.slice(1))
-	fragment.delete(SURFACE_FRAGMENT_KEY)
+	// Player reloads restore the preset first, so retain its portable surface override.
+	if (!playerMode().player) fragment.delete(SURFACE_FRAGMENT_KEY)
 	url.hash = fragment.toString()
 	history.replaceState(history.state, "", url)
 	return Boolean(importSharedSurface(chain, shared, portableComponents(controlComponents(chain))))

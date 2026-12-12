@@ -3,6 +3,16 @@ import { EVENT_CLICK } from "audiobus/events/event-constants"
 
 export const EVENT_FULLSCREEN_CHANGE = "fullscreenchange"
 
+/** Request from the activation gesture; unsupported fullscreen never prevents playing. */
+export async function requestAppFullscreen(root: Document): Promise<void> {
+	try {
+		if (!root.fullscreenElement && root.fullscreenEnabled)
+			await root.documentElement.requestFullscreen()
+	} catch (error) {
+		console.warn("Could not enter fullscreen", error)
+	}
+}
+
 /** Full-document fullscreen also enters native window fullscreen in Electron. */
 export function createAppFullscreen(root: Document): () => void {
 	const panic = root.getElementById("btn-kill-switch")

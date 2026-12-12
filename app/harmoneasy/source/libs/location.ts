@@ -1,6 +1,12 @@
 import LZString from "lz-string"
 
 const STATE_FRAGMENT_KEY = "harmoneasy-state"
+// Route/composition parameters are link identity, not legacy workspace state.
+const LINK_KEYS = new Set(
+	"player lock access play stream-deck room room-setup sync-bundle parts-route v preset setup mode chain inputs outputs transformers inputs-mode outputs-mode transformers-mode midi playback track loop bpm swing divisions bars name description config".split(
+		" "
+	)
+)
 
 export const createStateURL = (options: unknown, location = window.location.href) => {
 	return createEncodedStateURL(
@@ -15,7 +21,9 @@ export const createEncodedStateURL = (encoded: string, location = window.locatio
 	const fragment = new URLSearchParams(url.hash.slice(1))
 	fragment.set(STATE_FRAGMENT_KEY, encoded)
 	// Fragments survive sharing and reloads without being sent to the server.
-	url.search = ""
+	for (const key of [...url.searchParams.keys()]) {
+		if (!LINK_KEYS.has(key) && !key.startsWith("utm_")) url.searchParams.delete(key)
+	}
 	url.hash = fragment.toString()
 	return url
 }
