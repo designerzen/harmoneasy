@@ -2,7 +2,7 @@
 	"name": "harmoneasy",
 	"private": true,
 	"type": "module",
-	"version": "0.19.1",
+	"version": "0.19.2",
 	"description": "A web-based music collaboration platform that transforms, quantizes, and harmonizes live MIDI input in real-time",
 	"license": "AGPL-3.0-or-later",
 	"author": "designerzen <radio@awesomething.co.uk>",
