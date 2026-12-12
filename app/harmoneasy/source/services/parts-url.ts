@@ -636,8 +636,8 @@ export async function loadPartsPage(
 	} else if (fresh) {
 		page.description = describeSetup(page)
 	}
-	if (page.catalogue?.audience) page.catalogue = { audience: page.catalogue.audience }
-	else delete page.catalogue
+	if (page.catalogue?.audience) {page.catalogue = { audience: page.catalogue.audience }}
+	else {delete page.catalogue}
 	if (midi) {
 		delete (page as PresetPage & { source?: unknown }).source
 	}

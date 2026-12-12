@@ -53,7 +53,7 @@ describe("player bookmarks", () => {
 		expect(url.pathname).toContain("/presets/activities/first-notes/parts/v1/outputs/moog/")
 		expect(url.searchParams.get("player")).toBe("1")
 		for (const key of ["lock", "access", "midi", "inputs", "config"])
-			expect(url.searchParams.has(key)).toBe(true)
+			{expect(url.searchParams.has(key)).toBe(true)}
 		expect(url.searchParams.has("io")).toBe(false)
 		expect(url.searchParams.has("tempo")).toBe(false)
 		expect(new URLSearchParams(url.hash.slice(1)).get("pin")).toBe("1234")
@@ -208,7 +208,7 @@ describe("complete player share links", () => {
 	})
 	it("never puts a PIN in a share link, locked or not", () => {
 		for (const locked of [true, false])
-			expect(
+			{expect(
 				new URL(
 					buildPlayerShareUrl({
 						location: "https://example.test/?player=1&lock=1#pin=9876&pin=1111",
@@ -216,7 +216,7 @@ describe("complete player share links", () => {
 						locked
 					})
 				).hash
-			).not.toContain("pin")
+			).not.toContain("pin")}
 	})
 	it("builds an editor link without player settings but with the preset route", () => {
 		expect(

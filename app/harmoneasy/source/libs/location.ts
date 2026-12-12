@@ -22,7 +22,7 @@ export const createEncodedStateURL = (encoded: string, location = window.locatio
 	fragment.set(STATE_FRAGMENT_KEY, encoded)
 	// Fragments survive sharing and reloads without being sent to the server.
 	for (const key of [...url.searchParams.keys()]) {
-		if (!LINK_KEYS.has(key) && !key.startsWith("utm_")) url.searchParams.delete(key)
+		if (!LINK_KEYS.has(key) && !key.startsWith("utm_")) {url.searchParams.delete(key)}
 	}
 	url.hash = fragment.toString()
 	return url

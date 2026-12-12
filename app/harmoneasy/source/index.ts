@@ -286,7 +286,7 @@ const initialiseApplication = async (
 		!startupSetup && !roomSetup && (!hasSavedWorkspace || playerMode().player)
 			? pageResult.preset
 			: undefined
-	if (pageSetup && playOnScreen) pageSetup = screenPlayerPreset(pageSetup)
+	if (pageSetup && playOnScreen) {pageSetup = screenPlayerPreset(pageSetup)}
 	const presetClock = startupSetup?.clock ?? pageSetup?.clock
 	if (presetClock) {
 		state.set("tempo", presetClock.bpm)
@@ -411,7 +411,7 @@ const initialiseApplication = async (
 		state.set("io", ioManager.exportWorkspace())
 	} else if (pageSetup) {
 		await ioManager.restoreWorkspace(presetWorkspace(pageSetup))
-		if (pageSetup.catalogue?.id) recordPresetPlay(pageSetup.catalogue.id)
+		if (pageSetup.catalogue?.id) {recordPresetPlay(pageSetup.catalogue.id)}
 		state.set("io", ioManager.exportWorkspace())
 	} else if (savedIOState) {
 		try {
@@ -940,7 +940,7 @@ async function startApplication(button: HTMLButtonElement, setup?: PresetSetup) 
 	}
 	startDialog.inert = true
 	// Start the audio context in the tap gesture, before loading or painting.
-	if (playerMode().player) bus ??= new AudioBus(0)
+	if (playerMode().player) {bus ??= new AudioBus(0)}
 	const buttons = startDialog.querySelectorAll<HTMLButtonElement>(
 		'button[type="submit"], .preset-apply-button'
 	)
@@ -957,7 +957,7 @@ async function startApplication(button: HTMLButtonElement, setup?: PresetSetup) 
 	try {
 		await initialiseApplication(onTick, false, setup)
 		if (playerMode().player && clockSource?.source === "internal")
-			await ioManager.transport("start")
+			{await ioManager.transport("start")}
 		startDialog.close()
 		startContexts?.destroy()
 		presetsButton.removeEventListener(EVENT_CLICK, loadStartContexts)
@@ -974,7 +974,7 @@ async function startApplication(button: HTMLButtonElement, setup?: PresetSetup) 
 			focusStage.applyProfile(pendingAccessProfile)
 			focusStage.open("pads")
 		}
-		if (playerMode().player) focusStage?.open(playOnScreen ? "pads" : playerMode().view)
+		if (playerMode().player) {focusStage?.open(playOnScreen ? "pads" : playerMode().view)}
 	} catch (error) {
 		veil.hide()
 		setButtonBusy(button, false)

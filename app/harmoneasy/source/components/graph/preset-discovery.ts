@@ -56,18 +56,18 @@ export function matchesAudienceFilters(
 				}
 				if (group === "ages")
 					// No listed ages means every age suits it.
-					return (
+					{return (
 						!audience?.ages?.length ||
 						audience.ages.some((age) =>
 							value === "older" ? age === "teen" || age === "adult" : age === value
 						)
-					)
+					)}
 				if (group === "devices")
-					return [
+					{return [
 						...(audience?.requires ?? []),
 						...(audience?.worksWith ?? []),
 						...(!audience?.requires?.length ? ["screen"] : [])
-					].includes(value as PresetDevice)
+					].includes(value as PresetDevice)}
 				return audience?.access?.some((need) => NEEDS[value]?.includes(need))
 			})
 	)
@@ -90,7 +90,7 @@ export function rankDiscoveryPresets(
 const ASSUMED_DEVICES: PresetDevice[] = ["screen", "computer-keyboard"]
 function usesPluggedIn(preset: DiscoveryPreset, devices: PresetDevice[]) {
 	const audience = preset.audience
-	if (matchAudience(audience, { devices }).missing.length) return false
+	if (matchAudience(audience, { devices }).missing.length) {return false}
 	return [...(audience?.requires ?? []), ...(audience?.worksWith ?? [])].some(
 		(device) => devices.includes(device) && !ASSUMED_DEVICES.includes(device)
 	)
@@ -166,14 +166,14 @@ export async function detectPresetDevices(): Promise<PresetDevice[]> {
 	const devices = new Set<PresetDevice>(["screen", "computer-keyboard"])
 	try {
 		if (Array.from(navigator.getGamepads?.() ?? []).some((pad) => pad?.connected))
-			devices.add("gamepad")
+			{devices.add("gamepad")}
 	} catch {
 		/* Device APIs may be blocked. */
 	}
 	try {
 		for (const device of (await navigator.mediaDevices?.enumerateDevices()) ?? []) {
-			if (device.kind === "audioinput") devices.add("microphone")
-			if (device.kind === "videoinput") devices.add("camera")
+			if (device.kind === "audioinput") {devices.add("microphone")}
+			if (device.kind === "videoinput") {devices.add("camera")}
 		}
 	} catch {
 		/* Keep screen and keyboard available. */
@@ -186,7 +186,7 @@ export async function detectPresetDevices(): Promise<PresetDevice[]> {
 		if (permission?.state === "granted" && navigator.requestMIDIAccess) {
 			const midi = await navigator.requestMIDIAccess()
 			if (Array.from(midi.inputs.values()).some((input) => input.state === "connected"))
-				devices.add("midi")
+				{devices.add("midi")}
 		}
 	} catch {
 		/* Never request a permission as a fallback. */

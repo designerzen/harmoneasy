@@ -37,7 +37,7 @@ it("persists favourites, returns independent lists and announces changes", () =>
 })
 
 it("retains the last twelve distinct plays in order and counts every play", () => {
-	for (let index = 0; index < 15; index++) recordPresetPlay(String(index))
+	for (let index = 0; index < 15; index++) {recordPresetPlay(String(index))}
 	recordPresetPlay("5")
 	const usage = readPresetUsage()
 	expect(usage.recent).toEqual(["5", "14", "13", "12", "11", "10", "9", "8", "7", "6", "4", "3"])

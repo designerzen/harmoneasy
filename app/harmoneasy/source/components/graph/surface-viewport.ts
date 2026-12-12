@@ -215,12 +215,12 @@ export function createSurfaceViewport(
 	/** The focused unlock button is hidden once unlocked; move to Exit instead of <body>. */
 	const unlocked = () => {
 		syncHeader()
-		if (!view) return
+		if (!view) {return}
 		exit.focus({ preventScroll: true })
 		// A PIN dialog closing afterwards returns focus to the hidden button.
 		requestAnimationFrame(() => {
 			if (view && !viewport.contains(document.activeElement))
-				exit.focus({ preventScroll: true })
+				{exit.focus({ preventScroll: true })}
 		})
 	}
 	const removeAction = {
@@ -351,8 +351,8 @@ export function createSurfaceViewport(
 			if (next) {
 				select(next)
 			} else {
-				if (stage) showPads()
-				else close()
+				if (stage) {showPads()}
+				else {close()}
 			}
 		} else if (view) {
 			syncHeader()

@@ -52,7 +52,7 @@ async function hashPin(pin: string, salt: string): Promise<string> {
 function readStoredPin(): StoredPin | undefined {
 	try {
 		const saved = JSON.parse(localStorage.getItem(PIN_STORAGE_KEY) ?? "null")
-		if (typeof saved?.salt === "string" && typeof saved?.hash === "string") return saved
+		if (typeof saved?.salt === "string" && typeof saved?.hash === "string") {return saved}
 	} catch {
 		/* Blocked or corrupt storage falls back to the in-memory PIN. */
 	}
@@ -60,7 +60,7 @@ function readStoredPin(): StoredPin | undefined {
 }
 /** The PIN lives only on this device, as a salted hash, and is never part of a link. */
 export async function setDevicePin(pin: string): Promise<boolean> {
-	if (!PIN_PATTERN.test(pin)) return false
+	if (!PIN_PATTERN.test(pin)) {return false}
 	const salt = hex(crypto.getRandomValues(new Uint8Array(16)).buffer)
 	const stored = { salt, hash: await hashPin(pin, salt) }
 	memoryPin = stored
@@ -84,7 +84,7 @@ export function adoptUrlPin(): Promise<unknown> {
 	const url = new URL(window.location.href)
 	const hash = new URLSearchParams(url.hash.slice(1))
 	const pin = hash.get("pin")
-	if (pin === null) return adopting
+	if (pin === null) {return adopting}
 	hash.delete("pin")
 	url.hash = hash.toString()
 	window.history.replaceState(window.history.state, "", url)
@@ -104,7 +104,7 @@ export const playerMode = (): PlayerMode & { hasPin: boolean } => {
 export async function unlockPlayer(pin?: string): Promise<boolean> {
 	await adopting
 	const stored = readStoredPin()
-	if (stored && (!pin || (await hashPin(pin, stored.salt)) !== stored.hash)) return false
+	if (stored && (!pin || (await hashPin(pin, stored.salt)) !== stored.hash)) {return false}
 	unlocked = true
 	document.documentElement.dataset.playerLocked = "false"
 	document.dispatchEvent(new Event(EVENT_PLAYER_UNLOCKED))
@@ -115,9 +115,9 @@ const PLAYER_KEYS = ["player", "lock", "pin", "player-view"]
 /** The same page and preset route without player, lock or PIN settings, for editing. */
 export function editorUrl(location: string): string {
 	const url = new URL(location)
-	for (const key of PLAYER_KEYS) url.searchParams.delete(key)
+	for (const key of PLAYER_KEYS) {url.searchParams.delete(key)}
 	const hash = new URLSearchParams(url.hash.slice(1))
-	for (const key of PLAYER_KEYS) hash.delete(key)
+	for (const key of PLAYER_KEYS) {hash.delete(key)}
 	url.hash = hash.toString()
 	const marker = "/parts/v1/"
 	const at = url.pathname.indexOf(marker)
@@ -126,7 +126,7 @@ export function editorUrl(location: string): string {
 		const kept: string[] = []
 		for (let index = 0; index < parts.length; index += 2) {
 			if (!PLAYER_KEYS.includes(parts[index]) && parts[index])
-				kept.push(parts[index], parts[index + 1] ?? "")
+				{kept.push(parts[index], parts[index + 1] ?? "")}
 		}
 		url.pathname =
 			url.pathname.slice(0, at) + (kept.length ? marker + kept.join("/") + "/" : "/")

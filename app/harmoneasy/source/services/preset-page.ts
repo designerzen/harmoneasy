@@ -36,7 +36,7 @@ export interface PresetPage {
  * (a newer file may name devices, ages or needs added later). Wrong types still fail.
  */
 function validAudience(value: unknown): value is PresetAudience {
-	if (!value || typeof value !== "object" || Array.isArray(value)) return false
+	if (!value || typeof value !== "object" || Array.isArray(value)) {return false}
 	const audience = value as Record<string, unknown>
 	for (const [key, choices] of [
 		["requires", PRESET_DEVICES],
@@ -45,9 +45,9 @@ function validAudience(value: unknown): value is PresetAudience {
 		["access", PRESET_ACCESS]
 	] as const) {
 		const entries = audience[key]
-		if (entries === undefined) continue
+		if (entries === undefined) {continue}
 		if (!Array.isArray(entries) || !entries.every((entry) => typeof entry === "string"))
-			return false
+			{return false}
 		audience[key] = entries.filter((entry) => (choices as readonly unknown[]).includes(entry))
 	}
 	if (audience.players !== undefined) {
@@ -61,7 +61,7 @@ function validAudience(value: unknown): value is PresetAudience {
 			players.min < 1 ||
 			players.max < players.min
 		)
-			return false
+			{return false}
 	}
 	return (
 		(audience.difficulty === undefined || [1, 2, 3].includes(audience.difficulty as number)) &&

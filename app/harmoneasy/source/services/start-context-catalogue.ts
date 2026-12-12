@@ -1058,7 +1058,7 @@ export const START_CONTEXTS: StartContext[] = [
 // Reuse the published workspace's audience so the two catalogues stay in sync.
 for (const context of START_CONTEXTS) {
 	const audience = publishedPreset(`activity:${context.id}`)?.page.catalogue?.audience
-	if (audience) context.audience = audience
+	if (audience) {context.audience = audience}
 }
 
 export const START_SUGGESTIONS = [

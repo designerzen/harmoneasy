@@ -22,8 +22,8 @@ export function buildPlayerShareUrl(options: PlayerShareOptions): string {
 			url.searchParams.has(key)
 		)
 	)
-		hash.delete("harmoneasy-state")
-	if (options.view) hash.set("player-view", options.view)
+		{hash.delete("harmoneasy-state")}
+	if (options.view) {hash.set("player-view", options.view)}
 	// An explicit flag also overrides a lock embedded in a parts path.
 	url.searchParams.set("player", "1")
 	url.searchParams.set("lock", options.locked ? "1" : "0")

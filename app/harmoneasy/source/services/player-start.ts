@@ -54,7 +54,7 @@ export function createPlayerStart(
 	for (const element of document.querySelectorAll<HTMLElement>(
 		"#main-content, #action-bar, #midi-transport-control"
 	))
-		element.inert = true
+		{element.inert = true}
 	dialog.classList.add("player-start-dialog")
 	dialog.setAttribute("aria-label", "Play music")
 	dialog.removeAttribute("aria-labelledby")
@@ -113,12 +113,12 @@ export function createPlayerStart(
 	}
 	/** Called from the tap, so the browser can show its one-time permission prompt. */
 	async function connectMidi() {
-		if (releaseMidi || disposed) return
+		if (releaseMidi || disposed) {return}
 		midiStatus.textContent = ""
 		try {
 			const release = await sharedWebMidi.acquire()
-			if (disposed) release()
-			else releaseMidi = release
+			if (disposed) {release()}
+			else {releaseMidi = release}
 		} catch {
 			midiStatus.textContent =
 				"Your browser did not allow music keyboards. Allow MIDI for this site, then try again."
@@ -126,17 +126,17 @@ export function createPlayerStart(
 		update()
 	}
 	const update = () => {
-		if (disposed || failed) return
+		if (disposed || failed) {return}
 		const available: PresetDevice[] = ["screen", "computer-keyboard"]
 		try {
-			if (Array.from(navigator.getGamepads?.() ?? []).some(Boolean)) available.push("gamepad")
+			if (Array.from(navigator.getGamepads?.() ?? []).some(Boolean)) {available.push("gamepad")}
 		} catch {
 			/* Policy may disable gamepads. */
 		}
-		if (sharedWebMidi.inputs.length) available.push("midi", "bluetooth-midi")
-		if (media.some((item) => item.kind === "audioinput")) available.push("microphone")
-		if (media.some((item) => item.kind === "videoinput")) available.push("camera")
-		if (typeof navigator.vibrate === "function") available.push("vibration")
+		if (sharedWebMidi.inputs.length) {available.push("midi", "bluetooth-midi")}
+		if (media.some((item) => item.kind === "audioinput")) {available.push("microphone")}
+		if (media.some((item) => item.kind === "videoinput")) {available.push("camera")}
+		if (typeof navigator.vibrate === "function") {available.push("vibration")}
 		const missing = missingDevices(page?.catalogue?.audience, available)
 		device.hidden = !missing.length
 		message.textContent = missing.map((kind) => devicePrompts[kind]).join(". ")
@@ -157,7 +157,7 @@ export function createPlayerStart(
 		update()
 	}
 	for (const event of [EVENT_GAMEPAD_CONNECTED, EVENT_GAMEPAD_DISCONNECTED])
-		window.addEventListener(event, update, { signal: abort.signal })
+		{window.addEventListener(event, update, { signal: abort.signal })}
 	sharedWebMidi.addEventListener(EVENT_DEVICE_LIST_CHANGED, update, { signal: abort.signal })
 	navigator.mediaDevices?.addEventListener(EVENT_DEVICE_CHANGE, enumerate, {
 		signal: abort.signal
@@ -170,7 +170,7 @@ export function createPlayerStart(
 			} as PermissionDescriptor)
 			if (permission?.state === "granted" && !disposed) {
 				const release = await sharedWebMidi.acquire()
-				if (disposed) release()
+				if (disposed) {release()}
 				else {
 					releaseMidi = release
 					update()
@@ -195,7 +195,7 @@ export function createPlayerStart(
 	return {
 		/** A failed preset load must not leave the player waiting on a disabled button. */
 		setError(text = "We could not load this music. Check your connection and try again.") {
-			if (disposed) return
+			if (disposed) {return}
 			failed = true
 			title.textContent = "Harmoneasy"
 			description.hidden = true
@@ -206,7 +206,7 @@ export function createPlayerStart(
 			retry.button.focus({ preventScroll: true })
 		},
 		setPreset(preset?: PresetPage) {
-			if (failed) return
+			if (failed) {return}
 			page = preset
 			title.textContent = preset?.name ?? "Harmoneasy"
 			description.textContent =

@@ -195,7 +195,7 @@ export function createPresetBrowser({
 			value: "",
 			populate(values: { name: string; value: string }[]) {
 				const signature = JSON.stringify([this.value, values])
-				if (signature === previous) return
+				if (signature === previous) {return}
 				previous = signature
 				label.replaceChildren(
 					gadgetSelect(
@@ -230,8 +230,8 @@ export function createPresetBrowser({
 			chip.control.dataset.audienceFilter = `${group}:${value}`
 			chip.control.addEventListener(EVENT_CHECKED_CHANGE, (event) => {
 				const values = audienceFilters[group as keyof AudienceFilters]
-				if ((event as CustomEvent<{ value: boolean }>).detail?.value) values.add(value)
-				else values.delete(value)
+				if ((event as CustomEvent<{ value: boolean }>).detail?.value) {values.add(value)}
+				else {values.delete(value)}
 				render()
 			})
 			fieldset.append(chip.host)
@@ -249,7 +249,7 @@ export function createPresetBrowser({
 	const updateReset = searchReset(searchLabel, search, () => {
 		search.value = category.value = transformer.value = ""
 		selectedTags.clear()
-		for (const values of Object.values(audienceFilters)) values.clear()
+		for (const values of Object.values(audienceFilters)) {values.clear()}
 		for (const chip of audienceChips.querySelectorAll<HTMLElement & { checked: boolean }>(
 			"ui-checkbox"
 		)) {
@@ -470,7 +470,7 @@ export function createPresetBrowser({
 	footer.append(applyText, apply)
 	surface.append(header, scroll, footer)
 	const open = () => {
-		if (lazy) refresh()
+		if (lazy) {refresh()}
 		dialog?.showModal()
 		search.focus({ preventScroll: true })
 	}
@@ -496,13 +496,13 @@ export function createPresetBrowser({
 		return perform(() => {
 			let result: void | Promise<void>
 			if (setup) {
-				if (onChooseSetup) result = onChooseSetup(setup)
-				else if (manager) result = applySetup(manager, setup)
-				else return
-			} else if (preset) result = onApply(preset)
-			else return
+				if (onChooseSetup) {result = onChooseSetup(setup)}
+				else if (manager) {result = applySetup(manager, setup)}
+				else {return}
+			} else if (preset) {result = onApply(preset)}
+			else {return}
 			const record = () => recordPresetPlay(preset?.id ?? `setup:${setup!.id}`)
-			if (result) return Promise.resolve(result).then(record)
+			if (result) {return Promise.resolve(result).then(record)}
 			record()
 		})
 	}
@@ -589,7 +589,7 @@ export function createPresetBrowser({
 		const matchesTags = (item: TransformerPreset | PresetSetup, except?: string) => {
 			const groups = new Map<string, string[]>()
 			for (const id of selectedTags) {
-				if (id === except) continue
+				if (id === except) {continue}
 				const group = id.split(":")[0]
 				groups.set(group, [...(groups.get(group) ?? []), id])
 			}
@@ -674,10 +674,10 @@ export function createPresetBrowser({
 				choice.control.setAttribute("aria-pressed", String(selectedTags.has(tag.id)))
 				choice.control.setAttribute("aria-disabled", String(busy))
 				choice.control.addEventListener(EVENT_CHECKED_CHANGE, (event) => {
-					if (busy) return
+					if (busy) {return}
 					if ((event as CustomEvent<{ value: boolean }>).detail?.value)
-						selectedTags.add(tag.id)
-					else selectedTags.delete(tag.id)
+						{selectedTags.add(tag.id)}
+					else {selectedTags.delete(tag.id)}
 					render()
 					tagGroups
 						.querySelector<HTMLElement>(`[data-tag="${CSS.escape(tag.id)}"]`)
@@ -762,10 +762,10 @@ export function createPresetBrowser({
 					? items.slice(0, 8)
 					: items
 			for (const item of visible)
-				grid.append(card(item, `preset:${item.id}`, preset?.id === item.id))
+				{grid.append(card(item, `preset:${item.id}`, preset?.id === item.id))}
 			section.append(grid)
 			if (visible.length < items.length)
-				section.append(
+				{section.append(
 					button(
 						`Show all ${items.length}`,
 						() => {
@@ -774,7 +774,7 @@ export function createPresetBrowser({
 						},
 						"preset-show-all"
 					)
-				)
+				)}
 			parent.append(section)
 		}
 		const filtering = Boolean(
@@ -785,7 +785,7 @@ export function createPresetBrowser({
 			Object.values(audienceFilters).some((values) => values.size)
 		)
 		if (filtering) {
-			if (filtered.length) addSection("Search results", filtered)
+			if (filtered.length) {addSection("Search results", filtered)}
 		} else {
 			for (const shelf of buildPresetShelves(filtered, usage, devices)) {
 				if (shelf.id !== "all") {
@@ -795,20 +795,20 @@ export function createPresetBrowser({
 				const all = element("details", "preset-all")
 				all.append(element("summary", "", `All presets · ${shelf.presets.length}`))
 				const populateAll = () => {
-					if (all.children.length > 1) return
+					if (all.children.length > 1) {return}
 					all.append(element("h3", "", "Everything"))
 					for (const name of categories)
-						addSection(
+						{addSection(
 							name,
 							shelf.presets.filter((item) => item.category === name),
 							all
-						)
+						)}
 				}
 				all.open = allOpen
-				if (allOpen) populateAll()
+				if (allOpen) {populateAll()}
 				all.addEventListener(EVENT_TOGGLE, () => {
 					allOpen = all.open
-					if (allOpen) populateAll()
+					if (allOpen) {populateAll()}
 				})
 				nav.append(all)
 			}

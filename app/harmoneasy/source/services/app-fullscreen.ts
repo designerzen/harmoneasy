@@ -7,7 +7,7 @@ export const EVENT_FULLSCREEN_CHANGE = "fullscreenchange"
 export async function requestAppFullscreen(root: Document): Promise<void> {
 	try {
 		if (!root.fullscreenElement && root.fullscreenEnabled)
-			await root.documentElement.requestFullscreen()
+			{await root.documentElement.requestFullscreen()}
 	} catch (error) {
 		console.warn("Could not enter fullscreen", error)
 	}

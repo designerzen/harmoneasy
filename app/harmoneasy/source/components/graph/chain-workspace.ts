@@ -97,7 +97,7 @@ function openSharedSurface(manager: IOChainManager): boolean {
 	const url = new URL(window.location.href)
 	const fragment = new URLSearchParams(url.hash.slice(1))
 	// Player reloads restore the preset first, so retain its portable surface override.
-	if (!playerMode().player) fragment.delete(SURFACE_FRAGMENT_KEY)
+	if (!playerMode().player) {fragment.delete(SURFACE_FRAGMENT_KEY)}
 	url.hash = fragment.toString()
 	history.replaceState(history.state, "", url)
 	return Boolean(importSharedSurface(chain, shared, portableComponents(controlComponents(chain))))

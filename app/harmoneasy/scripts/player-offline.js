@@ -10,25 +10,25 @@ export function playerOfflinePlugin() {
 			handler(_options, bundle) {
 				const worker = bundle["coi-serviceworker.js"]
 				if (!worker || worker.type !== "asset")
-					throw new Error("Offline player needs the existing COI worker")
+					{throw new Error("Offline player needs the existing COI worker")}
 				const source = String(worker.source)
 				if (!source.includes("coepCredentialless") || !source.includes("wam-archives/"))
-					throw new Error(
+					{throw new Error(
 						"COI worker changed: review offline integration before building"
-					)
+					)}
 				const shell = new Set(["index.html", "site.webmanifest"])
 				const visit = (name) => {
-					if (shell.has(name)) return
+					if (shell.has(name)) {return}
 					shell.add(name)
 					const chunk = bundle[name]
 					if (chunk?.type === "chunk") {
 						chunk.imports.forEach(visit)
-						for (const css of chunk.viteMetadata?.importedCss ?? []) shell.add(css)
+						for (const css of chunk.viteMetadata?.importedCss ?? []) {shell.add(css)}
 					}
 				}
 				for (const chunk of Object.values(bundle)) {
 					if (chunk.type === "chunk" && chunk.isEntry && chunk.name === "main")
-						visit(chunk.fileName)
+						{visit(chunk.fileName)}
 				}
 				const files = [...shell]
 				const version = createHash("sha256")
@@ -51,7 +51,7 @@ export function playerOfflinePlugin() {
 }
 
 function installOffline(files, version) {
-	if (typeof window !== "undefined") return
+	if (typeof window !== "undefined") {return}
 	const SHELL_PREFIX = "harmoneasy-shell-"
 	const cacheName = SHELL_PREFIX + version
 	const MAX_RUNTIME_ENTRIES = 150
@@ -61,14 +61,14 @@ function installOffline(files, version) {
 	const shellUrls = new Set(files.map((file) => new URL(file, scope).href))
 	const isolated = (response) => {
 		// Opaque and redirect responses cannot be rebuilt; the COI worker passes them through too.
-		if (response.status === 0 || response.type === "opaqueredirect") return response
+		if (response.status === 0 || response.type === "opaqueredirect") {return response}
 		const headers = new Headers(response.headers)
 		headers.set("Cross-Origin-Opener-Policy", "same-origin")
 		headers.set(
 			"Cross-Origin-Embedder-Policy",
 			coepCredentialless ? "credentialless" : "require-corp"
 		)
-		if (!coepCredentialless) headers.set("Cross-Origin-Resource-Policy", "cross-origin")
+		if (!coepCredentialless) {headers.set("Cross-Origin-Resource-Policy", "cross-origin")}
 		return new Response(response.body, {
 			status: response.status,
 			statusText: response.statusText,
@@ -86,11 +86,11 @@ function installOffline(files, version) {
 		/^(?:presets|hardware)\/.+\/preset\.json$/.test(relative)
 	const store = async (cache, key, response) => {
 		// Re-insert non-shell entries so recently used ones are trimmed last.
-		if (!shellUrls.has(key)) await cache.delete(key, { ignoreVary: true }).catch(() => {})
+		if (!shellUrls.has(key)) {await cache.delete(key, { ignoreVary: true }).catch(() => {})}
 		await cache.put(key, response).catch(() => {})
 		const runtime = (await cache.keys()).filter((entry) => !shellUrls.has(entry.url))
 		for (const entry of runtime.slice(0, Math.max(0, runtime.length - MAX_RUNTIME_ENTRIES)))
-			await cache.delete(entry).catch(() => {})
+			{await cache.delete(entry).catch(() => {})}
 	}
 	self.addEventListener("install", (event) => {
 		// A missing file must never fail the install: it would also break cross-origin isolation.
@@ -121,18 +121,18 @@ function installOffline(files, version) {
 	self.addEventListener("fetch", (event) => {
 		const request = event.request
 		const url = new URL(request.url)
-		if (request.method !== "GET" || !url.href.startsWith(scope)) return
+		if (request.method !== "GET" || !url.href.startsWith(scope)) {return}
 		// Key by path so query-string variants of the same page share one entry.
 		const key = url.origin + url.pathname
 		const relative = key.slice(scope.length)
 		if (relative.startsWith("wam-archives/") || relative.startsWith("coi-serviceworker.js"))
-			return
-		if (request.cache === "only-if-cached" && request.mode !== "same-origin") return
+			{return}
+		if (request.cache === "only-if-cached" && request.mode !== "same-origin") {return}
 		const navigation = request.mode === "navigate"
 		const known = navigation
 			? !/\.[a-z0-9]+$/i.test(relative) || /(?:^|\/)index\.html$/.test(relative)
 			: storableFile(relative)
-		if (!known) return
+		if (!known) {return}
 		const storable = navigation ? storableNavigation(relative) : true
 		// The downstream COI listener must not call respondWith a second time.
 		event.stopImmediatePropagation()
@@ -142,10 +142,10 @@ function installOffline(files, version) {
 				const saved =
 					(await cache.match(key, { ignoreVary: true }).catch(() => undefined)) ??
 					(await caches.match(key, { ignoreVary: true }).catch(() => undefined))
-				if (saved && !navigation && immutable(relative)) return isolated(saved)
+				if (saved && !navigation && immutable(relative)) {return isolated(saved)}
 				const network = fetch(request).then(async (response) => {
 					if (storable && response.status === 200 && response.type === "basic")
-						await store(cache, key, response.clone())
+						{await store(cache, key, response.clone())}
 					return response
 				})
 				// Let a late response still reach the cache after the timeout answered.
@@ -175,10 +175,10 @@ function installOffline(files, version) {
 
 /** The COI script owns registration; this only adds offline caching where it would also register. */
 function registerOffline(src) {
-	if (typeof window === "undefined" || !window.isSecureContext || !navigator.serviceWorker) return
+	if (typeof window === "undefined" || !window.isSecureContext || !navigator.serviceWorker) {return}
 	const coi = window.coi ?? {}
-	if (coi.shouldDeregister?.() || coi.shouldRegister?.() === false) return
+	if (coi.shouldDeregister?.() || coi.shouldRegister?.() === false) {return}
 	// Hosts that already send COOP/COEP need no worker, unless one already controls this page.
-	if (window.crossOriginIsolated === true && !navigator.serviceWorker.controller) return
+	if (window.crossOriginIsolated === true && !navigator.serviceWorker.controller) {return}
 	navigator.serviceWorker.register(src).catch(console.warn)
 }

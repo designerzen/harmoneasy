@@ -76,15 +76,15 @@ export function createPlayerUnlock() {
 		host.style.setProperty("--hold-progress", `${progress * 360}deg`)
 		if (progress >= 1 && hold.complete()) {
 			cancel()
-			if (playerMode().hasPin) pinDialog()
+			if (playerMode().hasPin) {pinDialog()}
 			else {
 				void unlockPlayer()
 				announceLive("Player unlocked.", "assertive")
 			}
-		} else frame = requestAnimationFrame(tick)
+		} else {frame = requestAnimationFrame(tick)}
 	}
 	const start = () => {
-		if (holding || !playerMode().locked) return
+		if (holding || !playerMode().locked) {return}
 		holding = true
 		hold.start()
 		announceLive("Keep holding for three seconds to unlock.", "assertive")
@@ -98,17 +98,17 @@ export function createPlayerUnlock() {
 		}
 	})
 	for (const name of [EVENT_POINTER_UP, EVENT_POINTER_CANCEL, EVENT_POINTER_LEAVE, EVENT_BLUR])
-		button.addEventListener(name, cancel)
+		{button.addEventListener(name, cancel)}
 	button.addEventListener(EVENT_KEY_DOWN, (event) => {
 		if (event.key === " " || event.key === "Enter") {
 			event.preventDefault()
-			if (!event.repeat) start()
+			if (!event.repeat) {start()}
 		}
 	})
 	button.addEventListener(EVENT_KEY_UP, cancel)
 	window.addEventListener(EVENT_BLUR, cancel)
 	const visibility = () => {
-		if (document.hidden) cancel()
+		if (document.hidden) {cancel()}
 	}
 	document.addEventListener(EVENT_VISIBILITY_CHANGE, visibility)
 	return {
@@ -149,7 +149,7 @@ export function openPlayerShare(options: PlayerShareOptions) {
 			href.length > PLAYER_QR_MAX_LENGTH
 				? "This link is too long for a reliable QR code. Use Copy link instead."
 				: ""
-		if (href.length > PLAYER_QR_MAX_LENGTH) return
+		if (href.length > PLAYER_QR_MAX_LENGTH) {return}
 		try {
 			const { default: QRCode } = await import("qrcode")
 			const image = await QRCode.toDataURL(href, {
@@ -163,7 +163,7 @@ export function openPlayerShare(options: PlayerShareOptions) {
 			}
 		} catch {
 			if (version === generation)
-				status.textContent = "QR unavailable. Use Copy link instead."
+				{status.textContent = "QR unavailable. Use Copy link instead."}
 		}
 	}
 	lock.addEventListener(EVENT_CHECKED_CHANGE, (event) => {
@@ -192,7 +192,7 @@ export function openPlayerShare(options: PlayerShareOptions) {
 			pinStatus.textContent = saved
 				? "PIN saved on this device only. It is never part of the link."
 				: "Enter exactly four digits."
-			if (saved) pinInput.value = ""
+			if (saved) {pinInput.value = ""}
 		})
 	})
 	const removePin = playerButton("Remove the PIN", () => {

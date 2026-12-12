@@ -257,7 +257,7 @@ it("ranks the published presets for a young child with a game controller, playab
 	const top = ranked.slice(0, 3).map(({ entry }) => entry.audience)
 	for (const fit of top) {
 		// Omitted ages mean every age; a narrower list must still include young children.
-		if (fit?.ages?.length) expect(fit.ages).toContain("young-child")
+		if (fit?.ages?.length) {expect(fit.ages).toContain("young-child")}
 		expect(fit?.difficulty).toBe(1)
 		expect((fit?.players?.min ?? 1) <= 1).toBe(true)
 	}
@@ -273,13 +273,13 @@ it("ranks true multiplayer presets first for a few people, and one-switch preset
 		published,
 		people({ who: "grown", group: "few", devices: ["screen", "gamepad"] })
 	)
-	for (const { entry } of few.slice(0, 3)) expect(entry.audience?.players?.min).toBeGreaterThan(1)
+	for (const { entry } of few.slice(0, 3)) {expect(entry.audience?.players?.min).toBeGreaterThan(1)}
 	const switchUsers = rankPresets(
 		published,
 		people({ who: "needs-help", toggles: ["one-switch"], group: "solo" })
 	)
 	for (const { entry } of switchUsers.slice(0, 3))
-		expect(entry.audience?.access).toContain("one-switch")
+		{expect(entry.audience?.access).toContain("one-switch")}
 })
 
 it("does not penalise a solo preset that two people can share when two people play", () => {
