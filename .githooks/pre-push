@@ -18,6 +18,17 @@ if printf '%s\n' "$submodule_status" | grep -Eq '^[-+U]'; then
 	exit 1
 fi
 node "$root/scripts/check-lockfile.mjs"
+# scripts/release.mjs records the tree it just checked and built; a clean push of that
+# same tree need not run them again.
+marker="$(git -C "$root" rev-parse --absolute-git-dir)/release-validated"
+if [ -f "$marker" ]; then
+	validated="$(cat "$marker")"
+	rm -f "$marker"
+	if [ "$validated" = "$(git -C "$root" rev-parse 'HEAD^{tree}')" ]; then
+		echo "pre-push: release already validated this tree; skipping ci:check and build."
+		exit 0
+	fi
+fi
 pnpm --dir "$root/app/harmoneasy" run ci:check
 pnpm --dir "$root/app/harmoneasy" run build
 test -s "$root/app/harmoneasy/dist/index.html"

@@ -7,10 +7,12 @@ import { afterEach, describe, test } from "node:test"
 import {
 	attachDetachedSubmodule,
 	bumpSemver,
+	changedFiles,
 	compareSemver,
 	discoverSubmodulesBottomUp,
 	parseArgs,
 	parseGitmodulesOutput,
+	parsePorcelainZ,
 	parseSemver,
 	replacePackageVersion,
 	resolveTargetBranch
@@ -249,5 +251,55 @@ describe("discoverSubmodulesBottomUp", () => {
 
 		attachDetachedSubmodule(sub, branch)
 		assert.equal(git(sub.absPath, "symbolic-ref", "--quiet", "--short", "HEAD"), "main")
+	})
+})
+
+describe("parsePorcelainZ", () => {
+	test("keeps edits, additions and rename targets, and skips deletions", () => {
+		const output = [
+			" M src/edited.ts",
+			"?? notes/new file.md",
+			"R  src/renamed.ts",
+			"src/original.ts",
+			" D src/gone.ts",
+			"D  src/staged-gone.ts",
+			""
+		].join("\0")
+		assert.deepEqual(parsePorcelainZ(output), [
+			"src/edited.ts",
+			"notes/new file.md",
+			"src/renamed.ts"
+		])
+	})
+})
+
+describe("changedFiles", () => {
+	const names = (dir, files) =>
+		files.map((file) => file.slice(dir.length + 1).replaceAll("\\", "/")).sort()
+
+	test("lists uncommitted and unpushed files but not files already upstream", async () => {
+		const sandbox = await mkdtemp(join(tmpdir(), "release-changed-"))
+		tempDirs.push(sandbox)
+		const work = join(sandbox, "work")
+		await initCommitRepo(work, { "pushed.js": "1\n", "edited.js": "1\n", "removed.js": "1\n" })
+		const bare = join(sandbox, "origin.git")
+		git(sandbox, "clone", "--bare", "-q", work, bare)
+		git(work, "remote", "add", "origin", bare)
+		git(work, "fetch", "-q", "origin")
+
+		await writeFile(join(work, "committed.js"), "1\n", "utf8")
+		git(work, "add", ".")
+		git(work, "commit", "-m", "unpushed", "-q")
+		await writeFile(join(work, "edited.js"), "2\n", "utf8")
+		await mkdir(join(work, "fresh"), { recursive: true })
+		await writeFile(join(work, "fresh", "untracked.js"), "1\n", "utf8")
+		git(work, "rm", "-q", "removed.js")
+
+		assert.deepEqual(names(work, changedFiles(work, "origin/main")), [
+			"committed.js",
+			"edited.js",
+			"fresh/untracked.js"
+		])
+		assert.deepEqual(names(work, changedFiles(work, null)), ["edited.js", "fresh/untracked.js"])
 	})
 })

@@ -507,6 +507,122 @@ function syncAndPullSubmodule(sub, dryRun) {
 	return [...nested, { ...sub, activeBranch }]
 }
 
+/** Extensions oxlint understands; everything else is left to oxfmt alone. */
+const LINT_EXTENSIONS = /\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/i
+/** Keep each tool invocation well inside the Windows command-line limit. */
+const TOOL_BATCH = 100
+
+/**
+ * Parse `git status --porcelain -z` into the paths that still exist (deletions skipped).
+ * @param {string} output
+ * @returns {string[]}
+ */
+export function parsePorcelainZ(output) {
+	const paths = []
+	const fields = output.split("\0")
+	for (let i = 0; i < fields.length; i++) {
+		const field = fields[i]
+		if (field.length < 4) {
+			continue
+		}
+		const [x, y] = field
+		if (x === "R" || x === "C") {
+			// -z lists a rename's source path as the following field.
+			i++
+		}
+		if (x !== "D" && y !== "D") {
+			paths.push(field.slice(3))
+		}
+	}
+	return paths
+}
+
+/**
+ * Files a release would ship from one repository: uncommitted edits plus commits its
+ * upstream does not have yet. Submodule pointers and deleted files are left out.
+ * @param {string} repoDir
+ * @param {string | null} [upstreamRef] e.g. "origin/main"
+ * @returns {string[]} absolute paths
+ */
+export function changedFiles(repoDir, upstreamRef) {
+	const files = new Set(
+		parsePorcelainZ(
+			gitStdout(
+				["status", "--porcelain", "-z", "--untracked-files=all", "--ignore-submodules=all"],
+				repoDir
+			)
+		)
+	)
+	if (upstreamRef && hasRef(repoDir, `refs/remotes/${upstreamRef}`)) {
+		const committed = gitStdout(
+			["diff", "--name-only", "-z", "--diff-filter=d", `${upstreamRef}...HEAD`],
+			repoDir
+		)
+		for (const path of committed.split("\0")) {
+			if (path) {
+				files.add(path)
+			}
+		}
+	}
+	return [...files]
+		.map((path) => resolve(repoDir, path))
+		.filter((path) => existsSync(path) && statSync(path).isFile())
+}
+
+function runTool(root, name, args, files) {
+	const bin = join(root, "node_modules", name, "bin", name)
+	let ok = true
+	for (let i = 0; i < files.length; i += TOOL_BATCH) {
+		const result = spawnSync(
+			process.execPath,
+			[bin, ...args, ...files.slice(i, i + TOOL_BATCH)],
+			{
+				cwd: root,
+				stdio: "inherit"
+			}
+		)
+		if (result.error) {
+			throw result.error
+		}
+		ok &&= result.status === 0
+	}
+	return ok
+}
+
+/**
+ * Format and lint only the files a release changes. Running the tools over the whole
+ * workspace would rewrite every submodule that follows a different style, and fail on
+ * lint debt in files nobody touched.
+ * @param {string} root
+ * @param {string[]} files absolute paths
+ * @param {{ fix: boolean }} options
+ * @returns {boolean} true when every file is formatted and free of lint errors
+ */
+export function checkChangedFiles(root, files, { fix }) {
+	const paths = files.map((file) => relative(root, file).replaceAll("\\", "/"))
+	const lintable = paths.filter((path) => LINT_EXTENSIONS.test(path))
+	if (!paths.length) {
+		return true
+	}
+	const unmatched = "--no-error-on-unmatched-pattern"
+	if (fix) {
+		if (lintable.length) {
+			runTool(root, "oxlint", ["--fix"], lintable)
+		}
+		runTool(root, "oxfmt", [unmatched], paths)
+	}
+	const formatted = runTool(root, "oxfmt", ["--check", unmatched], paths)
+	const linted = !lintable.length || runTool(root, "oxlint", [], lintable)
+	return formatted && linted
+}
+
+/** Records the tree the release validated, so the pre-push hook need not rebuild it. */
+function markValidatedTree(root) {
+	const gitDir = gitStdout(["rev-parse", "--absolute-git-dir"], root).trim()
+	const tree = gitStdout(["rev-parse", "HEAD^{tree}"], root).trim()
+	writeFileSync(join(gitDir, "release-validated"), `${tree}\n`, "utf8")
+}
+
 function readPackageVersionInfo(filePath) {
 	const raw = readFileSync(filePath, "utf8")
 	const parsed = JSON.parse(raw)
@@ -582,6 +698,22 @@ export async function main(argv = process.argv.slice(2)) {
 		}
 	}
 
+	const rootUpstream = gitStdout(
+		["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"],
+		root,
+		{ allowFailure: true }
+	).trim()
+	const releaseFiles = [
+		...submodules.flatMap((sub) => {
+			const files = changedFiles(sub.absPath, `origin/${sub.activeBranch}`)
+			if (files.length) {
+				console.log(`  [${sub.displayPath}] ${files.length} changed file(s) to release`)
+			}
+			return files
+		}),
+		...changedFiles(root, rootUpstream || null)
+	]
+
 	const rootPkgPath = join(root, "package.json")
 	const appPkgPath = join(root, "app", "harmoneasy", "package.json")
 	const rootPkg = readPackageVersionInfo(rootPkgPath)
@@ -609,25 +741,33 @@ export async function main(argv = process.argv.slice(2)) {
 		console.log(
 			`  Working-tree lockfile check: ${lockCheck.status === 0 ? "matches" : "needs pnpm install --ignore-scripts"}`
 		)
+		console.log(`  Checking format and lint of ${releaseFiles.length} changed file(s)...`)
+		const clean = checkChangedFiles(root, releaseFiles, { fix: false })
+		console.log(
+			`  Changed files: ${clean ? "formatted and lint-free" : "need fixes (the release applies oxfmt and oxlint --fix, then fails on what remains)"}`
+		)
 		console.log("  Dry run complete; no files, commits, or pushes were made.")
 		return
 	}
 
-	logStep("3. Format and lint workspace")
-	runPnpm(["run", "fmt"], root)
-	runPnpm(["run", "lint:fix"], root)
-	runPnpm(["run", "fmt:check"], root)
-	runPnpm(["run", "lint"], root)
+	logStep(`3. Format and lint ${releaseFiles.length} changed file(s)`)
+	if (!checkChangedFiles(root, releaseFiles, { fix: true })) {
+		throw new Error(
+			"Changed files still have format or lint errors after oxfmt and oxlint --fix (see above). Nothing was committed or pushed."
+		)
+	}
 
 	logStep("4. Commit and push submodules (bottom-up)")
 	const netronomeDir = resolve(root, "packages", "netronome")
 	const pushedSubmodules = []
 	for (const sub of submodules) {
-		let dirty = gitStdout(
-			["status", "--porcelain", "--ignore-submodules=none"],
-			sub.absPath
-		).trim()
-		if (dirty) {
+		// Stage first: files whose only difference is line endings stage to nothing and
+		// must not earn a version bump.
+		runGit(["add", "-A"], sub.absPath)
+		const staged =
+			runGit(["diff", "--cached", "--quiet"], sub.absPath, { allowFailure: true }).status !==
+			0
+		if (staged) {
 			if (resolve(sub.absPath) === netronomeDir) {
 				console.log(`  [${sub.displayPath}] Rebuilding tracked netronome dist artifacts...`)
 				runPnpm(["--filter", "netronome", "run", "build:lib"], root)
@@ -654,14 +794,8 @@ export async function main(argv = process.argv.slice(2)) {
 			}
 
 			runGit(["add", "-A"], sub.absPath)
-			dirty = gitStdout(
-				["status", "--porcelain", "--ignore-submodules=none"],
-				sub.absPath
-			).trim()
-			if (dirty) {
-				console.log(`  [${sub.displayPath}] Committing changes...`)
-				runGit(["commit", "-m", commitMessage], sub.absPath, { capture: false })
-			}
+			console.log(`  [${sub.displayPath}] Committing changes...`)
+			runGit(["commit", "-m", commitMessage], sub.absPath, { capture: false })
 		}
 
 		const counts = getAheadBehind(sub.absPath, `origin/${sub.activeBranch}`)
@@ -715,8 +849,12 @@ export async function main(argv = process.argv.slice(2)) {
 	runNode([join("app", "harmoneasy", "scripts", "update-packages-config.js")], root)
 
 	logStep("8. Run pre-commit validation (format, lint, ci:check, build)")
-	runPnpm(["run", "fmt:check"], root)
-	runPnpm(["run", "lint"], root)
+	// The version bump and regenerated configs are new changes of the superproject.
+	if (!checkChangedFiles(root, changedFiles(root, rootUpstream || null), { fix: true })) {
+		throw new Error(
+			"Superproject changes have format or lint errors (see above); submodules were already pushed, the superproject was not committed."
+		)
+	}
 	for (const sub of submodules) {
 		const subDirty = gitStdout(
 			["status", "--porcelain", "--ignore-submodules=none"],
@@ -756,11 +894,8 @@ export async function main(argv = process.argv.slice(2)) {
 	}
 	runNode([join("scripts", "check-lockfile.mjs")], root)
 
-	const rootUpstream = gitStdout(
-		["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"],
-		root,
-		{ allowFailure: true }
-	).trim()
+	// Step 8 checked and built exactly this tree; the pre-push hook skips repeating it.
+	markValidatedTree(root)
 	if (rootUpstream) {
 		runGit(["push"], root, { capture: false })
 	} else {
