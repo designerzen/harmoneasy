@@ -128,69 +128,134 @@
 				></button>
 			</div>
 			<header class="start-heading">
-				<button
-					class="backlink"
-					type="button"
-					data-about
-					aria-label="About Harmoneasy"
-					aria-haspopup="dialog"
-					aria-controls="about-dialog"
-				>
-					<img class="logo" src="/source/assets/logos/harmoneasy.svg" alt="" />
-					<span id="start-title">Harmoneasy</span>
-					<span class="start-version" data-app-version></span>
-				</button>
-				<section id="start-preset-context" hidden aria-labelledby="start-preset-name">
-					<p id="start-preset-label" class="start-preset-label">Ready to start</p>
-					<h1 id="start-preset-name"></h1>
-					<p id="start-preset-description"></p>
-				</section>
-				<div class="start-actions">
+				<div class="start-topbar">
 					<button
-						class="btn-continue-session primary"
-						form="start-form"
-						type="submit"
-						name="startup"
-						value="session"
-						autofocus
-					>
-						<span>Continue session</span
-						><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-							<path d="M5 12h14m-6-6 6 6-6 6" />
-						</svg>
-					</button>
-					<button
-						class="secondary"
-						id="start-wizard"
+						class="backlink"
 						type="button"
+						data-about
+						aria-label="About Harmoneasy"
 						aria-haspopup="dialog"
-						aria-controls="setup-wizard"
+						aria-controls="about-dialog"
 					>
-						<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-							<path d="M4 7h4m4 0h8M4 17h8m4 0h4" />
-							<circle cx="10" cy="7" r="2" />
-							<circle cx="14" cy="17" r="2" /></svg
-						>Setup wizard
+						<img class="logo" src="/source/assets/logos/harmoneasy.svg" alt="" />
+						<span id="start-title">Harmoneasy</span>
+						<span class="start-version" data-app-version></span>
 					</button>
-					<button
-						class="secondary"
-						type="button"
-						id="show-start-presets"
-						aria-expanded="false"
-						aria-controls="start-presets-content"
-					>
-						<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-							<rect x="4" y="4" width="6" height="6" rx="1" />
-							<rect x="14" y="4" width="6" height="6" rx="1" />
-							<rect x="4" y="14" width="6" height="6" rx="1" />
-							<rect x="14" y="14" width="6" height="6" rx="1" /></svg
-						><span data-start-presets-label>Presets</span>
-					</button>
+					<p class="start-topline">An open playground for musical ideas</p>
+				</div>
+				<div class="start-hero">
+					<div class="start-copy">
+						<div class="start-introduction">
+							<p class="start-eyebrow">Play. Experiment. Make it yours.</p>
+							<h1>Small gestures.<br /><em>Big musical ideas.</em></h1>
+							<p class="start-description">
+								Turn a keypress, a tap or a controller into chords, melodies and
+								rhythms. Find your sound, follow your curiosity, and make music your
+								way.
+							</p>
+						</div>
+						<section
+							id="start-preset-context"
+							hidden
+							aria-labelledby="start-preset-name"
+						>
+							<p id="start-preset-label" class="start-preset-label">Ready to start</p>
+							<h1 id="start-preset-name"></h1>
+							<p id="start-preset-description"></p>
+						</section>
+						<div class="start-actions">
+							<button
+								class="btn-continue-session primary"
+								form="start-form"
+								type="submit"
+								name="startup"
+								value="session"
+								autofocus
+							>
+								<span>Continue session</span
+								><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+									<path d="M5 12h14m-6-6 6 6-6 6" />
+								</svg>
+							</button>
+							<button
+								class="secondary"
+								id="start-wizard"
+								type="button"
+								aria-haspopup="dialog"
+								aria-controls="setup-wizard"
+							>
+								<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+									<path d="M4 7h4m4 0h8M4 17h8m4 0h4" />
+									<circle cx="10" cy="7" r="2" />
+									<circle cx="14" cy="17" r="2" /></svg
+								>Setup wizard
+							</button>
+							<button
+								class="secondary"
+								type="button"
+								id="show-start-presets"
+								aria-expanded="false"
+								aria-controls="start-presets-content"
+							>
+								<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+									<rect x="4" y="4" width="6" height="6" rx="1" />
+									<rect x="14" y="4" width="6" height="6" rx="1" />
+									<rect x="4" y="14" width="6" height="6" rx="1" />
+									<rect x="14" y="14" width="6" height="6" rx="1" /></svg
+								><span data-start-presets-label>Presets</span>
+							</button>
+						</div>
+						<p class="start-hint">
+							New here? The setup wizard helps you choose how to play.
+						</p>
+						<p class="start-reassurance">
+							Use your computer keyboard or the onscreen keys. No MIDI controller
+							needed.
+						</p>
+					</div>
+					<figure class="start-showcase" aria-labelledby="start-showcase-caption">
+						<div class="start-demo-top">
+							<span class="start-demo-label">A little inspiration</span
+							><span class="start-demo-tag">C major</span>
+						</div>
+						<div class="start-demo-flow" aria-hidden="true">
+							<div>
+								<span class="start-flow-icon">01</span><strong>Your input</strong
+								><span>One note</span>
+							</div>
+							<span class="start-flow-arrow">→</span>
+							<div>
+								<span class="start-flow-icon">02</span
+								><strong>A little harmony</strong><span>Build a chord</span>
+							</div>
+							<span class="start-flow-arrow">→</span>
+							<div>
+								<span class="start-flow-icon">03</span><strong>Your sound</strong
+								><span>Make it sing</span>
+							</div>
+						</div>
+						<div class="start-piano-roll" aria-hidden="true">
+							<span class="start-roll-label">G</span
+							><i class="start-roll-note start-roll-g"></i>
+							<span class="start-roll-label">E</span
+							><i class="start-roll-note start-roll-e"></i>
+							<span class="start-roll-label">C</span
+							><i class="start-roll-note start-roll-c"></i>
+						</div>
+						<div class="start-demo-keys" aria-hidden="true">
+							<span class="is-played">C</span><span>D</span
+							><span class="is-played">E</span><span>F</span
+							><span class="is-played">G</span><span>A</span><span>B</span>
+							<i style="--key: 1"></i><i style="--key: 2"></i><i style="--key: 4"></i
+							><i style="--key: 5"></i><i style="--key: 6"></i>
+						</div>
+						<figcaption id="start-showcase-caption">
+							<strong>One note in. A whole chord out.</strong
+							><span>Just one of the ways to play with Harmoneasy.</span>
+						</figcaption>
+					</figure>
 				</div>
 				<div class="start-footer">
-					<a href="%BASE_URL%stream-deck.html" target="_blank" rel="noopener noreferrer"
-						>Stream Deck setup</a
-					>
 					<button
 						class="btn-start-empty tertiary"
 						form="start-form"
@@ -201,7 +266,6 @@
 						Start empty
 					</button>
 					<a href="%BASE_URL%presets/">Browse preset pages</a>
-					<a href="%BASE_URL%docs/ai/">Documentation for AI agents</a>
 					<a href="%BASE_URL%play/">Play songs</a>
 					<a data-start-song-back href="%BASE_URL%play/" hidden>Choose another song</a>
 				</div>
@@ -209,7 +273,160 @@
 			<form id="start-form" method="dialog"></form>
 			<div id="start-presets-content" class="start-presets-content" hidden></div>
 			<p id="start-error" role="alert" hidden></p>
+			<div class="start-discover">
+				<section class="start-paths" aria-labelledby="start-paths-title">
+					<div class="start-section-heading">
+						<div>
+							<p class="start-eyebrow">Follow your curiosity</p>
+							<h2 id="start-paths-title">
+								A starting point for every kind of player.
+							</h2>
+						</div>
+						<p>Begin with something simple.<br />See where it takes you.</p>
+					</div>
+					<div class="start-path-grid">
+						<a
+							class="start-path"
+							href="%BASE_URL%presets/chords-accompaniment/classic-chord/"
+						>
+							<span class="start-path-art start-art-chords" aria-hidden="true"
+								><i></i><i></i><i></i
+							></span>
+							<span class="start-path-kind">Play &amp; discover</span>
+							<h3>One finger. Full chords.</h3>
+							<p>
+								Try Classic Chord and turn single notes into harmonies in C major.
+							</p>
+							<span class="start-path-link"
+								>Try a chord preset <span aria-hidden="true">→</span></span
+							>
+						</a>
+						<a class="start-path" href="%BASE_URL%play/">
+							<span class="start-path-art start-art-song" aria-hidden="true"
+								><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+							></span>
+							<span class="start-path-kind">Listen &amp; learn</span>
+							<h3>A familiar tune. A new way in.</h3>
+							<p>
+								Choose a song, follow its notes, and explore how the music fits
+								together.
+							</p>
+							<span class="start-path-link"
+								>Explore songs <span aria-hidden="true">→</span></span
+							>
+						</a>
+						<a
+							class="start-path"
+							href="%BASE_URL%presets/play-in-key/c-major-sketchbook/"
+						>
+							<span class="start-path-art start-art-sketch" aria-hidden="true"
+								><i></i><i></i><i></i><i></i><i></i
+							></span>
+							<span class="start-path-kind">Write &amp; experiment</span>
+							<h3>Give an idea somewhere to go.</h3>
+							<p>
+								Keep your melody in C major while you explore your own notes and
+								rhythms.
+							</p>
+							<span class="start-path-link"
+								>Open the sketchbook <span aria-hidden="true">→</span></span
+							>
+						</a>
+					</div>
+				</section>
+				<section class="start-possibilities" aria-labelledby="start-possibilities-title">
+					<div>
+						<p class="start-eyebrow">Built around the way you play</p>
+						<h2 id="start-possibilities-title">
+							Many ways in.<br />Room to make it your own.
+						</h2>
+						<p>
+							Start with what you have. Add new instruments, transformations and
+							connections as your ideas grow.
+						</p>
+					</div>
+					<dl class="start-feature-list">
+						<div>
+							<dt><span aria-hidden="true">01</span>Bring your own way to play</dt>
+							<dd>
+								Computer keys, touch, MIDI controllers and gamepads can all become
+								musical inputs.
+							</dd>
+						</div>
+						<div>
+							<dt><span aria-hidden="true">02</span>Shape what happens next</dt>
+							<dd>
+								Connect inputs to harmonisers, arpeggiators and instruments in a
+								visual workspace.
+							</dd>
+						</div>
+						<div>
+							<dt><span aria-hidden="true">03</span>Take your music further</dt>
+							<dd>
+								Import a piece, capture a take, export your notes, or start a shared
+								room with another player.
+							</dd>
+						</div>
+					</dl>
+				</section>
+				<section class="start-access" aria-labelledby="start-access-title">
+					<div>
+						<p class="start-eyebrow">Make yourself comfortable</p>
+						<h2 id="start-access-title">Your music. Your pace. Your controls.</h2>
+						<p>
+							Explore larger targets, switch scanning, visual and spoken feedback, and
+							a setup that fits how you move and play.
+						</p>
+					</div>
+					<button
+						id="start-calibrate"
+						type="button"
+						class="secondary"
+						aria-haspopup="dialog"
+						aria-controls="access-calibration-dialog"
+					>
+						Find my access setup <span aria-hidden="true">→</span>
+					</button>
+				</section>
+				<section class="start-questions" aria-label="Before you start">
+					<details>
+						<summary>Do I need an instrument or music experience?</summary>
+						<p>
+							You can begin with your computer keyboard or onscreen keys. Presets can
+							keep notes in a key or turn a single note into a chord. Connect a MIDI
+							instrument whenever you are ready.
+						</p>
+					</details>
+					<details>
+						<summary>When does the sound start?</summary>
+						<p>
+							Choose a session or preset to enable sound, then play the keys or start
+							playback in the workspace. Some instruments load extra sounds the first
+							time you use them.
+						</p>
+					</details>
+					<details>
+						<summary>Can I use this with other music software?</summary>
+						<p>
+							Import and export supported music files from the workspace. You can also
+							connect through MIDI or use the Windows VST3 bridge with your DAW.
+						</p>
+						<button
+							type="button"
+							class="tertiary"
+							data-plugin-guide
+							aria-haspopup="dialog"
+							aria-controls="plugin-dialog"
+						>
+							Open the DAW connection guide <span aria-hidden="true">→</span>
+						</button>
+					</details>
+				</section>
+			</div>
 			<footer class="start-brand">
+				<p>Made for curiosity. Open to everyone.</p>
+				<a href="%BASE_URL%stream-deck.html">Stream Deck setup</a>
+				<a href="%BASE_URL%docs/ai/">Documentation for AI agents</a>
 				<a
 					class="brand-attribution"
 					href="https://awesmth.com"
@@ -224,6 +441,13 @@
 					/>
 					<span>Awesomething<span class="sr-only"> (opens in a new tab)</span></span>
 				</a>
+				<a
+					href="https://github.com/designerzen/harmoneasy"
+					target="_blank"
+					rel="noopener noreferrer"
+					>Explore the source <span aria-hidden="true">↗</span
+					><span class="sr-only"> (opens in a new tab)</span></a
+				>
 			</footer>
 		</dialog>
 

@@ -6,6 +6,7 @@ import "webrtc-adapter"
 
 import { DEFAULT_OPTIONS } from "./options.ts"
 import State from "./libs/state.ts"
+import { getLocationSettings } from "./libs/location"
 
 // Front End
 import UI from "./ui.ts"
@@ -763,6 +764,13 @@ let startContexts:
 	| undefined
 let startPreset: import("./services/preset-page").PresetPage | undefined
 const presetsButton = startDialog.querySelector<HTMLButtonElement>("#show-start-presets")!
+const dismissRoomButton = startDialog.querySelector<HTMLButtonElement>("#dismiss-start-room")!
+const dismissStartRoom = () => {
+	startDialog.querySelector<HTMLElement>("#start-room-context")!.hidden = true
+	presetsButton.focus({ preventScroll: true })
+}
+// Room invitations must be dismissible before the optional preset browser loads.
+dismissRoomButton.addEventListener(EVENT_CLICK, dismissStartRoom)
 const loadStartContexts = async (event: Event) => {
 	event.stopImmediatePropagation()
 	presetsButton.disabled = true
@@ -780,6 +788,7 @@ const loadStartContexts = async (event: Event) => {
 		if (startPreset) {
 			startContexts.setPresetPage(startPreset)
 		}
+		dismissRoomButton.removeEventListener(EVENT_CLICK, dismissStartRoom)
 		presetsButton.removeEventListener(EVENT_CLICK, loadStartContexts)
 		presetsButton.disabled = false
 		presetsButton.click()
@@ -809,6 +818,9 @@ try {
 } catch {
 	// loadPresetPage reports invalid play links in the start dialog.
 }
+// Name the main action for the workspace this link will actually open.
+startDialog.querySelector<HTMLElement>(".btn-continue-session span")!.textContent =
+	getLocationSettings(null).io ? "Continue session" : "Start making music"
 // Fetch before the audio activation gesture, and retain failures for the start dialog.
 const presetPageResult = loadPresetPage(window.location.href, import.meta.env.BASE_URL)
 	.then((preset) => {
@@ -859,9 +871,9 @@ const calibrationDialog = createCalibrationDialog({
 		}
 	}
 })
-document.getElementById("a11y-calibrate")?.addEventListener(EVENT_CLICK, () => {
-	calibrationDialog.open()
-})
+for (const trigger of document.querySelectorAll("#a11y-calibrate, #start-calibrate")) {
+	trigger.addEventListener(EVENT_CLICK, () => calibrationDialog.open())
+}
 startDialog.removeAttribute("open")
 const wizardButton = startDialog.querySelector<HTMLButtonElement>("#start-wizard")!
 const loadWizard = async (event: Event) => {
@@ -917,6 +929,7 @@ async function startApplication(button: HTMLButtonElement, setup?: PresetSetup) 
 		startContexts?.destroy()
 		presetsButton.removeEventListener(EVENT_CLICK, loadStartContexts)
 		wizardButton.removeEventListener(EVENT_CLICK, loadWizard)
+		dismissRoomButton.removeEventListener(EVENT_CLICK, dismissStartRoom)
 		await nextPaint()
 		veil.hide()
 		if (pendingSensoryPreset && ioManager) {
