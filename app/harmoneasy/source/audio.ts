@@ -38,7 +38,9 @@ export default class AudioBus extends EventTarget {
 		super()
 
 		// Create AudioContext - only called after user interaction
-		const context = new (window.AudioContext || (window as any).webkitAudioContext)()
+		const context = new (window.AudioContext || (window as any).webkitAudioContext)({
+			latencyHint: "interactive"
+		})
 
 		const mixer: GainNode = context.createGain()
 

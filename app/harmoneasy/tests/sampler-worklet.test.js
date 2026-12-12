@@ -48,6 +48,21 @@ const fixture = () => {
 	return { processor, outputs, clock, send, layer, render: () => processor.process([], outputs) }
 }
 
+test("preserves event order, release level and future notes across render spans", () => {
+	const { layer, send, render, outputs, clock } = fixture()
+	layer({ release: 2 / 48000, sustain: 0.5 })
+	const note = { type: "on", part: 0, note: 60, velocity: 1 }
+	send({ ...note, time: 130 / 48000 })
+	send({ ...note, time: 5 / 48000 })
+	send({ ...note, type: "off", time: 9 / 48000 })
+	send({ ...note, time: 9 / 48000 })
+	render()
+	expect([...outputs[0][0].slice(4, 12)]).toEqual([0, 0.5, 0.5, 0.5, 0.5, 1, 0.75, 0.5])
+	clock.time = 128 / 48000
+	render()
+	expect([...outputs[0][0].slice(0, 4)]).toEqual([0.5, 0.5, 1, 1])
+})
+
 test("cached pitch rates follow mid-block bends and apply to newly started voices", () => {
 	const { processor, layer, send, render, clock } = fixture()
 	layer({ loop: true })

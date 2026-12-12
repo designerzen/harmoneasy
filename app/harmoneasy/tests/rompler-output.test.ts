@@ -236,6 +236,19 @@ const worklet = () => {
 	return { processor, send, render, clock }
 }
 
+it("applies ROMpler notes, bends and channel gain at their exact frames", () => {
+	const { processor, send, render } = worklet()
+	send({ type: "sample", note: 60, channels: [new Int16Array(1024).fill(16384)] })
+	send({ type: "gain", channel: 0, value: 0, time: 99 / 48000 })
+	send({ type: "on", channel: 0, note: 60, velocity: 1, time: 23 / 48000 })
+	send({ type: "bend", channel: 0, value: 12, time: 64 / 48000 })
+	const block = render()
+	expect(block.slice(0, 23).some(Boolean)).toBe(false)
+	expect(block.slice(23, 99).every(Boolean)).toBe(true)
+	expect(block.slice(99).some(Boolean)).toBe(false)
+	expect(processor.voices[0].position).toBe(41 + 64 * 2)
+})
+
 it("plays held notes once the first sample arrives, pitched from the nearest key", () => {
 	const { processor, send, render } = worklet()
 	send({ type: "on", channel: 0, note: 62, velocity: 1 })
