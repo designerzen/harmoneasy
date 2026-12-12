@@ -119,6 +119,9 @@ it("lists connected devices and chooses a MIDI input after three played messages
 	expect(devices.map((device) => device.name).sort()).toEqual(
 		["Camera", "Launchkey 49", "Loopback", "USB Mic"].sort()
 	)
+	// Cameras and microphones can be told apart and named like any other device.
+	expect(devices.find((device) => device.kind === "camera")?.input).toBe("camera-gestures")
+	expect(devices.find((device) => device.kind === "microphone")?.input).toBe("microphone-pitch")
 	keys.send(0xf8) // clock
 	keys.send(0xfe) // active sensing
 	keys.send(0x90, 60, 100)
@@ -168,66 +171,6 @@ it("stops listening once stopped", async () => {
 	expect(active).not.toHaveBeenCalled()
 })
 
-it("ticks the inputs of instruments found on the Connect step before inputs are chosen", async () => {
-	const keys = new FakeMidiInput("a", "Launchkey 49")
-	stubMidi(keys)
-	const trigger = document.createElement("button")
-	document.body.append(trigger)
-	const wizard = createSetupWizard(trigger, vi.fn())
-	stop = wizard.destroy
-	const dialog = wizard.element
-	dialog.showModal = vi.fn(() => dialog.setAttribute("open", ""))
-	const next = () => dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
-	const back = () => dialog.querySelector<HTMLButtonElement>("[data-back]")!.click()
-	trigger.click()
-	dialog.querySelector<HTMLInputElement>('input[value="play"]')!.click()
-	next()
-	next()
-	await flush()
-	expect(dialog.querySelector("h3")!.textContent).toBe("Get your instruments ready")
-	expect(dialog.querySelector(".wizard-devices")!.textContent).toContain("Launchkey 49")
-	keys.send(0x90, 60, 100)
-	keys.send(0x90, 62, 100)
-	keys.send(0x90, 64, 100)
-	expect(dialog.querySelector(".wizard-status")!.textContent).toContain("Launchkey 49 chosen")
-	expect(dialog.querySelector('[data-device="midi:a"]')!.getAttribute("data-state")).toBe(
-		"chosen"
-	)
-	next()
-	const midi = () => dialog.querySelector<HTMLInputElement>('input[value="midi"]')!
-	expect(dialog.querySelector("h3")!.textContent).toBe("What will you play with?")
-	expect(midi().checked).toBe(true)
-	expect(dialog.querySelector(".wizard-question")!.textContent).toContain(
-		"Ticked for the instruments you connected: Launchkey 49."
-	)
-	// Unticking is respected: returning to Connect does not tick the same device again.
-	midi().click()
-	back()
-	await flush()
-	for (let note = 0; note < 4; note++) {
-		keys.send(0x90, 60 + note, 100)
-	}
-	next()
-	expect(midi().checked).toBe(false)
-})
-
-it("ticks a connected instrument without waiting for it to be played", async () => {
-	stubMidi(new FakeMidiInput("a", "Launchkey 49"))
-	const trigger = document.createElement("button")
-	document.body.append(trigger)
-	const wizard = createSetupWizard(trigger, vi.fn())
-	stop = wizard.destroy
-	const dialog = wizard.element
-	dialog.showModal = vi.fn(() => dialog.setAttribute("open", ""))
-	const next = () => dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
-	trigger.click()
-	dialog.querySelector<HTMLInputElement>('input[value="play"]')!.click()
-	next()
-	next()
-	await flush()
-	next()
-	expect(dialog.querySelector<HTMLInputElement>('input[value="midi"]')!.checked).toBe(true)
-})
 it("says in words which key, knob or button was used, using profile control names", () => {
 	expect(describeMidiMessage([0x90, 60, 100])).toBe("Note C4, velocity 100 · channel 1")
 	expect(describeMidiMessage([0x90, 60, 0])).toBeUndefined()
@@ -242,54 +185,6 @@ it("says in words which key, knob or button was used, using profile control name
 	expect(describeMidiMessage([0xe0, 0, 64])).toBe("Pitch bend → 0 · channel 1")
 	expect(describeMidiMessage([0xc0, 4])).toBe("Program 5 · channel 1")
 	expect(describeGamepadAction([0], [1, 2])).toBe("Button 1 + Left stick + Right stick")
-})
-
-it("shows each device's match, the input it ticks and what was just played", async () => {
-	MIDI_DEVICE_PROFILES[apcMini.id] = apcMini
-	const keys = new FakeMidiInput("a", "APC mini mk2", "AKAI")
-	stubMidi(keys, new FakeMidiInput("b", "Loopback"))
-	const trigger = document.createElement("button")
-	document.body.append(trigger)
-	const wizard = createSetupWizard(trigger, vi.fn())
-	stop = wizard.destroy
-	const dialog = wizard.element
-	dialog.showModal = vi.fn(() => dialog.setAttribute("open", ""))
-	trigger.click()
-	dialog.querySelector<HTMLInputElement>('input[value="play"]')!.click()
-	dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
-	dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
-	await flush()
-	const row = (id: string) => dialog.querySelector<HTMLElement>(`[data-device="midi:${id}"]`)!
-	expect(row("a").querySelector(".wizard-device-match")!.textContent).toBe(
-		'Recognised in the device library: Akai APC mini MK2 (port "APC mini mk2")'
-	)
-	expect(row("a").querySelector<HTMLImageElement>("img.wizard-device-icon")!.src).toBe(
-		apcMini.icon
-	)
-	expect(row("b").querySelector(".wizard-device-match")!.textContent).toContain(
-		"Not in the device library"
-	)
-	expect(row("b").querySelector("img")).toBeNull()
-	expect(row("a").textContent).toContain('Ticks "')
-	const before = row("a")
-	keys.send(0xb0, 48, 90)
-	expect(row("a")).toBe(before)
-	expect(row("a").querySelector(".wizard-device-action")!.textContent).toBe(
-		"You just used: Track 1 fader → 90 (CC 48) · channel 1"
-	)
-	expect(row("a").dataset.pulse).toBe("1")
-	keys.send(0x90, 0, 127)
-	expect(row("a").dataset.pulse).toBe("0")
-	expect(row("a").querySelector(".wizard-device-action")!.textContent).toContain("Clip 1")
-	expect(row("b").querySelector(".wizard-device-action")).toBeNull()
-	// Playing on after the device is chosen still reports what was used.
-	keys.send(0x90, 0, 127)
-	keys.send(0xb0, 48, 10)
-	expect(row("a").querySelector(".wizard-device-action")!.textContent).toContain("→ 10")
-	dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
-	const found = dialog.querySelector(".wizard-found")!
-	expect(found.textContent).toContain("Akai APC mini MK2")
-	expect(found.querySelector<HTMLImageElement>("img")!.src).toBe(apcMini.icon)
 })
 
 it("names MIDI ports from their midi-devices profile and lists what they can do", () => {
@@ -316,8 +211,11 @@ it("names MIDI ports from their midi-devices profile and lists what they can do"
 	expect(describeMidiPort({ name: "" })).toEqual({ name: "MIDI device" })
 })
 
-it("shows profile names and abilities in the wizard, updating when a profile loads", async () => {
-	stubMidi(new FakeMidiInput("a", "APC mini mk2", "AKAI"))
+// --- Picking what is plugged in for the setup wizard -----------------------------------------
+
+Object.defineProperty(Element.prototype, "getAnimations", { configurable: true, value: () => [] })
+
+function openDevices() {
 	const trigger = document.createElement("button")
 	document.body.append(trigger)
 	const wizard = createSetupWizard(trigger, vi.fn())
@@ -325,22 +223,95 @@ it("shows profile names and abilities in the wizard, updating when a profile loa
 	const dialog = wizard.element
 	dialog.showModal = vi.fn(() => dialog.setAttribute("open", ""))
 	trigger.click()
-	dialog.querySelector<HTMLInputElement>('input[value="play"]')!.click()
-	dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
-	dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
-	await flush()
-	const row = () => dialog.querySelector('[data-device="midi:a"]')!
-	expect(row().textContent).toContain("AKAI APC mini mk2")
-	// The profile arrives after the port was listed, as when fetched from the registry.
+	const next = () => dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
+	const back = () => dialog.querySelector<HTMLButtonElement>("[data-back]")!.click()
+	next()
+	next()
+	const card = (id: string) => dialog.querySelector<HTMLElement>(`[data-choice="${id}"]`)!
+	const box = (id: string) => card(id).parentElement!.querySelector("ui-checkbox")!
+	return {
+		dialog,
+		next,
+		back,
+		card,
+		ticked: (id: string) => box(id).hasAttribute("default-checked"),
+		untick: (id: string) =>
+			box(id).dispatchEvent(
+				new CustomEvent("checkedchange", { detail: { value: false }, bubbles: true })
+			)
+	}
+}
+
+it("ticks what is plugged in and names it without port jargon, updating as devices change", async () => {
 	MIDI_DEVICE_PROFILES[apcMini.id] = apcMini
-	const access = await (
-		navigator as unknown as { requestMIDIAccess: () => Promise<EventTarget> }
-	).requestMIDIAccess()
-	access.dispatchEvent(new Event("statechange"))
-	expect(row().textContent).toContain("Akai APC mini MK2")
-	expect(row().textContent).toContain("APC mini mk2")
-	expect(row().querySelector(".wizard-device-abilities")!.textContent).toBe(
-		"64 RGB clip buttons · Nine faders"
+	const keys = new FakeMidiInput("a", "APC mini mk2", "AKAI")
+	const access = stubMidi(keys)
+	stubMedia([
+		{ kind: "videoinput", deviceId: "cam", label: "" },
+		{ kind: "audioinput", deviceId: "mic", label: "USB Mic" }
+	])
+	const ui = openDevices()
+	await flush()
+	expect(ui.ticked("midi")).toBe(true)
+	expect(ui.ticked("microphone")).toBe(true)
+	expect(ui.ticked("camera")).toBe(true)
+	expect(ui.ticked("gamepad")).toBe(false)
+	expect(ui.ticked("switch")).toBe(false)
+	expect(ui.card("midi").textContent).toContain("Found: Akai APC mini MK2")
+	expect(ui.card("microphone").textContent).toContain("Found: USB Mic")
+	expect(ui.card("camera").textContent).toContain("Found: Camera")
+	expect(ui.dialog.querySelector(".wizard-found")!.textContent).toContain(
+		"Found: Akai APC mini MK2, Camera, USB Mic"
 	)
-	expect(row().querySelector<HTMLImageElement>("img")!.src).toBe(apcMini.icon)
+	expect(ui.dialog.textContent).not.toMatch(/port|device library|Recognised/i)
+	// Plugging a controller in later ticks the controller card too.
+	const pad = {
+		index: 0,
+		id: "Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)",
+		buttons: [{ pressed: false, touched: false, value: 0 }],
+		axes: [0, 0]
+	} as unknown as Gamepad
+	Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => [pad] })
+	window.dispatchEvent(new Event("gamepadconnected"))
+	await vi.waitFor(() => expect(ui.ticked("gamepad")).toBe(true))
+	expect(ui.card("gamepad").textContent).toContain("Found: Xbox Wireless Controller")
+	// Unplugging an instrument the player never touched unticks it.
+	access.inputs.delete("a")
+	access.dispatchEvent(new Event("statechange"))
+	expect(ui.ticked("midi")).toBe(false)
+	expect(ui.card("midi").textContent).not.toContain("Found")
+})
+
+it("keeps a card the player unticked, even when the device appears again", async () => {
+	const keys = new FakeMidiInput("a", "Launchkey 49")
+	const access = stubMidi(keys)
+	const ui = openDevices()
+	await flush()
+	expect(ui.ticked("midi")).toBe(true)
+	ui.untick("midi")
+	access.inputs.set("b", new FakeMidiInput("b", "Second Keys"))
+	access.dispatchEvent(new Event("statechange"))
+	expect(ui.dialog.querySelector(".wizard-found")!.textContent).toContain("Second Keys")
+	expect(ui.ticked("midi")).toBe(false)
+	// Going back and forward again starts a new look, but the choice stands.
+	ui.back()
+	ui.next()
+	await flush()
+	expect(ui.ticked("midi")).toBe(false)
+})
+
+it("says the screen is enough when nothing is plugged in", async () => {
+	stubMidi()
+	stubMedia([])
+	const ui = openDevices()
+	await flush()
+	expect(ui.dialog.querySelector(".wizard-found")!.textContent).toBe(
+		"You can play on the screen."
+	)
+	for (const id of ["midi", "gamepad", "microphone", "camera", "switch", "bluetooth"]) {
+		expect(ui.ticked(id)).toBe(false)
+	}
+	expect(ui.dialog.querySelector(".wizard-card-static")!.textContent).toContain("The screen")
+	ui.next()
+	expect(ui.dialog.querySelectorAll(".wizard-result")).toHaveLength(3)
 })

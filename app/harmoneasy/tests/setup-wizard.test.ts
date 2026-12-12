@@ -1,6 +1,17 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from "vitest"
 import { createSetupWizard } from "../source/services/setup-wizard"
+import { PUBLISHED_PRESETS } from "../source/services/preset-files"
+import {
+	accessForPeople,
+	accessNeeds,
+	ACCESS_TOGGLES,
+	DEFAULT_PEOPLE,
+	rankPresets,
+	type WizardPeople
+} from "../source/services/setup-people"
+import { parseAccessProfile } from "../source/services/access-profile"
+import type { PresetAudience } from "../source/services/preset-audience"
 import {
 	designSetup,
 	validateWizardAnswers,
@@ -20,6 +31,8 @@ const defaults: WizardAnswers = {
 	feedback: "sound",
 	pace: "suggested"
 }
+// happy-dom rejects the accessible-gadgets feedback pulse when it cancels a running animation.
+Object.defineProperty(Element.prototype, "getAnimations", { configurable: true, value: () => [] })
 let wizard: ReturnType<typeof createSetupWizard> | undefined
 afterEach(() => {
 	wizard?.destroy()
@@ -154,11 +167,194 @@ it("routes all selected inputs together through a valid setup", () => {
 	).not.toThrow()
 })
 
-function mount() {
+const people = (patch: Partial<WizardPeople> = {}): WizardPeople => ({
+	...DEFAULT_PEOPLE,
+	...patch
+})
+const audience = (patch: PresetAudience): { audience: PresetAudience } => ({ audience: patch })
+
+it("ranks a young child with a game controller and one player by fit, hiding unplayable presets", () => {
+	const entries = [
+		{ id: "bands", ...audience({ players: { min: 10, max: 30 }, ages: ["adult"] }) },
+		{ id: "teen-solo", ...audience({ players: { min: 1, max: 1 }, ages: ["teen"] }) },
+		{
+			id: "hard-pad",
+			...audience({
+				worksWith: ["gamepad"],
+				players: { min: 1, max: 1 },
+				ages: ["young-child"],
+				difficulty: 3
+			})
+		},
+		{ id: "needs-piano", ...audience({ requires: ["midi"], ages: ["young-child"] }) },
+		{
+			id: "easy-pad",
+			...audience({
+				requires: ["gamepad"],
+				players: { min: 1, max: 1 },
+				ages: ["young-child"],
+				difficulty: 1
+			})
+		}
+	]
+	const ranked = rankPresets(
+		entries,
+		people({ who: "young-child", group: "solo", devices: ["screen", "gamepad"] })
+	)
+	expect(ranked.map(({ entry }) => entry.id)).toEqual([
+		"easy-pad",
+		"hard-pad",
+		"teen-solo",
+		"bands"
+	])
+	// Without the controller the pad-only preset can no longer be played.
+	expect(
+		rankPresets(entries, people({ who: "young-child", devices: ["screen"] })).map(
+			({ entry }) => entry.id
+		)
+	).not.toContain("easy-pad")
+})
+
+it("lets a group or a teenager change the order, and keeps catalogue order on ties", () => {
+	const entries = [
+		{ id: "first", ...audience({ players: { min: 1, max: 1 } }) },
+		{ id: "class", ...audience({ players: { min: 6, max: 30 } }) },
+		{ id: "second", ...audience({ players: { min: 1, max: 1 } }) }
+	]
+	expect(rankPresets(entries, people({ group: "group" })).map(({ entry }) => entry.id)).toEqual([
+		"class",
+		"first",
+		"second"
+	])
+	expect(rankPresets(entries, people()).map(({ entry }) => entry.id)).toEqual([
+		"first",
+		"second",
+		"class"
+	])
+	const ages = [
+		{ id: "adult-only", ...audience({ ages: ["adult"] }) },
+		{ id: "kids", ...audience({ ages: ["child"] }) }
+	]
+	expect(rankPresets(ages, people({ who: "grown" })).map(({ entry }) => entry.id)).toEqual([
+		"adult-only",
+		"kids"
+	])
+})
+
+it("ranks the published presets for a young child with a game controller, playable and age-fit first", () => {
+	const published = PUBLISHED_PRESETS.map(({ preset, page }) => ({
+		preset,
+		audience: page.catalogue?.audience
+	}))
+	const ranked = rankPresets(
+		published,
+		people({ who: "young-child", group: "solo", devices: ["screen", "gamepad"] })
+	)
+	expect(ranked.length).toBeGreaterThan(3)
+	for (const { entry } of ranked) {
+		expect(entry.audience?.requires ?? []).not.toEqual(expect.arrayContaining(["midi"]))
+	}
+	const top = ranked.slice(0, 3).map(({ entry }) => entry.audience)
+	for (const fit of top) {
+		// Omitted ages mean every age; a narrower list must still include young children.
+		if (fit?.ages?.length) expect(fit.ages).toContain("young-child")
+		expect(fit?.difficulty).toBe(1)
+		expect((fit?.players?.min ?? 1) <= 1).toBe(true)
+	}
+	expect(ranked[0].score).toBeGreaterThanOrEqual(ranked[ranked.length - 1].score)
+})
+
+it("ranks true multiplayer presets first for a few people, and one-switch presets for switch users", () => {
+	const published = PUBLISHED_PRESETS.map(({ preset, page }) => ({
+		preset,
+		audience: page.catalogue?.audience
+	}))
+	const few = rankPresets(
+		published,
+		people({ who: "grown", group: "few", devices: ["screen", "gamepad"] })
+	)
+	for (const { entry } of few.slice(0, 3)) expect(entry.audience?.players?.min).toBeGreaterThan(1)
+	const switchUsers = rankPresets(
+		published,
+		people({ who: "needs-help", toggles: ["one-switch"], group: "solo" })
+	)
+	for (const { entry } of switchUsers.slice(0, 3))
+		expect(entry.audience?.access).toContain("one-switch")
+})
+
+it("does not penalise a solo preset that two people can share when two people play", () => {
+	const entries = [
+		{ id: "solo", ...audience({ players: { min: 1, max: 1 } }) },
+		{ id: "shared", ...audience({ players: { min: 1, max: 2 } }) },
+		{ id: "band", ...audience({ players: { min: 2, max: 8 } }) }
+	]
+	expect(rankPresets(entries, people({ group: "few" })).map(({ entry }) => entry.id)).toEqual([
+		"band",
+		"shared",
+		"solo"
+	])
+})
+
+it("maps every access toggle to a preset access need, and only for people who need help", () => {
+	expect(
+		ACCESS_TOGGLES.map(({ id }) => accessNeeds({ who: "needs-help", toggles: [id] })[0])
+	).toEqual([
+		"low-vision",
+		"blind",
+		"hard-of-hearing",
+		"deaf",
+		"one-switch",
+		"limited-reach",
+		"cognitive"
+	])
+	expect(accessNeeds({ who: "child", toggles: ["cant-see"] })).toEqual([])
+})
+
+it("turns access toggles into access-profile settings the app already understands", () => {
+	expect(accessForPeople(people({ who: "grown" })).profile).toBeUndefined()
+	const sight = accessForPeople(
+		people({ who: "needs-help", toggles: ["hard-to-see", "one-switch"] })
+	)
+	expect(sight.sensory).toBe("none")
+	expect(sight.profile).toMatchObject({
+		contrast: "high",
+		targetSize: "xlarge",
+		fontScale: "xlarge",
+		focusIndicator: "maximum",
+		scanMode: "auto-1-switch",
+		auditoryCue: "tone"
+	})
+	expect(accessForPeople(people({ who: "needs-help", toggles: ["cant-see"] })).sensory).toBe(
+		"low-vision"
+	)
+	const deaf = accessForPeople(people({ who: "needs-help", toggles: ["cant-hear"] }))
+	expect(deaf.sensory).toBe("deaf-tactile")
+	expect(deaf.profile?.beatFlash).toBe(true)
+	expect(
+		accessForPeople(people({ who: "needs-help", toggles: ["hard-to-reach", "keep-simple"] }))
+			.profile
+	).toMatchObject({ dwellMs: 900, reducedMotion: "reduce", padCount: 4, targetSize: "xlarge" })
+	expect(accessForPeople(people({ who: "young-child" })).profile).toMatchObject({
+		targetSize: "large",
+		fontScale: "large",
+		padCount: 4
+	})
+	for (const toggle of ACCESS_TOGGLES) {
+		const { profile } = accessForPeople(people({ who: "needs-help", toggles: [toggle.id] }))
+		expect(parseAccessProfile(profile)).toEqual(profile)
+	}
+})
+
+// --- The dialog ---------------------------------------------------------------------------
+
+const fire = (node: Element | null | undefined, type: string, value: unknown) =>
+	node!.dispatchEvent(new CustomEvent(type, { detail: { value }, bubbles: true }))
+
+function mount(options?: Parameters<typeof createSetupWizard>[2]) {
 	const trigger = document.createElement("button")
 	document.body.append(trigger)
 	const start = vi.fn()
-	wizard = createSetupWizard(trigger, start)
+	wizard = createSetupWizard(trigger, start, options)
 	const dialog = wizard.element
 	dialog.showModal = vi.fn(() => {
 		dialog.setAttribute("open", "")
@@ -170,242 +366,214 @@ function mount() {
 	trigger.click()
 	const next = () => dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
 	const back = () => dialog.querySelector<HTMLButtonElement>("[data-back]")!.click()
-	const choose = (value: string) =>
-		dialog.querySelector<HTMLInputElement>(`input[value="${value}"]`)!.click()
+	const pick = (id: string) =>
+		fire(
+			dialog.querySelector(`[data-choice="${id}"] ui-radio`)!.closest("ui-radio-group"),
+			"valuechange",
+			id
+		)
+	const toggle = (id: string, on: boolean) =>
+		fire(dialog.querySelector(`[data-toggle="${id}"] ui-switch`), "checkedchange", on)
+	const tick = (id: string, on: boolean) =>
+		fire(
+			dialog
+				.querySelector(`[data-choice="${id}"]`)!
+				.parentElement!.querySelector("ui-checkbox"),
+			"checkedchange",
+			on
+		)
+	const ticked = (id: string) =>
+		dialog
+			.querySelector(`[data-choice="${id}"]`)!
+			.parentElement!.querySelector("ui-checkbox")!
+			.hasAttribute("default-checked")
 	const title = () => dialog.querySelector("h3")!.textContent
-	return { trigger, dialog, start, next, back, choose, title }
+	const names = () =>
+		[...dialog.querySelectorAll(".wizard-result h4")].map((heading) => heading.textContent)
+	const press = (text: string) =>
+		[...dialog.querySelectorAll("button")]
+			.find((button) => button.textContent === text)!
+			.click()
+	return { trigger, dialog, start, next, back, pick, toggle, tick, ticked, title, names, press }
 }
 
-it("requires an answer, connects before choosing inputs, and waits for explicit creation", () => {
+it("asks three plain questions with defaults, then offers three big results", () => {
 	const ui = mount()
-	expect(ui.dialog.querySelector<HTMLButtonElement>("[data-next]")!.disabled).toBe(true)
-	ui.choose("play")
+	expect(ui.title()).toBe("How many people are playing?")
+	expect(
+		ui.dialog.querySelector("[data-back]")!.closest("ag-button")!.hasAttribute("hidden")
+	).toBe(true)
+	expect(
+		[...ui.dialog.querySelectorAll(".wizard-card-title")].map((item) => item.textContent)
+	).toEqual(["Just me", "2–4 of us", "A group or class"])
+	expect(ui.dialog.querySelector<HTMLButtonElement>("[data-next]")!.disabled).toBe(false)
 	ui.next()
-	ui.choose("one-finger")
-	ui.next()
-	expect(ui.title()).toBe("Get your instruments ready")
-	expect(ui.dialog.querySelector(".wizard-devices")).not.toBeNull()
+	expect(ui.title()).toBe("Who is playing?")
+	expect(
+		[...ui.dialog.querySelectorAll(".wizard-card-title")].map((item) => item.textContent)
+	).toEqual([
+		"A young child",
+		"An older child",
+		"A teenager or adult",
+		"Someone who needs things easier to see, hear or reach"
+	])
+	expect(ui.dialog.querySelector<HTMLElement>(".wizard-access")!.hidden).toBe(true)
 	ui.next()
 	expect(ui.title()).toBe("What will you play with?")
-	expect(ui.dialog.querySelector(".wizard-devices")).toBeNull()
-	ui.choose("gamepad")
+	expect(ui.dialog.querySelector(".wizard-found")!.textContent).toBe(
+		"You can play on the screen."
+	)
 	ui.next()
-	expect(ui.title()).toBe("How would you like to follow the notes?")
-	ui.next()
-	ui.next()
-	expect(ui.title()).toBe("Your setup is ready to create")
+	expect(ui.title()).toBe("Here is some music to try")
+	expect(ui.names()).toHaveLength(3)
+	expect(ui.dialog.querySelectorAll(".wizard-result .preset-artwork")).toHaveLength(3)
+	expect(ui.dialog.querySelectorAll(".wizard-result .wizard-blurb")).toHaveLength(3)
+	expect(ui.dialog.querySelectorAll(".wizard-dots li")).toHaveLength(4)
 	expect(ui.start).not.toHaveBeenCalled()
-	expect(ui.dialog.textContent).toContain("replaces the workspace")
+	const first = ui.names()
+	ui.press("Show me more")
+	expect(ui.names()).toHaveLength(6)
+	expect(ui.names().slice(0, 3)).toEqual(first)
+	ui.back()
+	expect(ui.title()).toBe("What will you play with?")
+})
+
+it("starts the chosen preset as a setup, closes the wizard and keeps the player's answers", () => {
+	const onAccess = vi.fn()
+	const ui = mount({ onAccess })
+	ui.pick("few")
 	ui.next()
+	ui.pick("young-child")
+	ui.next()
+	ui.next()
+	ui.dialog.querySelector<HTMLButtonElement>(".wizard-play button")!.click()
 	expect(ui.start).toHaveBeenCalledOnce()
-	expect(ui.start.mock.calls[0][0].id).toBe("wizard:one-finger")
+	const setup = ui.start.mock.calls[0][0]
+	expect(setup.chains.length).toBeGreaterThan(0)
+	expect(setup.devices.length).toBeGreaterThan(0)
+	expect(ui.dialog.open).toBe(false)
+	// A young child gets larger targets, so the app is told before the music starts.
+	expect(onAccess).toHaveBeenCalledOnce()
+	expect(onAccess.mock.calls[0][0]).toMatchObject({ targetSize: "large", padCount: 4 })
+	expect(onAccess.mock.invocationCallOrder[0]).toBeLessThan(ui.start.mock.invocationCallOrder[0])
+})
+
+it("reveals yes/no access toggles for someone who needs help and applies them on play", () => {
+	const onAccess = vi.fn()
+	const ui = mount({ onAccess })
+	ui.next()
+	ui.pick("needs-help")
+	expect(ui.dialog.querySelector<HTMLElement>(".wizard-access")!.hidden).toBe(false)
+	expect(
+		[...ui.dialog.querySelectorAll(".wizard-toggles .choice-label span")].map(
+			(item) => item.textContent
+		)
+	).toEqual([
+		"Hard to see the screen",
+		"Can't see the screen",
+		"Hard to hear",
+		"Can't hear",
+		"Uses one button or switch",
+		"Finds reaching hard",
+		"Likes things simple"
+	])
+	ui.toggle("hard-to-see", true)
+	ui.toggle("one-switch", true)
+	ui.next()
+	// A switch user has a switch ticked for them.
+	expect(ui.ticked("switch")).toBe(true)
+	ui.next()
+	ui.dialog.querySelector<HTMLButtonElement>(".wizard-play button")!.click()
+	expect(onAccess).toHaveBeenCalledWith(
+		expect.objectContaining({
+			contrast: "high",
+			scanMode: "auto-1-switch",
+			fontScale: "xlarge"
+		}),
+		"none"
+	)
+	expect(ui.start).toHaveBeenCalledOnce()
+})
+
+it("does not touch the player's accessibility settings for an ordinary start", () => {
+	const onAccess = vi.fn()
+	const ui = mount({ onAccess })
+	ui.next()
+	ui.pick("grown")
+	ui.next()
+	ui.next()
+	ui.dialog.querySelector<HTMLButtonElement>(".wizard-play button")!.click()
+	expect(onAccess).not.toHaveBeenCalled()
+	expect(ui.start).toHaveBeenCalledOnce()
+})
+
+it("shows the calibration entry inside More options only", () => {
+	const onCalibrate = vi.fn()
+	const ui = mount({ onCalibrate })
+	expect(ui.dialog.querySelector("[data-wizard-calibrate]")).toBeNull()
+	ui.next()
+	ui.next()
+	ui.next()
+	const panel = ui.dialog.querySelector<HTMLElement>("#wizard-more-options")!
+	expect(panel.hidden).toBe(true)
+	ui.press("More options")
+	expect(panel.hidden).toBe(false)
+	ui.dialog.querySelector<HTMLButtonElement>("[data-wizard-calibrate]")!.click()
+	expect(onCalibrate).toHaveBeenCalledOnce()
 	expect(ui.dialog.open).toBe(false)
 })
 
-it("branches for files and accessibility without irrelevant controller or speed questions", () => {
-	const ui = mount()
-	ui.choose("file")
-	ui.next()
-	ui.next()
-	expect(ui.title()).toBe("Your file comes next")
-	ui.next()
-	ui.next()
-	expect(ui.title()).toBe("Your setup is ready to create")
-	ui.dialog.querySelector<HTMLButtonElement>("header button")!.click()
-	ui.trigger.click()
-	ui.choose("access")
-	ui.next()
-	ui.choose("describe-silently")
+function openMoreOptions(ui: ReturnType<typeof mount>) {
 	ui.next()
 	ui.next()
 	ui.next()
-	expect(ui.title()).toBe("Your setup is ready to create")
-	expect(ui.start).not.toHaveBeenCalled()
-})
+	ui.press("More options")
+}
+function describe(ui: ReturnType<typeof mount>, text: string) {
+	const field = ui.dialog.querySelector<HTMLInputElement>(".wizard-options input")!
+	field.value = text
+	field.dispatchEvent(new Event("input"))
+	ui.dialog.querySelector<HTMLButtonElement>("[data-describe]")!.click()
+}
 
-it("requires at least one checkbox and preserves multiple inputs through review and creation", () => {
-	const ui = mount()
-	ui.choose("play")
-	ui.next()
-	ui.next()
-	ui.next()
-	expect(ui.dialog.querySelectorAll('input[name="wizard-input"][type="checkbox"]')).toHaveLength(
-		WIZARD_INPUTS.length
-	)
-	ui.choose("screen")
-	expect(ui.dialog.querySelector<HTMLButtonElement>("[data-next]")!.disabled).toBe(true)
-	ui.choose("pads")
-	ui.choose("gamepad")
-	ui.choose("camera-gestures")
-	ui.next()
-	ui.back()
-	for (const id of ["pads", "gamepad", "camera-gestures"]) {
-		expect(ui.dialog.querySelector<HTMLInputElement>(`input[value="${id}"]`)!.checked).toBe(
-			true
-		)
-	}
-	ui.next()
-	ui.next()
-	ui.next()
-	expect(ui.title()).toBe("Your setup is ready to create")
-	expect(ui.dialog.textContent).toContain("Connect a game controller")
-	expect(ui.dialog.textContent).toContain("Allow camera access")
-	expect(ui.dialog.querySelector(".wizard-review")!.textContent).toContain(
-		"Onscreen chord or drum pads"
-	)
-	ui.next()
-	expect(ui.start.mock.calls[0][0].chains[0].inputs).toEqual(
-		expect.arrayContaining(["wizard-pads", "wizard-gamepad", "wizard-camera-gestures"])
-	)
-})
-
-it("keeps manual setup available when local AI is unsupported", () => {
+it("builds a setup from words without local AI and plays it with the chosen devices", () => {
 	vi.stubGlobal("LanguageModel", undefined)
 	const ui = mount()
-	expect(ui.dialog.textContent).toContain("Local AI is not available")
-	expect(
-		[...ui.dialog.querySelectorAll("button")].find(
-			(button) => button.textContent === "Build from description"
-		)?.disabled
-	).toBe(false)
-	expect(
-		ui.dialog
-			.querySelector<HTMLInputElement>(".wizard-describe-actions input")!
-			.closest("label")!.hidden
-	).toBe(true)
-	ui.choose("together")
-	ui.next()
-	ui.next()
-	ui.next()
-	ui.next()
-	expect(ui.title()).toBe("Help everyone play together")
-})
-
-it("can switch to a file workflow after clearing all inputs", () => {
-	const ui = mount()
-	ui.choose("play")
-	ui.next()
-	ui.next()
-	ui.next()
-	ui.choose("screen")
-	ui.back()
-	ui.back()
-	ui.back()
-	ui.choose("file")
-	ui.next()
-	ui.next()
-	ui.next()
-	ui.next()
-	expect(ui.title()).toBe("Your setup is ready to create")
-	ui.next()
-	expect(ui.start).toHaveBeenCalledOnce()
-})
-
-it("reviews AI suggestions and destroys the local model session", async () => {
-	const destroy = vi.fn()
-	vi.stubGlobal("LanguageModel", {
-		availability: vi.fn().mockResolvedValue("available"),
-		create: vi.fn().mockResolvedValue({
-			prompt: vi.fn().mockResolvedValue(
-				JSON.stringify({
-					...defaults,
-					goal: "write",
-					contextId: "bass",
-					pace: "slow"
-				})
-			),
-			destroy
-		})
-	})
-	const ui = mount()
-	const textarea = ui.dialog.querySelector("textarea")!
-	textarea.value = "A slow bass line"
-	textarea.dispatchEvent(new Event("input"))
-	;[...ui.dialog.querySelectorAll("button")]
-		.find((button) => button.textContent === "Build from description")!
-		.click()
-	await vi.waitFor(() => expect(ui.title()).toBe("Your setup is ready to create"))
-	expect(ui.start).not.toHaveBeenCalled()
-	expect(ui.dialog.textContent).toContain("75 beats per minute")
-	expect(destroy).toHaveBeenCalledOnce()
-	ui.back()
-	expect(ui.title()).toBe("How fast should the music go?")
-})
-
-it("ignores AI results after closing and lets the questions recover from invalid results", async () => {
-	let finish!: (value: string) => void
-	const destroy = vi.fn()
-	const prompt = vi.fn().mockImplementation(
-		() =>
-			new Promise<string>((resolve) => {
-				finish = resolve
-			})
-	)
-	vi.stubGlobal("LanguageModel", {
-		availability: vi.fn().mockResolvedValue("available"),
-		create: vi.fn().mockResolvedValue({ prompt, destroy })
-	})
-	const ui = mount()
-	const textarea = ui.dialog.querySelector("textarea")!
-	textarea.value = "Something musical"
-	textarea.dispatchEvent(new Event("input"))
-	const suggest = () =>
-		[...ui.dialog.querySelectorAll("button")]
-			.find((button) => button.textContent === "Build from description")!
-			.click()
-	suggest()
-	await vi.waitFor(() => expect(prompt).toHaveBeenCalledOnce())
-	ui.dialog.querySelector<HTMLButtonElement>("header button")!.click()
-	finish(JSON.stringify(defaults))
-	await vi.waitFor(() => expect(destroy).toHaveBeenCalled())
-	ui.trigger.click()
-	expect(ui.title()).toBe("What would you like to do?")
-	prompt.mockResolvedValue(JSON.stringify({ ...defaults, contextId: "invented" }))
-	suggest()
-	await vi.waitFor(() =>
-		expect(ui.dialog.querySelector(".wizard-status")!.textContent).toContain("supported setup")
-	)
-	ui.choose("play")
-	ui.next()
-	expect(ui.title()).toBe("What would you like to try?")
-})
-
-it("builds a reviewed setup from a description without local AI", () => {
-	vi.stubGlobal("LanguageModel", undefined)
-	const ui = mount()
-	const textarea = ui.dialog.querySelector("textarea")!
-	const button = (text: string) =>
-		[...ui.dialog.querySelectorAll("button")].find((item) => item.textContent === text)!
-	textarea.value = "Something nobody could match"
-	textarea.dispatchEvent(new Event("input"))
-	button("Build from description").click()
+	openMoreOptions(ui)
+	describe(ui, "Something nobody could match")
 	expect(ui.dialog.querySelector(".wizard-status")!.textContent).toContain("did not match")
-	textarea.value = "Latin music on my game controller, not too fast"
-	textarea.dispatchEvent(new Event("input"))
-	button("Build from description").click()
-	expect(ui.title()).toBe("Your setup is ready to create")
-	expect(ui.dialog.textContent).toContain("Write salsa")
-	expect(ui.dialog.textContent).toContain('"game controller"')
-	expect(ui.dialog.textContent).toContain("110 beats per minute")
-	button("Write samba").click()
-	expect(ui.dialog.querySelector("h4")!.textContent).toBe("Write samba")
-	expect(ui.dialog.textContent).toContain("chosen instead")
-	ui.next()
+	describe(ui, "Latin music on my game controller, not too fast")
+	expect(ui.dialog.querySelector(".wizard-described h4")!.textContent).toContain("salsa")
+	ui.dialog.querySelector<HTMLButtonElement>(".wizard-described .wizard-play button")!.click()
 	expect(ui.start).toHaveBeenCalledOnce()
-	expect(ui.start.mock.calls[0][0].id).toBe("wizard:samba")
+	expect(ui.start.mock.calls[0][0].id).toMatch(/^wizard:/)
 	expect(ui.start.mock.calls[0][0].chains[0].inputs).toContain("wizard-gamepad")
 })
 
-function describe(ui: ReturnType<typeof mount>, text: string) {
-	const textarea = ui.dialog.querySelector("textarea")!
-	textarea.value = text
-	textarea.dispatchEvent(new Event("input"))
-	;[...ui.dialog.querySelectorAll("button")]
-		.find((button) => button.textContent === "Build from description")!
-		.click()
-}
+it("applies speed and note-display fine-tuning to the preset that is played", () => {
+	const ui = mount()
+	openMoreOptions(ui)
+	const choose = (label: string, value: string) =>
+		fire(
+			[...ui.dialog.querySelectorAll("ag-select")]
+				.find((select) => select.textContent!.includes(label))!
+				.querySelector("ui-select"),
+			"valuechange",
+			value
+		)
+	choose("How fast?", "slow")
+	choose("How should the notes show?", "text")
+	ui.dialog.querySelector<HTMLButtonElement>(".wizard-play button")!.click()
+	const setup = ui.start.mock.calls[0][0]
+	expect(setup.clock.bpm).toBe(75)
+	expect(
+		setup.devices
+			.filter((device: { direction: string }) => device.direction === "output")
+			.map((device: { definition: { type: string } }) => device.definition.type)
+	).toContain("describe")
+})
 
-it("asks local AI with the phrase reading as a hint and keeps agreeing evidence", async () => {
+it("asks local AI with the phrase reading as a hint and plays what it suggests", async () => {
 	const prompt = vi.fn().mockResolvedValue(
 		JSON.stringify({
 			contextId: "samba",
@@ -421,50 +589,57 @@ it("asks local AI with the phrase reading as a hint and keeps agreeing evidence"
 		create
 	})
 	const ui = mount()
+	openMoreOptions(ui)
 	describe(ui, "Latin carnival music on my game controller, not too fast")
-	await vi.waitFor(() => expect(ui.title()).toBe("Your setup is ready to create"))
-	const sent = prompt.mock.calls[0][0] as string
-	expect(sent).toContain("keyword reader")
-	expect(create.mock.calls[0][0].initialPrompts[0].content).toContain("microphone-pitch")
-	expect(sent).toContain("carnival music")
-	expect(ui.dialog.textContent).toContain("Local AI read your description")
-	expect(ui.dialog.textContent).toContain("Samba suits a Brazilian carnival feel.")
-	expect(ui.dialog.textContent).toContain('"game controller"')
-	ui.next()
+	await vi.waitFor(() => expect(ui.dialog.querySelector(".wizard-described h4")).not.toBeNull())
+	expect(prompt.mock.calls[0][0]).toContain("keyword reader")
+	expect(ui.dialog.querySelector(".wizard-described")!.textContent).toContain(
+		"Samba suits a Brazilian carnival feel."
+	)
+	ui.dialog.querySelector<HTMLButtonElement>(".wizard-described .wizard-play button")!.click()
 	expect(ui.start.mock.calls[0][0].id).toBe("wizard:samba")
 })
 
-it("falls back to the phrase reading when AI fails or is skipped", async () => {
-	const prompt = vi
-		.fn()
-		.mockResolvedValue(JSON.stringify({ goal: "write", contextId: "invented" }))
+it("falls back to the phrase reading when AI fails, and ignores AI after closing", async () => {
+	let finish!: (value: string) => void
+	const destroy = vi.fn()
+	const prompt = vi.fn().mockResolvedValue(JSON.stringify({ contextId: "invented" }))
 	vi.stubGlobal("LanguageModel", {
 		availability: vi.fn().mockResolvedValue("available"),
-		create: vi.fn().mockResolvedValue({ prompt, destroy: vi.fn() })
+		create: vi.fn().mockResolvedValue({ prompt, destroy })
 	})
 	const ui = mount()
+	openMoreOptions(ui)
 	describe(ui, "Write a bass line")
-	await vi.waitFor(() => expect(ui.title()).toBe("Your setup is ready to create"))
-	expect(ui.dialog.textContent).toContain("Local AI could not help")
-	expect(ui.dialog.querySelector("h4")!.textContent).toBe("Build a bass line")
-
-	prompt.mockImplementation(() => new Promise(() => {}))
+	await vi.waitFor(() =>
+		expect(ui.dialog.querySelector(".wizard-described h4")?.textContent).toBe(
+			"Build a bass line"
+		)
+	)
+	prompt.mockImplementation(
+		() =>
+			new Promise<string>((resolve) => {
+				finish = resolve
+			})
+	)
 	ui.dialog.querySelector<HTMLButtonElement>("header button")!.click()
 	ui.trigger.click()
+	openMoreOptions(ui)
 	describe(ui, "Some dnb please")
 	await vi.waitFor(() => expect(prompt).toHaveBeenCalledTimes(2))
-	;[...ui.dialog.querySelectorAll("button")]
-		.find((button) => button.textContent === "Skip AI")!
-		.click()
-	expect(ui.title()).toBe("Your setup is ready to create")
-	expect(ui.dialog.querySelector("h4")!.textContent).toBe("Write drum and bass")
-
 	ui.dialog.querySelector<HTMLButtonElement>("header button")!.click()
+	finish(
+		JSON.stringify({
+			contextId: "samba",
+			inputs: ["screen"],
+			feedback: "sound",
+			pace: "suggested"
+		})
+	)
+	await vi.waitFor(() => expect(destroy).toHaveBeenCalledTimes(2))
 	ui.trigger.click()
-	ui.dialog.querySelector<HTMLInputElement>(".wizard-describe-actions input")!.click()
-	describe(ui, "Some dnb please")
-	expect(prompt).toHaveBeenCalledTimes(2)
-	expect(ui.title()).toBe("Your setup is ready to create")
+	expect(ui.title()).toBe("How many people are playing?")
+	expect(ui.start).not.toHaveBeenCalled()
 })
 
 it("adds held speech to the description and stops listening when the dialog closes", async () => {
@@ -484,34 +659,22 @@ it("adds held speech to the description and stops listening when the dialog clos
 		}
 	)
 	const ui = mount()
+	openMoreOptions(ui)
 	const speak = [...ui.dialog.querySelectorAll("button")].find(
 		(button) => button.textContent === "Hold to speak"
 	)!
-	await vi.waitFor(() => expect(speak.hidden).toBe(false))
-	const select = ui.dialog.querySelector<HTMLSelectElement>("select")!
-	expect([...select.options].map((option) => option.value)).toEqual(["browser-online"])
-	expect(select.selectedOptions[0].textContent).toContain("sends your voice")
-	const textarea = ui.dialog.querySelector("textarea")!
-	textarea.value = "Fast jazz"
-	textarea.dispatchEvent(new Event("input"))
+	await vi.waitFor(() => expect(speak.closest("ag-button")!.hidden).toBe(false))
+	const field = ui.dialog.querySelector<HTMLInputElement>(".wizard-options input")!
+	field.value = "Fast jazz"
+	field.dispatchEvent(new Event("input"))
 	speak.dispatchEvent(new PointerEvent("pointerdown", { button: 0, pointerId: 1 }))
 	recognition.onresult!({
 		resultIndex: 0,
 		results: [{ isFinal: true, 0: { transcript: "with my game controller" } }]
 	})
 	speak.dispatchEvent(new PointerEvent("pointerup", { button: 0, pointerId: 1 }))
-	expect(textarea.value).toBe("Fast jazz with my game controller")
-	expect(ui.dialog.querySelector(".wizard-status")!.textContent).toContain("Speech added")
+	expect(field.value).toBe("Fast jazz with my game controller")
 	speak.dispatchEvent(new PointerEvent("pointerdown", { button: 0, pointerId: 2 }))
 	ui.dialog.querySelector<HTMLButtonElement>("header button")!.click()
 	expect(recognition.abort).toHaveBeenCalled()
-	vi.stubGlobal("webkitSpeechRecognition", undefined)
-	ui.trigger.click()
-	await new Promise((resolve) => setTimeout(resolve))
-	expect(
-		[...ui.dialog.querySelectorAll("button")].find(
-			(button) => button.textContent === "Hold to speak"
-		)!.hidden
-	).toBe(true)
-	expect(ui.dialog.querySelector("textarea")!.value).toBe("Fast jazz with my game controller")
 })

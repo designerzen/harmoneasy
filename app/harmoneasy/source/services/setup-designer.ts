@@ -160,6 +160,34 @@ export function validateWizardAnswers(value: unknown): WizardAnswers {
 	}
 }
 
+/**
+ * Changes how notes are shown: sound only, written note names, spoken names or a staff.
+ * Anything but sound removes the instrument voices and leaves the screen output.
+ */
+export function applyFeedback(setup: PresetSetup, feedback: WizardAnswers["feedback"]) {
+	const feedbackTypes =
+		feedback === "spoken"
+			? ["describe", "speech-synthesis"]
+			: feedback === "notation"
+				? ["notation"]
+				: feedback === "sound"
+					? []
+					: ["describe"]
+	if (!["sound", "sound-text"].includes(feedback)) {
+		setup.devices = setup.devices.filter(
+			(device) => device.direction === "input" || device.definition.factory === "external"
+		)
+		setup.chains.forEach((chain) => {
+			chain.outputs = ["ui"]
+		})
+	}
+	for (const type of feedbackTypes) {
+		const id = `wizard-${type}`
+		setup.devices.push({ id, direction: "output", definition: { factory: "output", type } })
+		setup.chains.forEach((chain) => chain.outputs.push(id))
+	}
+}
+
 export function designSetup(value: WizardAnswers): { setup: PresetSetup; instructions: string[] } {
 	const answers = validateWizardAnswers(value)
 	const context = wizardContexts(answers.goal).find((item) => item.id === answers.contextId)!
@@ -192,27 +220,7 @@ export function designSetup(value: WizardAnswers): { setup: PresetSetup; instruc
 		}
 	}
 	if (answers.goal !== "access") {
-		const feedbackTypes =
-			answers.feedback === "spoken"
-				? ["describe", "speech-synthesis"]
-				: answers.feedback === "notation"
-					? ["notation"]
-					: answers.feedback === "sound"
-						? []
-						: ["describe"]
-		if (!["sound", "sound-text"].includes(answers.feedback)) {
-			setup.devices = setup.devices.filter(
-				(device) => device.direction === "input" || device.definition.factory === "external"
-			)
-			setup.chains.forEach((chain) => {
-				chain.outputs = ["ui"]
-			})
-		}
-		for (const type of feedbackTypes) {
-			const id = `wizard-${type}`
-			setup.devices.push({ id, direction: "output", definition: { factory: "output", type } })
-			setup.chains.forEach((chain) => chain.outputs.push(id))
-		}
+		applyFeedback(setup, answers.feedback)
 	}
 	if (
 		context.id === "midi-to-score" &&

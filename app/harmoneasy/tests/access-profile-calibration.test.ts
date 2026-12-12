@@ -240,7 +240,9 @@ describe("Guided calibration dialog & Setup Wizard entry point", () => {
 			stabilizerEnabled: true
 		})
 
-		cal.dialog.querySelector<HTMLButtonElement>("#cal-apply")!.dispatchEvent(new Event(EVENT_CLICK))
+		cal.dialog
+			.querySelector<HTMLButtonElement>("#cal-apply")!
+			.dispatchEvent(new Event(EVENT_CLICK))
 		expect(onApply).toHaveBeenCalledWith(
 			expect.objectContaining({ label: "Alex", dwellMs: 900, beatFlash: true }),
 			"deaf-tactile"
@@ -250,7 +252,7 @@ describe("Guided calibration dialog & Setup Wizard entry point", () => {
 		controls.destroy()
 	})
 
-	it("exposes calibration entry point inside Setup Wizard without altering existing step flow", () => {
+	it("exposes the calibration entry point inside the Setup Wizard's More options", () => {
 		const trigger = document.createElement("button")
 		document.body.append(trigger)
 		const onCalibrate = vi.fn()
@@ -258,6 +260,9 @@ describe("Guided calibration dialog & Setup Wizard entry point", () => {
 		wizard.element.showModal = vi.fn(() => wizard.element.setAttribute("open", ""))
 		wizard.element.close = vi.fn(() => wizard.element.removeAttribute("open"))
 		trigger.click()
+		for (let step = 0; step < 3; step++) {
+			wizard.element.querySelector<HTMLButtonElement>("[data-next]")!.click()
+		}
 
 		const calBtn = wizard.element.querySelector<HTMLButtonElement>("[data-wizard-calibrate]")
 		expect(calBtn).not.toBeNull()

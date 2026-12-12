@@ -1,10 +1,16 @@
 @use "./contrast" as *;
 
+// A friendly picture-card flow for children and people who need things easier to see, hear or
+// reach: big text, big targets, one question per screen.
+$checked: '[data-checked], [data-state="checked"], [aria-checked="true"]';
+
 #setup-wizard {
 	box-sizing: border-box;
-	width: min(44rem, calc(100vw - 1rem));
+	width: min(60rem, calc(100vw - 1rem));
 	max-height: calc(100dvh - 1rem);
 	padding: 0;
+	font-size: 1.25rem;
+	line-height: 1.5;
 	&[open] {
 		display: flex;
 		flex-direction: column;
@@ -15,13 +21,10 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		padding: 1rem;
+		padding: 1rem 1.5rem;
 		flex-shrink: 0;
 	}
-	> footer > :last-child {
-		margin-left: auto;
-	}
-	> header {
+	header {
 		margin: 0;
 		padding-block: 0.75rem;
 		padding-right: 0.75rem;
@@ -29,206 +32,329 @@
 	}
 	footer {
 		border-top: 1px solid var(--col-line);
+		> :last-child {
+			margin-left: auto;
+		}
 	}
-	h2,
-	h3,
-	h4,
-	p,
-	button,
-	label,
-	summary {
-	}
-	header p {
-		margin: 0 0 0.25rem;
-		color: var(--col-muted);
+	h2 {
+		font-size: 1.75rem;
 	}
 	h3 {
-		margin-block: 1rem 0.75rem;
+		font-size: 2rem;
+		line-height: 1.25;
+		margin-block: 0.5rem 1rem;
+	}
+	h4 {
+		font-size: 1.5rem;
+		line-height: 1.25;
+		margin: 0;
+	}
+	p,
+	li,
+	legend {
+		font-size: 1.25rem;
+	}
+	.close-icon {
+		min-width: var(--control-height);
+		min-height: var(--control-height);
 	}
 	.wizard-body {
 		overflow-y: auto;
 		min-height: 0;
-		padding: 0 1.25rem;
+		padding: 0 1.5rem 1.5rem;
 	}
-	.wizard-progress {
-		color: var(--col-muted);
-		font-size: var(--text-sm);
-		margin-bottom: 0.6rem;
-	}
-	.wizard-stepper {
+
+	// Big progress dots, with a tick or a ring as well as colour.
+	.wizard-dots {
 		display: flex;
-		gap: 0.35rem;
+		justify-content: center;
+		gap: 1rem;
+		list-style: none;
+		padding: 0;
+		margin: 1rem 0 0;
+		li {
+			display: grid;
+			place-items: center;
+			width: 1.75rem;
+			height: 1.75rem;
+			margin: 0;
+			border: 3px solid var(--col-accent);
+			border-radius: 50%;
+			font-size: 1rem;
+			line-height: 1;
+			font-weight: 700;
+			&[data-state="complete"] {
+				@include readable(var(--col-accent), var(--col-on-accent));
+				&::after {
+					content: "✓";
+				}
+			}
+			&[data-state="current"] {
+				@include readable(var(--col-accent), var(--col-on-accent));
+				width: 2.25rem;
+				height: 2.25rem;
+				box-shadow: 0 0 0 4px var(--col-accent-soft);
+			}
+			&[data-state="upcoming"] {
+				border-color: var(--col-line-strong);
+			}
+		}
+	}
+
+	// Picture cards: radio groups, check cards and the screen card all share one look.
+	.wizard-cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+		gap: 1rem;
+		margin: 0;
+	}
+	ag-radio fieldset {
+		min-inline-size: 0;
+	}
+	.wizard-card {
+		position: relative;
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		min-height: max(7.5rem, var(--control-height));
+		min-width: var(--control-height);
+		margin: 0;
+		padding: 1rem 1.25rem;
+		border: 3px solid var(--col-line-strong);
+		border-radius: var(--radius-md);
+		background: var(--col-surface);
+		@include readable-text(var(--col-surface), var(--col-fg));
+		font-size: 1.25rem;
+		cursor: pointer;
+		&:hover {
+			border-color: var(--col-accent);
+		}
+		&:has(#{$checked}) {
+			@include readable(var(--col-accent-soft), var(--col-fg));
+			border-color: var(--col-accent);
+			.wizard-card-hint,
+			.wizard-card-found {
+				@include readable-text(var(--col-accent-soft), var(--col-fg));
+			}
+		}
+		&:has(:focus-visible) {
+			outline: 4px solid var(--col-accent);
+			outline-offset: 3px;
+		}
+		// The component's own small tick box or dot stays, as a clear on/off mark.
+		ui-radio,
+		ui-checkbox {
+			flex: 0 0 auto;
+			width: 2rem;
+			height: 2rem;
+			border-width: 3px;
+		}
+		ui-radio-indicator {
+			width: 1rem;
+			height: 1rem;
+		}
+	}
+	.wizard-card-static {
+		cursor: default;
+		border-style: dashed;
+		&::after {
+			content: "✓";
+			margin-left: auto;
+			font-size: 2rem;
+			font-weight: 700;
+			color: var(--col-accent);
+		}
+	}
+	.wizard-card-picture {
+		flex: 0 0 4rem;
+		font-size: 3.5rem;
+		line-height: 1;
+		text-align: center;
+	}
+	.wizard-card-text {
+		display: grid;
+		gap: 0.25rem;
+		min-width: 0;
+	}
+	.wizard-card-title {
+		font-size: 1.5rem;
+		line-height: 1.25;
+		overflow-wrap: anywhere;
+	}
+	.wizard-card-hint,
+	.wizard-card-found {
+		display: block;
+		font-size: 1.25rem;
+		line-height: 1.35;
+		@include readable-text(var(--col-surface), var(--col-muted));
+	}
+	.wizard-card-found {
+		font-weight: 700;
+		&[hidden] {
+			display: none;
+		}
+	}
+	ag-checkbox,
+	ag-switch {
+		display: block;
+		min-width: 0;
+		ui-field {
+			display: block;
+		}
+	}
+	ag-checkbox .wizard-card {
+		flex-direction: row;
+	}
+	.wizard-found {
+		margin: 1rem 0 0;
+		padding: 1rem;
+		border-inline-start: 6px solid var(--col-accent);
+		background: var(--col-surface);
+		font-weight: 700;
+	}
+
+	// Yes/no toggles that appear for "someone who needs things easier".
+	.wizard-access {
+		margin: 1.5rem 0 0;
+		padding: 1rem 1.25rem;
+		border: 3px solid var(--col-line-strong);
+		border-radius: var(--radius-md);
+		&[hidden] {
+			display: none;
+		}
+		legend {
+			padding-inline: 0.5rem;
+			font-size: 1.5rem;
+			font-weight: 700;
+		}
+	}
+	.wizard-toggles {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+		gap: 0.5rem 1.5rem;
+		.choice-label {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 1rem;
+			min-height: max(4rem, var(--control-height));
+			font-size: 1.25rem;
+			cursor: pointer;
+		}
+		ui-switch {
+			flex: 0 0 auto;
+			min-width: 3.5rem;
+			min-height: 2rem;
+		}
+	}
+
+	// Results.
+	.wizard-lead {
+		margin-top: 0;
+	}
+	.wizard-results {
+		display: grid;
+		gap: 1.25rem;
 		list-style: none;
 		padding: 0;
 		margin: 0 0 1rem;
-		counter-reset: wizard-step;
-		li {
-			flex: 1;
-			min-width: 0;
-			margin: 0;
-			padding-block: 0.5rem;
-			border-top: 1px solid var(--col-line);
-			color: var(--col-muted);
-			font-size: var(--text-xs);
-			line-height: 1.3;
-			overflow-wrap: anywhere;
-			counter-increment: wizard-step;
-			&::before {
-				content: counter(wizard-step) ". ";
-			}
-			&[data-state="complete"] {
-				border-color: var(--col-accent);
-			}
-			&[aria-current="step"] {
-				border-color: var(--col-accent);
-				color: var(--col-fg);
-				font-weight: 700;
-			}
-		}
 	}
-	.wizard-illustration {
-		display: block;
-		width: 100%;
-		height: auto;
-		max-height: 10rem;
-		object-fit: cover;
-		border-radius: var(--radius-md);
-		// The artwork is drawn light; invert it and restore its hues in dark mode.
-		filter: invert(var(--dark)) hue-rotate(calc(var(--dark) * 180deg));
-	}
-	.wizard-icon {
-		display: inline-block;
-		width: 1.6rem;
-		height: 1.6rem;
-		flex: 0 0 1.6rem;
-		background: currentColor;
-		mask: var(--wizard-icon) center / contain no-repeat;
-		color: var(--col-accent);
-	}
-	.wizard-question:has(input[name="wizard-goal"]) fieldset {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-	fieldset label > span:last-child {
-		min-width: 0;
-	}
-	fieldset label:has(input:checked) {
-		background: var(--col-accent-soft);
-		border-color: var(--col-accent);
-	}
-	.wizard-review {
-		list-style: none;
-		padding: 0;
-		li {
-			display: flex;
-			align-items: flex-start;
-			gap: 0.75rem;
-		}
-	}
-	.wizard-devices {
-		margin-top: 1rem;
-		ul {
+	.wizard-result {
+		margin: 0;
+		article {
 			display: grid;
-			gap: 0.4rem;
+			grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+			grid-template-areas:
+				"art title"
+				"art blurb"
+				"art badges"
+				"art play";
+			gap: 0.5rem 1.25rem;
+			align-items: start;
+			padding: 1.25rem;
+			border: 3px solid var(--col-line-strong);
+			border-radius: var(--radius-md);
+			background: var(--col-surface);
+			@include readable-text(var(--col-surface), var(--col-fg));
+		}
+		h4 {
+			grid-area: title;
+		}
+		.wizard-result-art {
+			grid-area: art;
+		}
+		.preset-artwork {
+			display: block;
+			width: 100%;
+			height: auto;
+			border-radius: var(--radius-md);
+		}
+		.wizard-blurb {
+			grid-area: blurb;
+			margin: 0;
+			font-size: 1.375rem;
+		}
+		.wizard-badges {
+			grid-area: badges;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.5rem;
 			list-style: none;
 			padding: 0;
-		}
-		li {
-			display: flex;
-			align-items: center;
-			gap: 0.75rem;
 			margin: 0;
-			padding: 0.5rem 0.8rem;
-			border: 1px dashed var(--col-line-strong);
-			border-radius: var(--radius-md);
+			li {
+				margin: 0;
+				padding: 0.25rem 0.75rem;
+				border: 2px solid var(--col-line-strong);
+				border-radius: 999px;
+				font-size: 1.125rem;
+			}
 		}
-		.wizard-device-text {
-			display: grid;
-			gap: 0.1rem;
-			min-width: 0;
+		.wizard-play {
+			grid-area: play;
+			justify-self: stretch;
 		}
-		.wizard-device-abilities {
-			@include readable-text(var(--col-bg), var(--col-fg));
+	}
+	.wizard-more {
+		display: block;
+		margin-bottom: 1rem;
+		&[hidden] {
+			display: none;
 		}
-		.wizard-device-action {
-			font-variant-numeric: tabular-nums;
-			font-weight: 600;
+	}
+
+	// ag-button supplies the button; these make it large and friendly.
+	ag-button {
+		display: inline-block;
+		button {
+			min-height: max(var(--control-height), 3.5rem);
+			min-width: max(var(--control-height), 7rem);
+			padding: 0.75rem 1.5rem;
+			font-size: 1.375rem;
+			font-weight: 700;
+			border-width: 3px;
 		}
-		li[data-pulse="0"] {
-			animation: wizard-device-pulse-even 0.4s ease-out;
-		}
-		li[data-pulse="1"] {
-			animation: wizard-device-pulse-odd 0.4s ease-out;
-		}
-		li[data-state="active"] {
-			border-style: solid;
-			border-color: var(--col-accent);
-		}
-		li[data-state="chosen"] {
-			border-style: solid;
-			border-color: var(--col-accent);
-			@include readable(var(--col-accent-soft));
-			small {
-				@include readable-text(var(--col-accent-soft), var(--col-muted));
+		&.wizard-play,
+		&.wizard-more {
+			display: block;
+			button {
+				width: 100%;
+				min-height: 4.5rem;
+				font-size: 1.5rem;
 			}
 		}
 	}
-	.wizard-device-icon {
-		width: 2.5rem;
-		height: 2.5rem;
-		flex: 0 0 2.5rem;
-		object-fit: contain;
-	}
-	.wizard-found {
-		display: grid;
-		gap: 0.4rem;
-		list-style: none;
-		padding: 0;
-		li {
-			display: flex;
-			align-items: center;
-			gap: 0.75rem;
-			padding: 0.5rem 0.8rem;
-			border: 1px solid var(--col-accent);
-			border-radius: var(--radius-md);
-		}
-		span {
-			display: grid;
-		}
-	}
-	.wizard-describe-actions,
-	.wizard-alternatives {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem;
-		margin-block: 0.75rem;
-		p {
-			flex-basis: 100%;
-			margin: 0;
-		}
-	}
-	.wizard-interpretation {
-		padding-left: 1.25rem;
-		li {
-			margin-block: 0.25rem;
-		}
-	}
-	.wizard-note {
-		color: var(--col-muted);
-		font-size: var(--text-sm);
-	}
 	button.primary {
-		background: var(--col-accent);
-		color: var(--col-on-accent);
+		@include readable(var(--col-accent), var(--col-on-accent));
 		border-color: var(--col-accent);
 		&:hover:not(:disabled) {
 			background: var(--col-accent-hover);
 		}
 	}
 	button.secondary {
-		background: var(--col-surface);
-		border-color: var(--col-line);
-		color: var(--col-fg);
+		@include readable(var(--col-surface), var(--col-fg));
+		border-color: var(--col-line-strong);
 		&:hover:not(:disabled) {
 			border-color: var(--col-accent);
 		}
@@ -236,14 +362,17 @@
 	button.tertiary {
 		background: transparent;
 		border-color: transparent;
-		color: var(--col-muted);
+		@include readable-text(var(--col-bg), var(--col-fg));
 		&:hover:not(:disabled) {
-			color: var(--col-fg);
 			background: var(--col-surface);
 		}
 	}
+	button.wizard-link {
+		text-decoration: underline;
+		font-weight: 400;
+	}
 	button:disabled {
-		opacity: 0.45;
+		opacity: 0.55;
 		cursor: not-allowed;
 	}
 	button[data-next]::after {
@@ -252,110 +381,93 @@
 	button[data-back]::before {
 		content: "← ";
 	}
+
+	// More options.
+	.wizard-more-options {
+		margin-top: 1rem;
+		padding-top: 1rem;
+		border-top: 1px solid var(--col-line);
+	}
+	.wizard-options {
+		display: grid;
+		gap: 1rem;
+		margin-top: 1rem;
+		&[hidden] {
+			display: none;
+		}
+		input {
+			min-height: var(--control-height);
+			font-size: 1.25rem;
+		}
+	}
+	.wizard-describe-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+	}
+	.wizard-described:empty {
+		display: none;
+	}
+	.wizard-tuning {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+		gap: 1rem;
+	}
+
 	.wizard-status:empty {
 		display: none;
 	}
 	.wizard-status:not(:empty) {
-		padding: 0.75rem;
-		border-inline-start: 3px solid var(--col-accent);
-		background: var(--col-surface);
-	}
-	fieldset {
-		display: grid;
-		gap: 0.6rem;
-		border: 0;
-		margin: 0;
-		padding: 0;
-	}
-	legend {
-		font-size: var(--text-sm);
-		margin-bottom: 0.6rem;
-	}
-	fieldset label {
-		display: flex;
-		gap: 0.8rem;
-		align-items: flex-start;
-		padding: 0.8rem;
-		border: 1px solid var(--col-line-strong);
-		border-radius: var(--radius-md);
-		cursor: pointer;
-	}
-	fieldset label:has(input:checked),
-	fieldset label:focus-within {
-		border-color: var(--col-accent);
-	}
-	input[type="radio"],
-	input[type="checkbox"] {
-		margin-top: 0.125rem;
-	}
-	small {
-		display: block;
-		margin-top: 0.25rem;
-		color: var(--col-muted);
-		font-size: var(--text-sm);
-	}
-	details {
-		padding-block: 0.5rem;
 		margin-top: 1rem;
-		summary .wizard-icon {
-			width: 1.1rem;
-			height: 1.1rem;
-			vertical-align: middle;
-			margin-inline: 0.4rem;
-		}
-	}
-	details label {
-		display: grid;
-		gap: 0.5rem;
-	}
-	textarea {
-		width: 100%;
-	}
-	details button {
-		margin-top: 0.75rem;
-	}
-	li {
-		margin-block: 0.6rem;
+		padding: 1rem;
+		border-inline-start: 6px solid var(--col-accent);
+		background: var(--col-surface);
+		font-size: 1.25rem;
 	}
 	[hidden] {
 		display: none;
 	}
-	@media (max-width: 480px) {
-		.wizard-question:has(input[name="wizard-goal"]) fieldset {
-			grid-template-columns: 1fr;
+
+	@media (prefers-reduced-motion: no-preference) {
+		.wizard-card,
+		.wizard-dots li {
+			transition:
+				border-color 0.15s ease,
+				background-color 0.15s ease;
 		}
-		.wizard-stepper li {
-			font-size: var(--text-xs);
-			padding-block: 0.25rem;
-		}
-		.wizard-stepper li::before {
-			font-size: var(--text-xs);
-		}
+	}
+	:root[data-reduced-motion="reduce"] & .wizard-card,
+	:root[data-reduced-motion="reduce"] & .wizard-dots li {
+		transition: none;
+	}
+
+	// Phones: fill the screen, stack the cards.
+	@media (max-width: 40rem) {
+		width: 100vw;
+		max-width: 100vw;
+		height: 100dvh;
+		max-height: 100dvh;
+		border-radius: 0;
+		border-width: 0;
 		header,
 		footer {
-			padding: 0.75rem;
+			padding: 0.75rem 1rem;
 		}
 		.wizard-body {
-			padding-inline: 0.75rem;
+			padding-inline: 1rem;
 		}
-	}
-}
-// Two identical animations, alternated per action, so every action restarts the flash.
-@keyframes wizard-device-pulse-even {
-	from {
-		box-shadow: 0 0 0 3px var(--col-accent);
-	}
-}
-@keyframes wizard-device-pulse-odd {
-	from {
-		box-shadow: 0 0 0 3px var(--col-accent);
-	}
-}
-:root[data-reduced-motion="reduce"] .wizard-devices li[data-pulse] {
-	animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-	:root:not([data-reduced-motion="allow"]) .wizard-devices li[data-pulse] {
-		animation: none;
+		h3 {
+			font-size: 1.75rem;
+		}
+		.wizard-result article {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas:
+				"art"
+				"title"
+				"blurb"
+				"badges"
+				"play";
+		}
 	}
 }

@@ -25,7 +25,10 @@ export interface DetectedDevice {
 	id: string
 	kind: DetectedDeviceKind
 	name: string
-	/** The wizard input this device plays through, when it can be chosen by using it. */
+	/**
+	 * The wizard input this device plays through. MIDI and gamepads can also be chosen by
+	 * using them; cameras and microphones are only listed, so they count as present.
+	 */
 	input?: WizardInput
 	/** Deliberate presses, knob turns or stick moves heard so far, capped at the threshold. */
 	activity: number
@@ -445,7 +448,7 @@ export function createDeviceDetector(options: DetectorOptions) {
 					kind,
 					name:
 						info.label || (counts[kind] > 1 ? `${fallback} ${counts[kind]}` : fallback),
-					input: kind === "camera" ? "camera-gestures" : undefined
+					input: kind === "camera" ? "camera-gestures" : "microphone-pitch"
 				}) || changed
 		}
 		changed =
