@@ -409,11 +409,22 @@ export function createSetupWizard(
 				status.textContent = message
 			}
 		})
-		speechOptions ??= listSpeechRecognisers()
-		void speechOptions.then((list) => {
-			if (speak.host.isConnected && list.length) {
-				recognisers = list
-				speak.host.hidden = false
+		// Probing on-device speech can crash some Chrome builds, so wait until someone opens the panel.
+		const loadRecognisers = () => {
+			speechOptions ??= listSpeechRecognisers()
+			void speechOptions.then((list) => {
+				if (speak.host.isConnected && list.length) {
+					recognisers = list
+					speak.host.hidden = false
+				}
+			})
+		}
+		if (optionsOpen) {
+			loadRecognisers()
+		}
+		toggle.button.addEventListener(EVENT_CLICK, () => {
+			if (optionsOpen) {
+				loadRecognisers()
 			}
 		})
 		const build = createActionButton("Find it")

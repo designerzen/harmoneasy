@@ -733,7 +733,9 @@
 		.start-discover {
 			padding-top: 2.5rem;
 		}
-		.start-path-grid,
+		.start-path-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
 		.start-path {
 			padding: 1.25rem;
 		}
