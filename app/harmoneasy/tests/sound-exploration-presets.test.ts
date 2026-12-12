@@ -13,15 +13,24 @@ const explorations = PUBLISHED_PRESETS.filter((entry) =>
 )
 
 it("publishes sound explorations as complete instruments with connected panels and valid effects", () => {
-	expect(explorations).toHaveLength(6)
+	expect(explorations).toHaveLength(7)
 	for (const { page, preset } of explorations) {
 		expect(page.catalogue?.kind).toBe("workspace")
 		const setup = presetSetup(preset)
 		const chain = setup.chains[0]
-		expect(chain.steps.length).toBe(page.catalogue?.stepSummaries?.length)
+		if (preset.id === "emotion-composer") {
+			// Composer generates its phrases at the input, without transformer steps.
+			expect(chain.steps).toEqual([])
+			expect(setup.devices.find((device) => device.id === "composer")).toMatchObject({
+				direction: "input",
+				definition: { type: "composer" }
+			})
+		} else {
+			expect(chain.steps.length).toBe(page.catalogue?.stepSummaries?.length)
+		}
 		for (const surface of chain.options.controlSurfaces ?? []) {
 			for (const id of surface.panels ?? []) {
-				expect(chain.outputs).toContain(id)
+				expect([...chain.inputs, ...chain.outputs]).toContain(id)
 			}
 		}
 		for (const { definition } of setup.devices) {

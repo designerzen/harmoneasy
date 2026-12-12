@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { expect, it, vi } from "vitest"
+import { beforeAll, expect, it, vi } from "vitest"
 import { EFFECT_REGISTRY } from "../../../packages/audiobus/effects/effect-registry"
 import { bitcrusherCurve } from "../../../packages/audiobus/effects/effect-bitcrusher"
 import { distortionCurve } from "../../../packages/audiobus/effects/effect-distortion"
@@ -22,6 +22,16 @@ const PARAMS = [
 	"attack",
 	"release"
 ]
+
+// Happy DOM lacks the form-associated custom element API used by ag-slider.
+beforeAll(() => {
+	if (!HTMLElement.prototype.attachInternals) {
+		Object.defineProperty(HTMLElement.prototype, "attachInternals", {
+			configurable: true,
+			value: () => ({ setFormValue() {} })
+		})
+	}
+})
 
 function audio() {
 	const nodes: any[] = []

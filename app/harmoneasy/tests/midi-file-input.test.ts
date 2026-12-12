@@ -39,7 +39,7 @@ describe("MIDI file input", () => {
 		)
 		expect(commands[0].startAt).toBe(0)
 	})
-	it("ticks a shared input once, waits for restart when dropped during playback, and rewinds on stop", async () => {
+	it("ticks a shared input once, starts it when dropped during playback, and rewinds on stop", async () => {
 		const timer = {
 			now: 0,
 			BPM: 120,
@@ -63,17 +63,19 @@ describe("MIDI file input", () => {
 		input.addEventListener(INPUT_EVENT, receive)
 		manager.updateTime(6, 0)
 		expect(update).toHaveBeenCalledTimes(1)
-		expect(receive).not.toHaveBeenCalled()
+		expect(receive).toHaveBeenCalledTimes(1)
+		expect(receive.mock.calls[0][0].command).toMatchObject({ type: NOTE_ON, startAt: 6 })
 		await manager.transport("stop")
 		await manager.transport("start")
 		manager.updateTime(8, 0)
-		expect(receive).toHaveBeenCalledTimes(1)
+		expect(receive).toHaveBeenCalledTimes(2)
 		await manager.transport("stop")
 		manager.updateTime(9, 0)
-		expect(receive).toHaveBeenCalledTimes(1)
+		expect(receive).toHaveBeenCalledTimes(2)
 		await manager.transport("start")
 		manager.updateTime(20, 0)
-		expect(receive).toHaveBeenCalledTimes(2)
+		expect(receive).toHaveBeenCalledTimes(3)
+		expect(receive.mock.lastCall![0].command).toMatchObject({ type: NOTE_ON, startAt: 20 })
 		expect(deviceDefinition(input).options?.commands).toEqual(commands)
 	})
 	it("converts SMF zero-based channels to the one-based command convention", async () => {

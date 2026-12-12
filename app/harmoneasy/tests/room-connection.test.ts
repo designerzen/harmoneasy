@@ -36,6 +36,7 @@ vi.mock("netronome", () => ({
 			return {
 				bpm: 120,
 				swing: 0,
+				divisions: 24,
 				peers: [...this.peers].map((id) => ({ id, locked: true, offsetMs: 0, rttMs: 20 }))
 			}
 		}
@@ -106,7 +107,15 @@ class Peer extends EventTarget {
 
 const connections: RoomConnection[] = []
 const create = (role: "leader" | "follower") => {
-	const connection = new RoomConnection({ BPM: 120, swing: 0 } as any, { role })
+	const timer = {
+		BPM: 120,
+		swing: 0,
+		divisions: 24,
+		setPPQ: vi.fn((divisions: number) => {
+			timer.divisions = divisions
+		})
+	}
+	const connection = new RoomConnection(timer as any, { role })
 	connections.push(connection)
 	return connection
 }
@@ -144,8 +153,16 @@ describe("serverless room connection", () => {
 		expect(hostClock.peers).toEqual(new Set([alice.id, bob.id]))
 		await host.startSynchronized()
 		expect(hostClock.setTransport).toHaveBeenLastCalledWith({ playing: true, position: 0 })
+		const timer = (host as any).timer
+		Object.assign(timer, { BPM: 140, swing: 0.2, divisions: 48 })
 		host.broadcastTempoUpdate()
-		expect(hostClock.setTransport).toHaveBeenLastCalledWith({ bpm: 120, swing: 0 })
+		expect(hostClock.setTransport).toHaveBeenLastCalledWith({
+			bpm: 140,
+			swing: 0.2,
+			divisions: 48
+		})
+		expect(timer.setPPQ).toHaveBeenCalledWith(24)
+		expect(timer).toMatchObject({ BPM: 120, swing: 0, divisions: 24 })
 		host.onTransportChange = vi.fn()
 		hostClock.options.onTransport({ playing: false })
 		expect(host.onTransportChange).toHaveBeenCalledOnce()

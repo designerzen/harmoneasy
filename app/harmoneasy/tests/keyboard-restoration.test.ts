@@ -30,7 +30,8 @@ describe("onscreen keyboard restoration", () => {
 	it.each([
 		[0.5, 64],
 		[1, 127],
-		[0, 0]
+		// A key-down must remain audible: velocity zero is a MIDI note-off.
+		[0, 1]
 	])("converts pressure %s to MIDI velocity %s", async (pressure, velocity) => {
 		const input = new InputOnScreenKeyboard()
 		const manager = new OutputManager()

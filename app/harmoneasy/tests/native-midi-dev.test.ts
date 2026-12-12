@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { createServer, type ViteDevServer } from "vite"
+import { createServer, loadConfigFromFile, type ViteDevServer } from "vite"
 import { fileURLToPath } from "node:url"
 
 describe("optional native MIDI imports in the web dev server", () => {
@@ -7,8 +7,18 @@ describe("optional native MIDI imports in the web dev server", () => {
 	let baseUrl: string
 
 	beforeAll(async () => {
+		// Replace the app's dependency preloads; Vite merges include arrays when loading configFile.
+		const loaded = await loadConfigFromFile(
+			{ command: "serve", mode: "test" },
+			fileURLToPath(new URL("../vite.config.web.js", import.meta.url))
+		)
+		if (!loaded) {
+			throw new Error("Missing web Vite configuration")
+		}
 		server = await createServer({
-			configFile: fileURLToPath(new URL("../vite.config.web.js", import.meta.url)),
+			...loaded.config,
+			configFile: false,
+			mode: "test",
 			server: { host: "127.0.0.1", port: 0, watch: null },
 			optimizeDeps: { noDiscovery: true, include: [] },
 			logLevel: "silent"

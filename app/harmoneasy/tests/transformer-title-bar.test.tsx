@@ -13,7 +13,12 @@ const manager = Object.assign(new EventTarget(), {
 	isGlobalTransformer: () => false
 })
 
-vi.mock("@xyflow/react", () => ({ Handle: () => null, Position: {} }))
+vi.mock("@xyflow/react", () => ({
+	Handle: () => null,
+	NodeResizeControl: () => null,
+	ResizeControlVariant: { Handle: "handle" },
+	Position: {}
+}))
 vi.mock("../source/components/graph/GraphDialogs", () => ({ TransformerDialog: () => null }))
 vi.mock("../source/components/graph/element-icons", () => ({
 	elementIcon: () => "harmoniser.svg",

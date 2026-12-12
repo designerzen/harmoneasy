@@ -308,9 +308,9 @@ describe("recording dialog analysis", () => {
 		button("recording-apply-analysis").click()
 		const dialog = document.querySelector<HTMLDialogElement>(".analysis-dialog")!
 		expect(dialog.textContent).toContain("the recorded take")
-		expect(dialog.querySelectorAll("input")).toHaveLength(2)
+		expect(dialog.querySelectorAll("ag-checkbox ui-checkbox")).toHaveLength(2)
 		;[...dialog.querySelectorAll("button")]
-			.find((button) => button.textContent === "Apply")!
+			.find((button) => button.textContent === "Apply selected changes")!
 			.click()
 		await vi.waitFor(() => expect(tempo.set).toHaveBeenCalledWith(120))
 		expect(analyseAudioBuffer).toHaveBeenCalledTimes(calls)
