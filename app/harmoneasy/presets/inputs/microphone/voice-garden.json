@@ -223,6 +223,20 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"microphone"
+			],
+			"players": {
+				"min": 1,
+				"max": 1
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Sing into a microphone or tap keys to grow a gentle tune.",
+			"featured": true
+		},
 		"id": "performance:microphone/voice-garden",
 		"category": "Performance instruments",
 		"useCase": "Enable microphone pitch input, grant permission and use headphones to prevent feedback. Sing clear sustained notes, leaving silence between phrases.",

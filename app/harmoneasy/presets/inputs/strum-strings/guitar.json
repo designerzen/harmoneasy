@@ -83,6 +83,17 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Sweep your finger across the strings to play a guitar."
+		},
 		"id": "performance:strum-strings/guitar",
 		"category": "Performance instruments",
 		"useCase": "Strum in either direction, pluck individual strings and mute with a resting finger.",

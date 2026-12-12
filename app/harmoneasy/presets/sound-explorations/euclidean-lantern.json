@@ -99,6 +99,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Hold a key to make little lights of sound dance in a pattern."
+		},
 		"id": "euclidean-lantern",
 		"category": "Sound explorations",
 		"kind": "workspace",

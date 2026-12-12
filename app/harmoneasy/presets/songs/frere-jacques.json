@@ -517,6 +517,27 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"young-child",
+				"child"
+			],
+			"access": [
+				"one-switch",
+				"limited-reach",
+				"cognitive"
+			],
+			"difficulty": 1,
+			"blurb": "Tap one key at a time to play Frère Jacques."
+		},
 		"id": "frere-jacques",
 		"category": "Songs",
 		"useCase": "Play a complete melody at your own pace with any playing key.",

@@ -212,6 +212,25 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"bluetooth-midi"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Play a wireless keyboard or tap the screen to make a little band.",
+			"featured": true
+		},
 		"id": "performance:ble-midi/pocket-ensemble",
 		"category": "Performance instruments",
 		"useCase": "Pair a Bluetooth MIDI controller in the input panel on a supported browser. Use the onscreen keys to audition before pairing; play sparse roots for the chord and bass arrangement.",

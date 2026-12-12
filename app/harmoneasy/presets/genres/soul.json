@@ -123,6 +123,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Play a warm, gentle tune with a steady beat."
+		},
 		"id": "activity:soul",
 		"category": "Activities · Genres",
 		"useCase": "Try 90 BPM, play a slow progression and leave space for the backbeat.",

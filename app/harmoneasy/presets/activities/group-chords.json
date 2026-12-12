@@ -120,6 +120,19 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 2,
+				"max": 8
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Help your friends make a song with just one finger."
+		},
 		"id": "activity:group-chords",
 		"category": "Activities · Together",
 		"useCase": "Agree on C major with the other players. Use Shared room for timing and play chord roots on the beat.",

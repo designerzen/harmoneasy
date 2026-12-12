@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Hold one key to make a bouncing group of notes."
+		},
 		"id": "activity:chord-pulse",
 		"category": "Activities · Rhythm",
 		"useCase": "Start at 120 BPM: the 250 ms repeats fit eighth notes. Play one note and leave room for its repeats.",

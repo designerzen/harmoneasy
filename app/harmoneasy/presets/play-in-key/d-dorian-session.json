@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Try a new set of notes and make a tune of your own."
+		},
 		"id": "d-dorian-session",
 		"category": "Play in key",
 		"useCase": "Jam over a D minor vamp with a brighter modal palette.",

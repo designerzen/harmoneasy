@@ -120,6 +120,23 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Make your song grow tense, then relax again."
+		},
 		"id": "classical-tension-arch",
 		"category": "Chords & accompaniment",
 		"useCase": "Play destination roots or chords and allow each short preparation to complete.",

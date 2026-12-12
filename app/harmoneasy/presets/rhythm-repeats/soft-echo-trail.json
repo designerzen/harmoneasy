@@ -120,6 +120,19 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Play a tune and hear a trail of soft echoes."
+		},
 		"id": "soft-echo-trail",
 		"category": "Rhythm & repeats",
 		"useCase": "Play short, sparse notes through a synth or MIDI output. Echo timing stays fixed when tempo changes.",

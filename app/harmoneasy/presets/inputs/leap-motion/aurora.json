@@ -239,6 +239,22 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Wave over a Leap Motion sensor or tap keys to make glowing sounds."
+		},
 		"id": "performance:leap-motion/aurora",
 		"category": "Performance instruments",
 		"useCase": "Connect a Leap Motion, or switch on the camera, and set the input to Theremin glide. Move left/right for pitch and lift your hand for velocity; leave space for the bloom and echoes.",

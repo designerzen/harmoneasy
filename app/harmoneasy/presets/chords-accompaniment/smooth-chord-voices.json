@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Hear groups of notes glide gently into each other."
+		},
 		"id": "smooth-chord-voices",
 		"category": "Chords & accompaniment",
 		"useCase": "Play chords or single-note chord roots.",

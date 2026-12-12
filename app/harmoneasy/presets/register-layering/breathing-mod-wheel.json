@@ -85,6 +85,23 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Move a sound wheel and hear your tune breathe."
+		},
 		"id": "breathing-mod-wheel",
 		"category": "Register & layering",
 		"useCase": "Hold a note with the transport running to hear CC 1 animate the Monotron filter LFO depth.",

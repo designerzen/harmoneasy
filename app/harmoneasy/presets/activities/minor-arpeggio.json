@@ -81,6 +81,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Hold one key and hear a gentle waterfall of notes."
+		},
 		"id": "activity:minor-arpeggio",
 		"category": "Activities · Live playing",
 		"useCase": "Play roots slowly and leave space for the descending eighth-note figures.",

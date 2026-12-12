@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Turn your tune into tiny, bright, high notes."
+		},
 		"id": "upper-octave-sparkle",
 		"category": "Register & layering",
 		"useCase": "Add a high pluck layer on a separate chain above your main performance.",

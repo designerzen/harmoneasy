@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Tap keys to make a gentle tune for a quiet night."
+		},
 		"id": "a-minor-nocturne",
 		"category": "Play in key",
 		"useCase": "Write a reflective lead or find a topline over an A minor progression.",

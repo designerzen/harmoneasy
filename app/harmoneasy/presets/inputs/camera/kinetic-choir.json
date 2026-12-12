@@ -243,6 +243,20 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"camera"
+			],
+			"players": {
+				"min": 1,
+				"max": 1
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Move in front of a camera or tap keys to make soft singing sounds.",
+			"featured": true
+		},
 		"id": "performance:camera/kinetic-choir",
 		"category": "Performance instruments",
 		"useCase": "Enable the camera in the input panel and grant camera permission. Move deliberately, then pause to let the two voices decay.",

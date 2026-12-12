@@ -65,6 +65,27 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [
+				"deaf",
+				"hard-of-hearing"
+			],
+			"difficulty": 1,
+			"blurb": "Watch the notes you play appear as written music."
+		},
 		"id": "activity:show-notation",
 		"category": "Accessibility",
 		"useCase": "Play or import notes to see them as notation.",

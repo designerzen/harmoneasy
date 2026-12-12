@@ -503,6 +503,19 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 2,
+				"max": 15
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Share a pop song with friends, one part for each person."
+		},
 		"id": "ensemble:ensemble-never-gonna-keyboard",
 		"category": "Songs",
 		"kind": "workspace",

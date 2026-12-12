@@ -123,6 +123,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Make a bright tune with a swaying dance beat."
+		},
 		"id": "activity:cumbia",
 		"category": "Activities · Genres",
 		"useCase": "Try 95 BPM and play chord roots on the beat to hear the organ answer an eighth note later.",

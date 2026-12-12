@@ -249,6 +249,26 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"stream-deck",
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 1
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Tap the little pads to play notes, drums and sounds.",
+			"featured": true
+		},
 		"id": "performance:hardware/stream-deck/regular",
 		"category": "Hardware",
 		"kind": "workspace",

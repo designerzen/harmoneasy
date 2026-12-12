@@ -120,6 +120,19 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Hold a key and let a warm group of notes slowly grow."
+		},
 		"id": "slow-chord-bloom",
 		"category": "Chords & accompaniment",
 		"useCase": "Hold single notes or sparse chords to create a sustained harmonic texture. Use a sustained sound; releasing the key ends the voices and cancels the rest of the bloom.",

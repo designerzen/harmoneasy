@@ -137,6 +137,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Play a slow, deep tune with lots of echoes."
+		},
 		"id": "activity:dub",
 		"category": "Activities · Genres",
 		"useCase": "Play on quarter-note beats to hear organ stabs an eighth note later. Shape the tone with the organ drawbars.",

@@ -89,6 +89,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Tap keys to make a drum beat with little surprises."
+		},
 		"id": "sparse-drum-variation",
 		"category": "Rhythm & repeats",
 		"useCase": "Feed a busy drum pattern into this chain. Play MIDI drum notes 36 (kick), 38 (snare) and 42 (hi-hat); the note monitor shows the transformed hits.",

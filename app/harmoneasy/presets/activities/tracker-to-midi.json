@@ -130,6 +130,23 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 1
+			},
+			"ages": [
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Take notes from an old computer tune and play with them."
+		},
 		"id": "activity:tracker-to-midi",
 		"category": "Activities · Files",
 		"useCase": "Import a tracker file and play it through the chain to capture its notes, then export MIDI. Tracker samples and effects are not recreated by this note conversion. Use Event Recorder to capture the transformed performance and download an event loop.",

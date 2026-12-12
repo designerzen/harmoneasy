@@ -123,6 +123,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Play a bright piano tune with lively dancing drums."
+		},
 		"id": "activity:salsa",
 		"category": "Activities · Genres",
 		"useCase": "Try 100 BPM and repeat syncopated chord roots, listening to the clave and cowbell.",

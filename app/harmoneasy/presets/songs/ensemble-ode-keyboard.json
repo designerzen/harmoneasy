@@ -260,6 +260,19 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 2,
+				"max": 6
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Give each friend a key and play a joyful song together."
+		},
 		"id": "ensemble:ensemble-ode-keyboard",
 		"category": "Songs",
 		"kind": "workspace",

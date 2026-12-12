@@ -86,6 +86,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 2,
+				"max": 8
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Play the deep notes while your friends play along."
+		},
 		"id": "activity:group-bass",
 		"category": "Activities · Together",
 		"useCase": "Agree on the key, use Shared room for timing and play a few low supporting notes.",

@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 2,
+				"max": 30
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Make music together with your class."
+		},
 		"id": "activity:classroom",
 		"category": "Activities · Together",
 		"useCase": "After starting, use Shared room to connect browsers to a shared clock, then connect each learner’s controller.",

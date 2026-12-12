@@ -101,6 +101,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"gamepad"
+			],
+			"players": {
+				"min": 2,
+				"max": 8
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Pick a song and play its parts with friends using pads or gamepads."
+		},
 		"id": "ensemble:ensemble-any-song-gamepads",
 		"category": "Dynamic song setups",
 		"kind": "workspace",

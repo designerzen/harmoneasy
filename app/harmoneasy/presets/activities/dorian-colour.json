@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Try a different set of notes and find a new mood."
+		},
 		"id": "activity:dorian-colour",
 		"category": "Activities · Experimenting",
 		"useCase": "Improvise over a D minor idea and listen for the B natural that gives Dorian its character.",

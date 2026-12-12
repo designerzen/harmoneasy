@@ -120,6 +120,23 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Join two notes with tiny musical steps."
+		},
 		"id": "melodic-chromatic",
 		"category": "Chords & accompaniment",
 		"useCase": "Play a starting note or chord, then a destination. Suspensions require an appropriate prepared soprano.",

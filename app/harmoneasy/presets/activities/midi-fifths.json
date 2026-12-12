@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Move your tune higher and hear how it changes."
+		},
 		"id": "activity:midi-fifths",
 		"category": "Activities · Controllers",
 		"useCase": "Connect a MIDI input and play a familiar phrase. The chain transposes it up a perfect fifth.",

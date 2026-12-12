@@ -120,6 +120,19 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 2,
+				"max": 30
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Take turns playing a tune for your friends to copy."
+		},
 		"id": "activity:call-response",
 		"category": "Activities · Together",
 		"useCase": "Use Shared room for a shared clock. Have one learner play a phrase, then let the next learner answer.",

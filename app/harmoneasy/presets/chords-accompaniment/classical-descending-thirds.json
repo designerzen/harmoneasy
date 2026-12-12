@@ -120,6 +120,23 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Hear your tune step down in gentle jumps."
+		},
 		"id": "classical-descending-thirds",
 		"category": "Chords & accompaniment",
 		"useCase": "Play a starting chord, then the root or chord you want to reach. Cadence presets prepare even the first gesture.",

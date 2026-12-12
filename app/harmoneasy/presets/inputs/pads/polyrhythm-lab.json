@@ -291,6 +291,22 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Tap colourful pads to mix different bouncy beats."
+		},
 		"id": "performance:pads/polyrhythm-lab",
 		"category": "Performance instruments",
 		"useCase": "Tap the pads steadily for at least fifteen attacks to hear the rhythmic strands meet. Start transport for drums; vary your spacing to reshape the echo trail.",

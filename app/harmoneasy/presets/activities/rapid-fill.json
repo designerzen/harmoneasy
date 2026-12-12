@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Tap a key to make a quick burst of notes."
+		},
 		"id": "activity:rapid-fill",
 		"category": "Activities · Rhythm",
 		"useCase": "At 120 BPM the 62.5 ms repeats fit thirty-second notes. Trigger a note just before a change.",

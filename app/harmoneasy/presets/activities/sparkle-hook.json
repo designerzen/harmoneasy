@@ -134,6 +134,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Make a tiny tune with bright, sparkling notes."
+		},
 		"id": "activity:sparkle-hook",
 		"category": "Activities · Writing",
 		"useCase": "Play a simple motif in the middle of the keyboard. The chain raises and shortens it.",

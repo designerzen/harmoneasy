@@ -90,6 +90,23 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Send your notes to four different voices."
+		},
 		"id": "four-channel-voices",
 		"category": "Register & layering",
 		"useCase": "Connect synth voices or multitimbral parts on channels 2 through 5. The FM output accepts all channels; use the note monitor to see their allocation.",

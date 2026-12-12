@@ -120,6 +120,19 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Press one key to play a warm group of notes."
+		},
 		"id": "classic-chord",
 		"category": "Chords & accompaniment",
 		"useCase": "Sketch chord progressions when you have a small keyboard or only one hand free.",

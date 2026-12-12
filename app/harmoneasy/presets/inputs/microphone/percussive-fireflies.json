@@ -279,6 +279,19 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"microphone"
+			],
+			"players": {
+				"min": 1,
+				"max": 1
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Clap into a microphone or tap keys to make bright little beats."
+		},
 		"id": "performance:microphone/percussive-fireflies",
 		"category": "Performance instruments",
 		"useCase": "Enable the microphone trigger and adjust its threshold in the input panel. Use headphones, clap or tap near the microphone, and start transport for the drum layer.",

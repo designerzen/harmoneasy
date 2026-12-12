@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Press one key to play a whole group of notes."
+		},
 		"id": "activity:midi-chords",
 		"category": "Activities · Controllers",
 		"useCase": "Add a WebMIDI input, select your controller and play one note at a time.",

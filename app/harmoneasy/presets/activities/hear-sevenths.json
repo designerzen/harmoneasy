@@ -81,6 +81,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Press one key and discover a rich mix of notes."
+		},
 		"id": "activity:hear-sevenths",
 		"category": "Activities · Learning",
 		"useCase": "Play slow single notes and inspect the four pitches in each chord in the chain.",

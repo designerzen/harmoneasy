@@ -101,6 +101,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 2,
+				"max": 8
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Play different drum sounds with your friends."
+		},
 		"id": "activity:percussion-ensemble",
 		"category": "Activities · Genres",
 		"useCase": "Start the transport around 110 BPM. Play notes to influence activity and adjust the accompaniment tuning and density.",

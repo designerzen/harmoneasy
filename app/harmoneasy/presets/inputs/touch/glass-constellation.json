@@ -259,6 +259,17 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Slide your finger around to make notes sparkle."
+		},
 		"id": "performance:touch/glass-constellation",
 		"category": "Performance instruments",
 		"useCase": "Play the XY input with touch or a pointer. Use sparse gestures for glass-like trails; hold a note to hear the pad underneath.",

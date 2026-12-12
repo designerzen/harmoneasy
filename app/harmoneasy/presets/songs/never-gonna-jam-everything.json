@@ -21460,6 +21460,21 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard",
+				"midi",
+				"gamepad"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Play along to a pop song on screen, keys, a gamepad or a music keyboard."
+		},
 		"id": "never-gonna-jam-everything",
 		"category": "Songs",
 		"useCase": "Press Play to hear the song on a WebCLAP piano and jam along in key with any keyboard, controller, gamepad, mouse or paired application.",

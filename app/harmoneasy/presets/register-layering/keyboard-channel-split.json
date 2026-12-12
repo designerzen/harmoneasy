@@ -90,6 +90,23 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Split your keyboard notes between different sounds."
+		},
 		"id": "keyboard-channel-split",
 		"category": "Register & layering",
 		"useCase": "Use a multitimbral instrument listening on channels 1 and 2. The FM output accepts all channels; use the note monitor to see their allocation.",

@@ -249,6 +249,25 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"stream-deck",
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 1
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Explore a big grid of pads full of notes, drums and sounds."
+		},
 		"id": "performance:hardware/stream-deck/xl",
 		"category": "Hardware",
 		"kind": "workspace",

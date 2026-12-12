@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Mix two different beats and hear them weave together."
+		},
 		"id": "three-five-weave",
 		"category": "Rhythm & repeats",
 		"useCase": "Play a steady sequence of notes or chords; both strands meet every fifteen gestures. This counts your attacks rather than generating notes on the transport.",

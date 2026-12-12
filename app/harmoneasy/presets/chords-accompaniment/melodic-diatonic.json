@@ -120,6 +120,23 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Fill the gaps in your tune with little steps."
+		},
 		"id": "melodic-diatonic",
 		"category": "Chords & accompaniment",
 		"useCase": "Play a starting note or chord, then a destination. Suspensions require an appropriate prepared soprano.",

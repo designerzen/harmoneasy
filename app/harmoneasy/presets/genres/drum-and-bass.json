@@ -124,6 +124,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Make deep notes race along with fast drums."
+		},
 		"id": "activity:drum-and-bass",
 		"category": "Activities · Genres",
 		"useCase": "Set the tempo around 170 BPM. Play short, syncopated bass phrases and shape the Moog filter; the Amen break follows the global clock.",

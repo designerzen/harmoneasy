@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Turn your tune into bright, high notes."
+		},
 		"id": "activity:high-live",
 		"category": "Activities · Live playing",
 		"useCase": "Play a midrange phrase and listen to the higher result. Connect your controller for live use.",

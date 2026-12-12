@@ -136,6 +136,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Play deep notes with quick, rattling drums."
+		},
 		"id": "activity:trap",
 		"category": "Activities · Genres",
 		"useCase": "Try 140 BPM and use sparse bass notes around the drum accents.",

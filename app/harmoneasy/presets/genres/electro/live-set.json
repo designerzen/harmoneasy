@@ -378,6 +378,23 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Mix three sounds and drums to make your own dance show."
+		},
 		"id": "performance:genres/electro/live-set",
 		"category": "Performance instruments",
 		"useCase": "Start transport for the electro drums. Play roots in the middle register, bring up the offbeat chords for the second eight bars, then introduce the bell line. Shape each filter and layer level on its own control surface.",

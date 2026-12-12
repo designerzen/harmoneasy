@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Play short bursts of notes between the beats."
+		},
 		"id": "activity:offbeat",
 		"category": "Activities · Rhythm",
 		"useCase": "Enable the metronome and play steady root notes on the beat. Listen for the offbeat response.",

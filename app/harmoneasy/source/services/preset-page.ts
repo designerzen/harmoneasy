@@ -8,6 +8,7 @@ import { validBinding, type MidiBinding } from "./midi-controls"
 import { OUTPUT_DEFINITIONS } from "audiobus/io/output-definitions"
 import type { PresetSetup } from "audiobus/io/preset-library"
 import { loadPartsPage, parsePartsUrl } from "./parts-url"
+import { PRESET_ACCESS, PRESET_AGES, PRESET_DEVICES, type PresetAudience } from "./preset-audience"
 
 export interface PresetPage {
 	format: "harmoneasy-preset"
@@ -26,7 +27,50 @@ export interface PresetPage {
 		stepSummaries?: string[]
 		tags?: string[]
 		options?: Record<string, any>
+		audience?: PresetAudience
 	}
+}
+
+/**
+ * Checks the audience's structure and, in place, drops list entries this version does not know
+ * (a newer file may name devices, ages or needs added later). Wrong types still fail.
+ */
+function validAudience(value: unknown): value is PresetAudience {
+	if (!value || typeof value !== "object" || Array.isArray(value)) return false
+	const audience = value as Record<string, unknown>
+	for (const [key, choices] of [
+		["requires", PRESET_DEVICES],
+		["worksWith", PRESET_DEVICES],
+		["ages", PRESET_AGES],
+		["access", PRESET_ACCESS]
+	] as const) {
+		const entries = audience[key]
+		if (entries === undefined) continue
+		if (!Array.isArray(entries) || !entries.every((entry) => typeof entry === "string"))
+			return false
+		audience[key] = entries.filter((entry) => (choices as readonly unknown[]).includes(entry))
+	}
+	if (audience.players !== undefined) {
+		const players = audience.players as PresetAudience["players"]
+		if (
+			!players ||
+			typeof players !== "object" ||
+			Array.isArray(players) ||
+			!Number.isInteger(players.min) ||
+			!Number.isInteger(players.max) ||
+			players.min < 1 ||
+			players.max < players.min
+		)
+			return false
+	}
+	return (
+		(audience.difficulty === undefined || [1, 2, 3].includes(audience.difficulty as number)) &&
+		(audience.blurb === undefined ||
+			(typeof audience.blurb === "string" &&
+				audience.blurb.trim().length > 0 &&
+				audience.blurb.length <= 80)) &&
+		(audience.featured === undefined || typeof audience.featured === "boolean")
+	)
 }
 
 export function presetWorkspace(preset: PresetPage): string {
@@ -77,6 +121,7 @@ export function parsePresetPage(json: string): PresetPage {
 			!catalogue ||
 			typeof catalogue !== "object" ||
 			Array.isArray(catalogue) ||
+			(catalogue.audience !== undefined && !validAudience(catalogue.audience)) ||
 			["id", "category", "useCase"].some(
 				(key) =>
 					catalogue[key] !== undefined &&

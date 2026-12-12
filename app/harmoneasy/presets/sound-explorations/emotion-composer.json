@@ -69,6 +69,22 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Pick a feeling and let the computer make a tune."
+		},
 		"id": "emotion-composer",
 		"category": "Sound explorations",
 		"kind": "workspace",

@@ -136,6 +136,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Make a robot dance tune with a bouncing beat."
+		},
 		"id": "activity:electro",
 		"category": "Activities · Genres",
 		"useCase": "Try 125 BPM and play detached bass notes. Shape the Moog filter for a sharp attack.",

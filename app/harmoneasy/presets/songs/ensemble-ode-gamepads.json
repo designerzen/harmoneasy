@@ -242,6 +242,20 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"gamepad"
+			],
+			"players": {
+				"min": 2,
+				"max": 6
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Play a joyful song together using pads or gamepads.",
+			"featured": true
+		},
 		"id": "ensemble:ensemble-ode-gamepads",
 		"category": "Songs",
 		"kind": "workspace",

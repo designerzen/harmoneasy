@@ -120,6 +120,21 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [
+				"cognitive"
+			],
+			"difficulty": 1,
+			"blurb": "Explore five notes that sound good together."
+		},
 		"id": "pentatonic-shadow",
 		"category": "Play in key",
 		"useCase": "Play a melody on the keyboard, pads or Music Mouse; after two attacks its earlier pitches return an octave lower.",

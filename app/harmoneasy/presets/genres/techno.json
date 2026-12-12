@@ -136,6 +136,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Make a pulsing dance tune with a strong drum beat."
+		},
 		"id": "activity:techno",
 		"category": "Activities · Genres",
 		"useCase": "Play a repeating sixteenth-note rhythm around A3 and shape the Moog filter for a driving bass sound.",

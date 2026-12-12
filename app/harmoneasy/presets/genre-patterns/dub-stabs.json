@@ -137,6 +137,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Play short notes and listen to their long echoes."
+		},
 		"id": "dub-stabs",
 		"category": "Genres",
 		"useCase": "Play on quarter-note beats to place minor chord stabs an eighth note later. Add delay and reverb on your instrument for space.",

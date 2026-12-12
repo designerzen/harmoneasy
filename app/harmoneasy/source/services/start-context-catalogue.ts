@@ -1,7 +1,7 @@
 import { DEFAULT_PRESET_LIBRARY, GENRE_BPM } from "./factory-preset-data"
-import { createEmptySetup as emptySetup } from "./empty-setup"
 import { presetVoice, setupSurfaces } from "./preset-instruments"
-import { publishedPresetSetup } from "./preset-files"
+import { publishedPreset, publishedPresetSetup } from "./preset-files"
+import type { PresetAudience } from "./preset-audience"
 import type { PresetSetup } from "audiobus/io/preset-library"
 import type { DeviceDefinition } from "audiobus/io/device-definition"
 import {
@@ -23,6 +23,7 @@ interface StartContext {
 	next: string
 	presets: string[]
 	outputs?: DeviceDefinition[]
+	audience?: PresetAudience
 }
 
 export const START_CONTEXTS: StartContext[] = [
@@ -1054,6 +1055,12 @@ export const START_CONTEXTS: StartContext[] = [
 	}
 ]
 
+// Reuse the published workspace's audience so the two catalogues stay in sync.
+for (const context of START_CONTEXTS) {
+	const audience = publishedPreset(`activity:${context.id}`)?.page.catalogue?.audience
+	if (audience) context.audience = audience
+}
+
 export const START_SUGGESTIONS = [
 	{
 		name: "I’m new to making music",
@@ -1188,8 +1195,4 @@ export function createContextSetup(context: StartContext): PresetSetup {
 	}
 	// A fresh chain has nothing to perform yet, so it starts in the graph without a surface.
 	return context.id === "blank" ? setup : setupSurfaces(setup)
-}
-
-export function createEmptySetup() {
-	return emptySetup()
 }

@@ -81,6 +81,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Hear notes bounce in groups of three."
+		},
 		"id": "activity:hear-triplets",
 		"category": "Activities · Learning",
 		"useCase": "Enable the metronome, play a note and listen to the triplet spacing. Try a slower tempo.",

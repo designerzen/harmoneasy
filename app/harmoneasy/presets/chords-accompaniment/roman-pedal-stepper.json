@@ -120,6 +120,23 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Use a pedal or tap a key to change groups of notes."
+		},
 		"id": "roman-pedal-stepper",
 		"category": "Chords & accompaniment",
 		"useCase": "Play to establish the sound, then tap the sustain pedal. The advance CC is consumed.",

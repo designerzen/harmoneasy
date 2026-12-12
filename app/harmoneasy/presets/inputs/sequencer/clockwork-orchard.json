@@ -394,6 +394,22 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Plant notes in a row and hear your pattern play again and again."
+		},
 		"id": "performance:sequencer/clockwork-orchard",
 		"category": "Performance instruments",
 		"useCase": "Enter notes in the step sequencer and start transport. Build a sixteen-bar arrangement by bringing the three voices in and out with their volume controls.",

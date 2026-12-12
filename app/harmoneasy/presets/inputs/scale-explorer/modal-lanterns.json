@@ -354,6 +354,22 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Try sets of notes and hear how their colours change."
+		},
 		"id": "performance:scale-explorer/modal-lanterns",
 		"category": "Performance instruments",
 		"useCase": "Choose notes in Scale Explorer, repeat a short motif and listen to the octaves evolve. Mix the three voices independently as you explore.",

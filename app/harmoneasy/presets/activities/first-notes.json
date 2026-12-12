@@ -120,6 +120,22 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [
+				"cognitive"
+			],
+			"difficulty": 1,
+			"blurb": "Tap any key to make notes that sound good together.",
+			"featured": true
+		},
 		"id": "activity:first-notes",
 		"category": "Activities · Learning",
 		"useCase": "Click a few onscreen keys. Compare the notes you play with the notes you hear and see.",

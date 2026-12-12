@@ -134,6 +134,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Play a little tune that answers a singer."
+		},
 		"id": "activity:answer-vocal",
 		"category": "Activities · Writing",
 		"useCase": "Play a root note in a gap in your vocal idea and listen to the descending chord tones.",

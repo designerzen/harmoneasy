@@ -65,6 +65,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [
+				"vibration"
+			],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 1
+			},
+			"access": [
+				"deaf",
+				"hard-of-hearing"
+			],
+			"difficulty": 1,
+			"blurb": "Play notes and feel them buzz on a device that can vibrate."
+		},
 		"id": "activity:vibrate-notes",
 		"category": "Accessibility",
 		"useCase": "Use a device with vibration support or connect a haptic gamepad, then play notes.",

@@ -81,6 +81,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Add a rolling tune that bounces in threes."
+		},
 		"id": "activity:triplet-song",
 		"category": "Activities · Rhythm",
 		"useCase": "Play your progression’s roots against the metronome and adjust the tempo until the roll feels right.",

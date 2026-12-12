@@ -120,6 +120,23 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 1
+			},
+			"ages": [
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Move your song from one music app to another."
+		},
 		"id": "activity:convert",
 		"category": "Activities · Files",
 		"useCase": "After starting, import MIDI, MusicXML, DawProject or a tracker file. Play it through the chain to capture its notes, then choose a format in Export.",

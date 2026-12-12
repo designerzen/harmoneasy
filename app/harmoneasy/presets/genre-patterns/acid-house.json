@@ -136,6 +136,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Make a squelchy dance tune over a steady beat."
+		},
 		"id": "acid-house",
 		"category": "Genres",
 		"useCase": "Play single notes around A3 to generate low minor figures. Try 120–130 BPM with a resonant mono synth; vary accents and filter cutoff on your instrument.",

@@ -343,6 +343,21 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 1
+			},
+			"ages": [
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Send notes from another app or tap keys to explore spacey sounds."
+		},
 		"id": "performance:osc/signal-observatory",
 		"category": "Performance instruments",
 		"useCase": "Configure and connect the OSC bridge in the input panel. Send notes from your OSC controller; an onscreen keyboard also lets you audition the routing before connecting.",

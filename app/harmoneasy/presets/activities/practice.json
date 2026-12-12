@@ -130,6 +130,19 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Try a few keys and make a gentle, moody tune."
+		},
 		"id": "activity:practice",
 		"category": "Activities · Learning",
 		"useCase": "Use a keyboard to play; inspect the chain to change the scale as you learn.",

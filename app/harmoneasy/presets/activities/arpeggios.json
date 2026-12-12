@@ -81,6 +81,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Hold a key and hear the notes dance one after another."
+		},
 		"id": "activity:arpeggios",
 		"category": "Activities · Live playing",
 		"useCase": "Hold notes to explore patterns and adjust the chain’s arpeggiator settings.",

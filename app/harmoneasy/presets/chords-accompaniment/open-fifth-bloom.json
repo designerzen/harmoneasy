@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Hear a wide, open sound grow from one key."
+		},
 		"id": "open-fifth-bloom",
 		"category": "Chords & accompaniment",
 		"useCase": "Hold a single key with a sustained synth or organ. Release to end the whole bloom and cancel pending voices.",

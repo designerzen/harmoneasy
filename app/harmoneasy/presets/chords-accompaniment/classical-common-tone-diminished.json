@@ -120,6 +120,23 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Keep one note still while the notes around it change."
+		},
 		"id": "classical-common-tone-diminished",
 		"category": "Chords & accompaniment",
 		"useCase": "Play a starting chord, then the root or chord you want to reach. Cadence presets prepare even the first gesture.",

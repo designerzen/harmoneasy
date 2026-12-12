@@ -81,6 +81,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Make your tune grow louder as it climbs."
+		},
 		"id": "expressive-contour",
 		"category": "Arpeggios & movement",
 		"useCase": "Use a controller with fixed or limited velocity to add expression from pitch direction.",

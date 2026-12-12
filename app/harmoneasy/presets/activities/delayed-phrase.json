@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Play a tune and hear it answer a little later."
+		},
 		"id": "activity:delayed-phrase",
 		"category": "Activities · Rhythm",
 		"useCase": "Enable the metronome and play a short phrase. This chain delays the phrase; add a separate direct chain if you also want the original.",

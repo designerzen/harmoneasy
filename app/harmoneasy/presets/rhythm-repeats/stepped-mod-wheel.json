@@ -85,6 +85,23 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Move a sound wheel and hear your notes change in steps."
+		},
 		"id": "stepped-mod-wheel",
 		"category": "Rhythm & repeats",
 		"useCase": "Hold a note, start the transport and move a hardware modulation wheel to hear stepped Monotron filter modulation.",

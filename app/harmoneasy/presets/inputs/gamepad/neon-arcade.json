@@ -263,6 +263,20 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"gamepad"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Play your gamepad or tap keys to make a bright arcade tune.",
+			"featured": true
+		},
 		"id": "performance:gamepad/neon-arcade",
 		"category": "Performance instruments",
 		"useCase": "Connect a gamepad and press a button to make it available to the browser. Play notes in the input panel; start transport for drums and mix the layers on their surfaces.",

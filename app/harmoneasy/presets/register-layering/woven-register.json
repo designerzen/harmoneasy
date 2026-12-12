@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Weave a tune between low notes and high notes."
+		},
 		"id": "woven-register",
 		"category": "Register & layering",
 		"useCase": "Play a steady stream of notes or chords. This selects your gestures; it does not generate a clocked sequence.",

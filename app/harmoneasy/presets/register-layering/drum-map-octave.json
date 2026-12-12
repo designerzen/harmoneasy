@@ -89,6 +89,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Tap notes to hear drums and a second sound together."
+		},
 		"id": "drum-map-octave",
 		"category": "Register & layering",
 		"useCase": "Try a drum controller or edit the map for your instrument. Play MIDI drum notes 36 (kick), 38 (snare) and 42 (hi-hat); the note monitor shows the transformed hits.",

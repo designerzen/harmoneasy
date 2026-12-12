@@ -120,6 +120,21 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [
+				"cognitive"
+			],
+			"difficulty": 1,
+			"blurb": "Tap any key and start your own bright little tune."
+		},
 		"id": "c-major-sketchbook",
 		"category": "Play in key",
 		"useCase": "Improvise over a C major backing track or explore melodies on an unfamiliar controller.",

@@ -134,6 +134,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"midi"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Strum five notes on screen or use your Arcana controller."
+		},
 		"id": "performance:hardware/arcana/strum",
 		"category": "Hardware",
 		"useCase": "Connect the controller in its input panel, then play. The complete setup includes the controller routing and control surfaces.",

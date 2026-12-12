@@ -64,6 +64,23 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Choose your own sounds and build something new."
+		},
 		"id": "activity:blank",
 		"category": "Activities · Custom",
 		"useCase": "Add inputs, transformers and outputs in the graph after starting.",

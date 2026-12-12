@@ -101,6 +101,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 2,
+				"max": 8
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Pick a song and give each friend a part to tap."
+		},
 		"id": "ensemble:ensemble-any-song",
 		"category": "Dynamic song setups",
 		"kind": "workspace",

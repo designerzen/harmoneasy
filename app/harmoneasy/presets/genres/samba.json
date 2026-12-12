@@ -123,6 +123,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Make a sunny tune over a busy carnival beat."
+		},
 		"id": "activity:samba",
 		"category": "Activities · Genres",
 		"useCase": "Try 110 BPM and play syncopated chord roots around the surdo and percussion parts.",

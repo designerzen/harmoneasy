@@ -161,6 +161,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Make soft, floating music with long echoes."
+		},
 		"id": "activity:ambient",
 		"category": "Activities · Genres",
 		"useCase": "Play sparse single notes and let the pad fade out. Lower the tempo to spread the arpeggio.",

@@ -347,6 +347,19 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Tap keys and explore a world of soft, glowing sounds."
+		},
 		"id": "performance:keyboard/midnight-atlas",
 		"category": "Performance instruments",
 		"useCase": "Play a sparse progression over sixteen bars. Begin with the pad, bring in bass on its surface, then raise the bell layer for a denser second half. Each layer has independent timbre controls.",

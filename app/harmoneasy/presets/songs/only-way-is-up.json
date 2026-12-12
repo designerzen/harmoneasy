@@ -517,6 +517,22 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [
+				"one-switch",
+				"limited-reach"
+			],
+			"difficulty": 1,
+			"blurb": "Tap one key at a time to play a bright pop tune."
+		},
 		"id": "only-way-is-up",
 		"category": "Songs",
 		"useCase": "Play a complete melody at your own pace with any playing key.",

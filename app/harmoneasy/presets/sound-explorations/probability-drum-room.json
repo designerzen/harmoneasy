@@ -142,6 +142,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Tap out a drum beat and let little surprises join in."
+		},
 		"id": "probability-drum-room",
 		"category": "Sound explorations",
 		"kind": "workspace",

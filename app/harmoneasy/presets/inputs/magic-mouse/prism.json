@@ -259,6 +259,17 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Move your mouse or tap keys to make a shimmering tune."
+		},
 		"id": "performance:magic-mouse/prism",
 		"category": "Performance instruments",
 		"useCase": "Drag in the Music Mouse panel to play (Magic Mouse and other pointer devices work). Horizontal motion selects notes; vertical motion changes register. Release to stop the gesture.",

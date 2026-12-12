@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Play short bursts of notes between the beats."
+		},
 		"id": "offbeat-chord-stabs",
 		"category": "Chords & accompaniment",
 		"useCase": "Play on the beat to create offbeat accompaniment against a steady pulse.",

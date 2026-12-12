@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Play a tune and let the notes fit together."
+		},
 		"id": "activity:live",
 		"category": "Activities · Live playing",
 		"useCase": "Connect a MIDI input or use the onscreen keyboard. Change the key and scale in the chain.",

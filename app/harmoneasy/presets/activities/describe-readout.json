@@ -73,6 +73,25 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 1
+			},
+			"access": [
+				"deaf",
+				"hard-of-hearing",
+				"low-vision",
+				"blind"
+			],
+			"difficulty": 1,
+			"blurb": "Play a note and hear its name spoken out loud.",
+			"featured": true
+		},
 		"id": "activity:describe-readout",
 		"category": "Accessibility",
 		"useCase": "Play a note or chord to see its description and hear the readout.",

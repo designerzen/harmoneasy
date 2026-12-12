@@ -81,6 +81,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Hear the same group of notes in a new order each time."
+		},
 		"id": "shuffled-chord-tones",
 		"category": "Arpeggios & movement",
 		"useCase": "Discover melodic variations without scattering pitches outside the chord.",

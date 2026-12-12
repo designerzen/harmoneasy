@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Play a note and hear a second note follow it."
+		},
 		"id": "two-note-shadow",
 		"category": "Arpeggios & movement",
 		"useCase": "Play a monophonic melody and vary the timing to reshape its shadow.",

@@ -120,6 +120,23 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Tap to move your song through a set of sounds."
+		},
 		"id": "roman-gesture-stepper",
 		"category": "Chords & accompaniment",
 		"useCase": "Play one key or a chord per progression step.",

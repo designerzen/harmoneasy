@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Tap a key to send out a quick flutter of notes."
+		},
 		"id": "ratchet-fill",
 		"category": "Rhythm & repeats",
 		"useCase": "Trigger a brief roll for transitions or fills; 62.5 ms spacing suits thirty-seconds at 120 BPM.",

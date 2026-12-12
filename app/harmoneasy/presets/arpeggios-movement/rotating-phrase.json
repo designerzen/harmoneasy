@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Keep playing and hear your tune turn around."
+		},
 		"id": "rotating-phrase",
 		"category": "Arpeggios & movement",
 		"useCase": "Play a short phrase, then listen; playing again records a fresh phrase.",

@@ -81,6 +81,23 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Use a sound wheel to make your notes louder and softer."
+		},
 		"id": "mod-wheel-to-expression",
 		"category": "Register & layering",
 		"useCase": "Hold a note and move a hardware modulation wheel to control the FM strings volume through CC 11.",

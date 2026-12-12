@@ -161,6 +161,19 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Let soft notes float and drift like clouds."
+		},
 		"id": "ambient-drift",
 		"category": "Genres",
 		"useCase": "Play sparse single notes into a pad with a long release and reverb. Lower the tempo to spread the quarter-note arpeggio.",

@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Tap a key and discover a surprise pattern of notes."
+		},
 		"id": "activity:shuffle-ideas",
 		"category": "Activities · Experimenting",
 		"useCase": "Play the same root several times and listen for a different order of notes. Keep a phrase you like.",

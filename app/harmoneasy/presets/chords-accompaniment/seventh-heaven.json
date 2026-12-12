@@ -81,6 +81,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Press one key to hear a rich, colourful mix of notes."
+		},
 		"id": "seventh-heaven",
 		"category": "Chords & accompaniment",
 		"useCase": "Try richer seventh-chord colours for keys, pads or songwriting.",

@@ -123,6 +123,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Tap out a sparkling tune with a disco beat."
+		},
 		"id": "disco-keys",
 		"category": "Genres",
 		"useCase": "Play syncopated single notes to sketch disco keys over a bass groove. Use a piano or electric piano patch.",

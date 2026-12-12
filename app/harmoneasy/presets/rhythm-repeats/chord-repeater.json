@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Hold a key to hear groups of notes bounce along."
+		},
 		"id": "chord-repeater",
 		"category": "Rhythm & repeats",
 		"useCase": "Build a rhythmic chord pulse; 250 ms spacing suits eighth notes at 120 BPM.",

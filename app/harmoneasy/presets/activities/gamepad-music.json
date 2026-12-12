@@ -120,6 +120,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Try a tune on screen, then add a gamepad to play your way."
+		},
 		"id": "activity:gamepad-music",
 		"category": "Activities · Controllers",
 		"useCase": "Add a gamepad input to the chain, press a controller button to connect, then try its note controls.",

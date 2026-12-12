@@ -81,6 +81,24 @@
 		]
 	},
 	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [
+				"computer-keyboard"
+			],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": [
+				"child",
+				"teen",
+				"adult"
+			],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Press a key to hear a gentle sweep of strings."
+		},
 		"id": "gentle-strummed-chords",
 		"category": "Chords & accompaniment",
 		"useCase": "Play single notes to sketch a strummed accompaniment.",
