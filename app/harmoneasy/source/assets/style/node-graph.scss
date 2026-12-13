@@ -3514,8 +3514,15 @@ dialog.add-transformer-dialog {
 		border-bottom: var(--border);
 		@include readable(var(--col-surface));
 
+		// ag-button is an inline-size container, so it has no intrinsic width and the
+		// flex row would crush the view switch and window buttons to nothing.
+		ag-button {
+			container-type: normal;
+		}
+
 		.surface-viewport-views {
 			display: inline-flex;
+			flex: none;
 			gap: 2px;
 			padding: 3px;
 			border: var(--border);
