@@ -4294,3 +4294,32 @@ dialog.add-transformer-dialog {
 		margin-inline-start: auto;
 	}
 }
+/* The surface control picker uses accessible-gadgets; give them the app's tokens. */
+.control-selection-dialog {
+	--ag-surface: var(--col-surface);
+	--ag-text: var(--col-fg);
+	--ag-text-muted: var(--col-muted);
+	--ag-border: var(--col-line);
+	--ag-control-border: var(--col-line-strong, var(--col-line));
+	--ag-accent: var(--col-accent);
+	--ag-on-accent: var(--col-on-accent);
+	--ag-font-body: var(--font-ui);
+	--ag-radius-control: var(--radius-sm);
+	--control-height: max(44px, var(--size-control, 2.75rem));
+	/* Long control lists scroll; the heading, surface picker and buttons stay in view. */
+	&[open] {
+		display: flex;
+		flex-direction: column;
+	}
+	form {
+		display: flex;
+		flex-direction: column;
+		flex: 1 1 auto;
+		min-height: 0;
+	}
+	.control-selection-list {
+		flex: 1 1 auto;
+		min-height: 0;
+		overflow-y: auto;
+	}
+}

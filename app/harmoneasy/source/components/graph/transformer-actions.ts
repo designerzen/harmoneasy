@@ -5,6 +5,7 @@ import { tranformerFactory } from "audiobus/io/transformer-factory"
 import { EVENT_CONFIGURATION_CHANGED } from "audiobus/events/event-constants"
 import { editNodeValue, type NodeMenuAction } from "./node-menu"
 import { globalMenuAction } from "./global-setting"
+import { surfaceControlsAction } from "./control-surfaces"
 import { keyMenuActions } from "./key-setting"
 
 export function transformerActions(
@@ -24,6 +25,7 @@ export function transformerActions(
 			manager.isGlobalTransformer(transformer),
 			(global) => manager.setTransformerGlobal(chain, transformer, global)
 		),
+		surfaceControlsAction(chain, transformer),
 		{
 			label: "Clone",
 			run() {

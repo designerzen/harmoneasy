@@ -16,8 +16,11 @@ import { GUI_PRIORITY, mountDeviceGui } from "./device-gui-views"
 import { captureFocusReturn } from "../../libs/dialog-utils"
 import { componentBindings, subscribeControlSchema } from "audiobus/io/component-ui"
 import { deviceId } from "audiobus/io/device-definition"
+import { gadgetCheckbox, gadgetSelect } from "audiobus/io/device-controls"
+import type { NodeMenuAction } from "./node-menu"
 import {
 	EVENT_ABORT,
+	EVENT_CHECKED_CHANGE,
 	EVENT_CLICK,
 	EVENT_CLOSE,
 	EVENT_CONFIGURATION_CHANGED,
@@ -168,16 +171,36 @@ export function disconnectSurface(chain: IOChain, surfaceId: string, componentId
 	updateSurface(chain, state)
 }
 
-/** Native dialog: connecting an edge only commits bindings when Apply is pressed. */
+const NEW_SURFACE = "new"
+
+/** The node menu entry that opens the control picker for one chain component. */
+export function surfaceControlsAction(chain: IOChain, component: object): NodeMenuAction {
+	return {
+		label: "Add controls to surface…",
+		icon: "control",
+		run: () => void selectSurfaceControls(chain, undefined, controlComponentId(component))
+	}
+}
+
+/**
+ * Native dialog: choose which of a component's controls a surface shows. Nothing is
+ * committed until Apply. Without a surfaceId the performer also picks the surface, or a new one.
+ */
 export function selectSurfaceControls(
 	chain: IOChain,
-	surfaceId: string,
+	surfaceId: string | undefined,
 	componentId: string
 ): { destroy(): void } {
 	const component = controlComponents(chain).get(componentId)
 	if (!component) {
 		return { destroy() {} }
 	}
+	const surfaces = () => chain.options.controlSurfaces ?? []
+	let target =
+		surfaceId ??
+		(surfaces().some((s) => s.id === chain.options.mainSurfaceId)
+			? chain.options.mainSurfaceId!
+			: (surfaces()[0]?.id ?? NEW_SURFACE))
 	const restoreFocus = captureFocusReturn()
 	const dialog = document.createElement("dialog"),
 		form = document.createElement("form"),
@@ -190,6 +213,7 @@ export function selectSurfaceControls(
 	heading.textContent = `${component.name} → Control Surface`
 	status.textContent = "Loading available controls…"
 	status.setAttribute("role", "status")
+	groups.className = "control-selection-list"
 	const apply = document.createElement("button"),
 		cancel = document.createElement("button")
 	apply.type = "submit"
@@ -199,18 +223,103 @@ export function selectSurfaceControls(
 	cancel.textContent = "Cancel"
 	cancel.addEventListener(EVENT_CLICK, () => dialog.close())
 	actions.append(apply, cancel)
-	form.append(heading, status, groups, actions)
+	form.append(heading)
+	if (!surfaceId) {
+		const picker = gadgetSelect(
+			"Surface",
+			[
+				...surfaces().map((s) => ({ name: s.name, value: s.id })),
+				{ name: "New control surface", value: NEW_SURFACE }
+			],
+			target,
+			(value) => {
+				target = value
+				render()
+			}
+		)
+		form.append(picker.host)
+	}
+	form.append(status, groups, actions)
 	dialog.append(form)
-	const choices = new Map<string, HTMLInputElement>()
-	let disposed = false
+	/** Each control's ticked state; missing controls stay listed so saved bindings can be removed. */
+	const checked = new Map<string, boolean>()
+	let available: ControlBinding[] = [],
+		loaded = false,
+		disposed = false
+	const savedSelection = () =>
+		surfaces()
+			.find((s) => s.id === target)
+			?.connections.find((c) => c.componentId === componentId)?.controlIds ?? []
+	const choice = (id: string, text: string, help?: string) => {
+		const { host, control } = gadgetCheckbox(text, checked.get(id) ?? false)
+		if (help) {
+			const small = document.createElement("small")
+			small.textContent = help
+			host.querySelector(".choice-label span")?.append(small)
+		}
+		control.addEventListener(EVENT_CHECKED_CHANGE, (event) =>
+			checked.set(id, Boolean((event as CustomEvent<{ value: boolean }>).detail?.value))
+		)
+		return host
+	}
+	function render() {
+		if (!loaded) {
+			return
+		}
+		const selected = savedSelection()
+		checked.clear()
+		groups.replaceChildren()
+		const grouped = new Map<string, HTMLFieldSetElement>()
+		for (const binding of available) {
+			const d = binding.descriptor,
+				group = d.group ?? "Controls"
+			if (!grouped.has(group)) {
+				const fieldset = document.createElement("fieldset"),
+					legend = document.createElement("legend")
+				legend.textContent = group
+				fieldset.append(legend)
+				grouped.set(group, fieldset)
+				groups.append(fieldset)
+			}
+			checked.set(d.id, selected.includes(d.id))
+			grouped
+				.get(group)!
+				.append(
+					choice(d.id, `${d.label} · ${d.widget}${d.unit ? ` (${d.unit})` : ""}`, d.help)
+				)
+		}
+		for (const id of selected.filter((id) => !checked.has(id))) {
+			checked.set(id, true)
+			groups.append(choice(id, `${id} (unavailable)`))
+		}
+		status.textContent = available.length
+			? "Choose the controls to add. Existing selections remain connected."
+			: "This component exposes no controls yet."
+		apply.disabled = !checked.size
+	}
 	form.addEventListener(EVENT_SUBMIT, (event) => {
 		event.preventDefault()
-		const current = chain.options.controlSurfaces?.find((s) => s.id === surfaceId)
+		if (target === NEW_SURFACE) {
+			target = crypto.randomUUID()
+			chain.setGraphOptions({
+				controlSurfaces: [
+					...surfaces(),
+					{
+						id: target,
+						name: `Control Surface ${surfaces().length + 1}`,
+						connections: [],
+						widgets: [],
+						theme: "neon"
+					}
+				]
+			})
+		}
+		const current = surfaces().find((s) => s.id === target)
 		if (!current) {
 			return
 		}
 		const state = structuredClone(current),
-			selected = [...choices].filter(([, input]) => input.checked).map(([id]) => id)
+			selected = [...checked].filter(([, on]) => on).map(([id]) => id)
 		const previous =
 			state.connections.find((c) => c.componentId === componentId)?.controlIds ?? []
 		const removed = new Set(
@@ -242,55 +351,13 @@ export function selectSurfaceControls(
 	document.body.append(dialog)
 	dialog.showModal()
 	void componentBindings(component, componentId)
-		.then((available) => {
+		.then((bindings) => {
 			if (disposed) {
 				return
 			}
-			const selected =
-				chain.options.controlSurfaces
-					?.find((s) => s.id === surfaceId)
-					?.connections.find((c) => c.componentId === componentId)?.controlIds ?? []
-			const grouped = new Map<string, HTMLFieldSetElement>()
-			for (const binding of available) {
-				const d = binding.descriptor,
-					group = d.group ?? "Controls"
-				if (!grouped.has(group)) {
-					const fieldset = document.createElement("fieldset"),
-						legend = document.createElement("legend")
-					legend.textContent = group
-					fieldset.append(legend)
-					grouped.set(group, fieldset)
-					groups.append(fieldset)
-				}
-				const label = document.createElement("label"),
-					input = document.createElement("input"),
-					text = document.createElement("span")
-				input.type = "checkbox"
-				input.checked = selected.includes(d.id)
-				choices.set(d.id, input)
-				text.textContent = `${d.label} · ${d.widget}${d.unit ? ` (${d.unit})` : ""}`
-				if (d.help) {
-					const help = document.createElement("small")
-					help.textContent = d.help
-					text.append(help)
-				}
-				label.append(input, text)
-				grouped.get(group)!.append(label)
-			}
-			// Keep missing controls selectable for removal rather than silently deleting saved bindings.
-			for (const id of selected.filter((id) => !choices.has(id))) {
-				const label = document.createElement("label"),
-					input = document.createElement("input")
-				input.type = "checkbox"
-				input.checked = true
-				choices.set(id, input)
-				label.append(input, `${id} (unavailable)`)
-				groups.append(label)
-			}
-			status.textContent = available.length
-				? "Choose the controls to add. Existing selections remain connected."
-				: "This component exposes no controls yet."
-			apply.disabled = !choices.size
+			available = bindings
+			loaded = true
+			render()
 		})
 		.catch((error) => {
 			if (!disposed) {

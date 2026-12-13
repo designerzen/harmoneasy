@@ -13,6 +13,7 @@ import {
 } from "audiobus/io/outputs/output-channel-filter"
 import { openNodeSettings, type NodeMenuAction } from "./node-menu"
 import { globalMenuAction } from "./global-setting"
+import { surfaceControlsAction } from "./control-surfaces"
 import { useChain } from "./ChainContext"
 import { deviceDescription, deviceIcon } from "./element-icons"
 import { ElementIcon } from "./ElementIcon"
@@ -98,6 +99,7 @@ export function DeviceTitleBar({
 			globalMenuAction(device.name, global, (next) =>
 				ioManager.setDeviceGlobal(chain, device, direction, next)
 			),
+			surfaceControlsAction(chain, device),
 			...(inputs
 				? []
 				: [

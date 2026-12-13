@@ -51,6 +51,7 @@ import {
 	fillSurface,
 	disconnectSurface,
 	selectSurfaceControls,
+	surfaceControlsAction,
 	CONTROL_HANDLE,
 	SURFACE_HANDLE
 } from "../source/components/graph/control-surfaces"
@@ -2186,14 +2187,33 @@ describe("graph control connections", () => {
 		const dialog = selectSurfaceControls(chain, "surface", componentId)
 		views.push(dialog)
 		await settle()
-		const checkbox = document.querySelector<HTMLInputElement>('dialog input[type="checkbox"]')!
-		expect(checkbox.checked).toBe(true)
-		checkbox.checked = false
+		const checkbox = document.querySelector("dialog ui-checkbox")!
+		expect(checkbox.hasAttribute("default-checked")).toBe(true)
+		checkbox.dispatchEvent(new CustomEvent("checkedchange", { detail: { value: false } }))
 		expect(chain.options.controlSurfaces).toEqual(original)
 		document
 			.querySelector("dialog form")!
 			.dispatchEvent(new Event("submit", { cancelable: true }))
 		expect(chain.options.controlSurfaces[0].connections).toEqual([])
+	})
+	it("adds the controls chosen from a node menu to a new surface", async () => {
+		const { chain, output, componentId } = chainFixture()
+		chain.options.controlSurfaces = []
+		const action = surfaceControlsAction(chain, output)
+		expect(action.label).toBe("Add controls to surface…")
+		action.run()
+		await settle()
+		const dialog = document.querySelector("dialog")!
+		expect(dialog.querySelector("ag-select")).not.toBeNull()
+		dialog
+			.querySelector("ui-checkbox")!
+			.dispatchEvent(new CustomEvent("checkedchange", { detail: { value: true } }))
+		dialog.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }))
+		expect(chain.options.controlSurfaces).toHaveLength(1)
+		expect(chain.options.controlSurfaces[0]).toMatchObject({
+			connections: [{ componentId, controlIds: ["cutoff"] }],
+			widgets: [{ key: bindingKey(componentId, "cutoff") }]
+		})
 	})
 	it("validates saved surface state and projects XR rays into local panel coordinates", () => {
 		expect(validSurfaces([state()])).toBe(true)
