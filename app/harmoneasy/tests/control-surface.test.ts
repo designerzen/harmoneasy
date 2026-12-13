@@ -32,6 +32,7 @@ import {
 } from "../../../packages/control-surface/src/events"
 import {
 	bindingKey,
+	panelKey,
 	denormalize,
 	dialOptions,
 	dialPosition,
@@ -55,6 +56,7 @@ import {
 	CONTROL_HANDLE,
 	SURFACE_HANDLE
 } from "../source/components/graph/control-surfaces"
+import { createNodeMenu } from "../source/components/graph/node-menu"
 import { getStructure } from "../source/components/graph/layout"
 import { deviceId } from "audiobus/io/device-definition"
 import {
@@ -2200,7 +2202,7 @@ describe("graph control connections", () => {
 		const { chain, output, componentId } = chainFixture()
 		chain.options.controlSurfaces = []
 		const action = surfaceControlsAction(chain, output)
-		expect(action.label).toBe("Add controls to surface…")
+		expect(action.label).toBe("Add to control surface")
 		action.run()
 		await settle()
 		const dialog = document.querySelector("dialog")!
@@ -2214,6 +2216,89 @@ describe("graph control connections", () => {
 			connections: [{ componentId, controlIds: ["cutoff"] }],
 			widgets: [{ key: bindingKey(componentId, "cutoff") }]
 		})
+	})
+	it("opens the picker from the device menu and adds its panel to the chosen surface once", async () => {
+		const { chain, output, componentId } = chainFixture()
+		Object.assign(output, { createGui: () => document.createElement("div") })
+		const original = structuredClone(chain.options.controlSurfaces[0])
+		chain.options.controlSurfaces.push({ ...state(), id: "second", name: "Stage" })
+		const menu = createNodeMenu([surfaceControlsAction(chain, output)])
+		views.push(menu)
+		document.body.append(menu.element)
+		menu.element.querySelector<HTMLButtonElement>(".device-menu")!.click()
+		menu.element
+			.querySelector<HTMLButtonElement>(
+				'[role="menuitem"][aria-label="Add to control surface"]'
+			)!
+			.click()
+		await settle()
+		const dialog = document.querySelector("dialog")!
+		expect(dialog.textContent).toContain("Full Synth panel")
+		const select = dialog.querySelector("ui-select")!
+		select.dispatchEvent(new CustomEvent("valuechange", { detail: { value: "second" } }))
+		dialog
+			.querySelector("ui-checkbox")!
+			.dispatchEvent(new CustomEvent("checkedchange", { detail: { value: true } }))
+		expect(chain.options.controlSurfaces[1].widgets).toEqual([])
+		dialog.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }))
+		expect(chain.options.controlSurfaces[0]).toEqual(original)
+		expect(chain.options.controlSurfaces[1].widgets).toEqual([
+			{ key: panelKey(componentId), widget: "panel", span: 2 }
+		])
+		chain.options.mainSurfaceId = "second"
+		surfaceControlsAction(chain, output).run()
+		await settle()
+		const reopened = document.querySelector("dialog[open]")!
+		expect(reopened.textContent).toContain("already on this surface")
+		reopened
+			.querySelector("fieldset ui-checkbox")!
+			.dispatchEvent(new CustomEvent("checkedchange", { detail: { value: true } }))
+		reopened.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }))
+		expect(chain.options.controlSurfaces[1].widgets.map((w: { key: string }) => w.key)).toEqual(
+			[panelKey(componentId), bindingKey(componentId, "cutoff")]
+		)
+	})
+	it("keeps an existing XY pad when adding just the device panel", async () => {
+		const { chain, output, componentId } = chainFixture()
+		Object.assign(output, { createGui: () => document.createElement("div") })
+		const pad = {
+			key: bindingKey(componentId, "cutoff"),
+			yKey: bindingKey(componentId, "volume"),
+			widget: "xy"
+		}
+		const surface = chain.options.controlSurfaces[0]
+		surface.widgets = [pad]
+		surface.connections[0].controlIds.push("volume")
+		surfaceControlsAction(chain, output).run()
+		await settle()
+		const dialog = document.querySelector("dialog")!
+		dialog
+			.querySelector("ui-checkbox")!
+			.dispatchEvent(new CustomEvent("checkedchange", { detail: { value: true } }))
+		dialog.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }))
+		expect(chain.options.controlSurfaces[0].widgets).toEqual([
+			pad,
+			{ key: panelKey(componentId), widget: "panel", span: 2 }
+		])
+	})
+	it("supports a panel-only device and creates the populated surface in one update", async () => {
+		const { chain, output, componentId } = chainFixture()
+		Object.assign(output, {
+			createSurfaceView: vi.fn(),
+			getUiDescriptor: () => ({ controls: [] })
+		})
+		chain.options.controlSurfaces = []
+		const save = vi.spyOn(chain, "setGraphOptions")
+		surfaceControlsAction(chain, output).run()
+		await settle()
+		const dialog = document.querySelector("dialog")!
+		expect(dialog.querySelector("ui-checkbox")!.hasAttribute("default-checked")).toBe(true)
+		expect(save).not.toHaveBeenCalled()
+		dialog.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }))
+		expect(save).toHaveBeenCalledTimes(1)
+		expect(chain.options.controlSurfaces[0].widgets).toEqual([
+			{ key: panelKey(componentId), widget: "panel", span: 2 }
+		])
 	})
 	it("validates saved surface state and projects XR rays into local panel coordinates", () => {
 		expect(validSurfaces([state()])).toBe(true)

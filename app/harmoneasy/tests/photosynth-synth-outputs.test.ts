@@ -3,7 +3,10 @@ import OutputMonotron from "../../../packages/audiobus/io/outputs/output-monotro
 import OutputWaveguide from "../../../packages/audiobus/io/outputs/output-waveguide.ts"
 import OutputMultiOscillator from "../../../packages/audiobus/io/outputs/output-multi-oscillator.ts"
 import OutputEquations from "../../../packages/audiobus/io/outputs/output-equations.ts"
-import { EQUATION_WAVES } from "../../../packages/audiobus/instruments/equations/equation-waves.ts"
+import {
+	EQUATION_WAVES,
+	renderEquationChain
+} from "../../../packages/audiobus/instruments/equations/equation-waves.ts"
 import OutputPde from "../../../packages/audiobus/io/outputs/output-pde.ts"
 import OutputZeta from "../../../packages/audiobus/io/outputs/output-zeta.ts"
 import {
@@ -126,7 +129,14 @@ afterEach(() => {
 	vi.useRealTimers()
 })
 
-for (const Output of [OutputMonotron, OutputWaveguide, OutputMultiOscillator, OutputZeta, OutputPde, OutputEquations]) {
+for (const Output of [
+	OutputMonotron,
+	OutputWaveguide,
+	OutputMultiOscillator,
+	OutputZeta,
+	OutputPde,
+	OutputEquations
+]) {
 	describe(Output.name, () => {
 		function create(options = {}) {
 			vi.useFakeTimers()
@@ -450,4 +460,42 @@ describe("equation waves", () => {
 			}
 		})
 	}
+})
+
+describe("equation chains", () => {
+	const sine = EQUATION_WAVES.findIndex(({ title }) => title.startsWith("Sine"))
+	const saw = EQUATION_WAVES.findIndex(({ title }) => title.startsWith("Variable-slope saw"))
+	it("leaves a single equation unchanged", () => {
+		expect(renderEquationChain([{ equation: sine, a: 0.5, b: 0.5 }], 256)).toEqual(
+			EQUATION_WAVES[sine].render(256, 0.5, 0.5)
+		)
+	})
+	it("feeds a sine through the next equation as a function of its level", () => {
+		const chain = renderEquationChain(
+			[
+				{ equation: sine, a: 0, b: 0 },
+				{ equation: saw, a: 0.5, b: 0 }
+			],
+			1024
+		)
+		// The sine's peak reads the end of the triangle and its trough the start, both −1
+		expect(chain[256]).toBeCloseTo(-1, 1)
+		expect(chain[768]).toBeCloseTo(-1, 1)
+		// Its zero crossing reads the triangle's midpoint peak
+		expect(chain[0]).toBeCloseTo(1, 1)
+		expect(chain.every(Number.isFinite)).toBe(true)
+	})
+	it("runs every equation after a sine without producing invalid samples", () => {
+		for (const equation of EQUATION_WAVES.keys()) {
+			const chain = renderEquationChain(
+				[
+					{ equation: sine, a: 0.5, b: 0.5 },
+					{ equation, a: 0.5, b: 0.5 },
+					{ equation: saw, a: 0.2, b: 0.5 }
+				],
+				512
+			)
+			expect(chain.every(Number.isFinite)).toBe(true)
+		}
+	})
 })

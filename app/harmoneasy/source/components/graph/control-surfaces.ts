@@ -75,23 +75,22 @@ export function controlComponents(chain: IOChain): Map<string, ComponentUi & { n
 		])
 	)
 }
+function emptySurface(index: number): SurfaceState {
+	return {
+		id: crypto.randomUUID(),
+		name: `Control Surface ${index + 1}`,
+		connections: [],
+		widgets: [],
+		theme: "neon"
+	}
+}
+
 /** New surfaces start with the chain's key controls so they are playable immediately. */
 export function createSurface(chain: IOChain): Promise<void> {
 	const surfaces = chain.options.controlSurfaces ?? []
-	const id = crypto.randomUUID()
-	chain.setGraphOptions({
-		controlSurfaces: [
-			...surfaces,
-			{
-				id,
-				name: `Control Surface ${surfaces.length + 1}`,
-				connections: [],
-				widgets: [],
-				theme: "neon"
-			}
-		]
-	})
-	return fillSurface(chain, id)
+	const state = emptySurface(surfaces.length)
+	chain.setGraphOptions({ controlSurfaces: [...surfaces, state] })
+	return fillSurface(chain, state.id)
 }
 
 /** Add the most important controls from every chain component, keeping existing widgets. */
@@ -176,7 +175,7 @@ const NEW_SURFACE = "new"
 /** The node menu entry that opens the control picker for one chain component. */
 export function surfaceControlsAction(chain: IOChain, component: object): NodeMenuAction {
 	return {
-		label: "Add controls to surface…",
+		label: "Add to control surface",
 		icon: "control",
 		run: () => void selectSurfaceControls(chain, undefined, controlComponentId(component))
 	}
@@ -196,6 +195,11 @@ export function selectSurfaceControls(
 		return { destroy() {} }
 	}
 	const surfaces = () => chain.options.controlSurfaces ?? []
+	const panel = panelKey(componentId)
+	const hasPanel = (state?: SurfaceState) =>
+		state?.panels?.includes(componentId) || state?.widgets.some((w) => w.key === panel)
+	const offersPanel = !surfaceId && !!(component.createSurfaceView || component.createGui)
+	const name = component.name
 	let target =
 		surfaceId ??
 		(surfaces().some((s) => s.id === chain.options.mainSurfaceId)
@@ -243,6 +247,7 @@ export function selectSurfaceControls(
 	dialog.append(form)
 	/** Each control's ticked state; missing controls stay listed so saved bindings can be removed. */
 	const checked = new Map<string, boolean>()
+	let includePanel = false
 	let available: ControlBinding[] = [],
 		loaded = false,
 		disposed = false
@@ -250,6 +255,10 @@ export function selectSurfaceControls(
 		surfaces()
 			.find((s) => s.id === target)
 			?.connections.find((c) => c.componentId === componentId)?.controlIds ?? []
+	function updateApply() {
+		apply.disabled =
+			!includePanel && !savedSelection().length && ![...checked.values()].some(Boolean)
+	}
 	const choice = (id: string, text: string, help?: string) => {
 		const { host, control } = gadgetCheckbox(text, checked.get(id) ?? false)
 		if (help) {
@@ -257,9 +266,10 @@ export function selectSurfaceControls(
 			small.textContent = help
 			host.querySelector(".choice-label span")?.append(small)
 		}
-		control.addEventListener(EVENT_CHECKED_CHANGE, (event) =>
+		control.addEventListener(EVENT_CHECKED_CHANGE, (event) => {
 			checked.set(id, Boolean((event as CustomEvent<{ value: boolean }>).detail?.value))
-		)
+			updateApply()
+		})
 		return host
 	}
 	function render() {
@@ -269,6 +279,22 @@ export function selectSurfaceControls(
 		const selected = savedSelection()
 		checked.clear()
 		groups.replaceChildren()
+		includePanel = false
+		if (offersPanel) {
+			if (hasPanel(surfaces().find((s) => s.id === target))) {
+				const note = document.createElement("p")
+				note.textContent = `The ${name} panel is already on this surface.`
+				groups.append(note)
+			} else {
+				includePanel = !available.length && !selected.length
+				const { host, control } = gadgetCheckbox(`Full ${name} panel`, includePanel)
+				control.addEventListener(EVENT_CHECKED_CHANGE, (event) => {
+					includePanel = Boolean((event as CustomEvent<{ value: boolean }>).detail?.value)
+					updateApply()
+				})
+				groups.append(host)
+			}
+		}
 		const grouped = new Map<string, HTMLFieldSetElement>()
 		for (const binding of available) {
 			const d = binding.descriptor,
@@ -294,51 +320,62 @@ export function selectSurfaceControls(
 		}
 		status.textContent = available.length
 			? "Choose the controls to add. Existing selections remain connected."
-			: "This component exposes no controls yet."
-		apply.disabled = !checked.size
+			: offersPanel
+				? "No individual controls are available."
+				: "This component exposes no controls yet."
+		updateApply()
 	}
 	form.addEventListener(EVENT_SUBMIT, (event) => {
 		event.preventDefault()
-		if (target === NEW_SURFACE) {
-			target = crypto.randomUUID()
-			chain.setGraphOptions({
-				controlSurfaces: [
-					...surfaces(),
-					{
-						id: target,
-						name: `Control Surface ${surfaces().length + 1}`,
-						connections: [],
-						widgets: [],
-						theme: "neon"
-					}
-				]
-			})
+		if (apply.disabled || !loaded || controlComponents(chain).get(componentId) !== component) {
+			return
 		}
-		const current = surfaces().find((s) => s.id === target)
+		const creating = target === NEW_SURFACE
+		const current = creating
+			? emptySurface(surfaces().length)
+			: surfaces().find((s) => s.id === target)
 		if (!current) {
+			status.textContent = "This surface no longer exists. Choose another surface."
+			apply.disabled = true
 			return
 		}
 		const state = structuredClone(current),
 			selected = [...checked].filter(([, on]) => on).map(([id]) => id)
+		if (includePanel && !hasPanel(state)) {
+			state.widgets.push({ key: panel, widget: "panel", span: 2 })
+		}
 		const previous =
 			state.connections.find((c) => c.componentId === componentId)?.controlIds ?? []
-		const removed = new Set(
-			previous.filter((id) => !selected.includes(id)).map((id) => bindingKey(componentId, id))
-		)
-		state.connections = state.connections.filter((c) => c.componentId !== componentId)
-		if (selected.length) {
-			state.connections.push({ componentId, controlIds: selected })
-		}
-		state.widgets = state.widgets.filter(
-			(w) => !removed.has(w.key) && !removed.has(w.yKey ?? "")
-		)
-		for (const id of selected) {
-			const key = bindingKey(componentId, id)
-			if (!state.widgets.some((w) => w.key === key && !w.yKey)) {
-				state.widgets.push({ key })
+		// A panel-only addition must leave existing XY pads and custom layouts intact.
+		if (
+			!includePanel ||
+			selected.length !== previous.length ||
+			selected.some((id) => !previous.includes(id))
+		) {
+			const removed = new Set(
+				previous
+					.filter((id) => !selected.includes(id))
+					.map((id) => bindingKey(componentId, id))
+			)
+			state.connections = state.connections.filter((c) => c.componentId !== componentId)
+			if (selected.length) {
+				state.connections.push({ componentId, controlIds: selected })
+			}
+			state.widgets = state.widgets.filter(
+				(w) => !removed.has(w.key) && !removed.has(w.yKey ?? "")
+			)
+			for (const id of selected) {
+				const key = bindingKey(componentId, id)
+				if (!state.widgets.some((w) => w.key === key && !w.yKey)) {
+					state.widgets.push({ key })
+				}
 			}
 		}
-		updateSurface(chain, state)
+		if (creating) {
+			chain.setGraphOptions({ controlSurfaces: [...surfaces(), state] })
+		} else {
+			updateSurface(chain, state)
+		}
 		dialog.close()
 	})
 	dialog.addEventListener(EVENT_KEY_DOWN, (event) => event.stopPropagation())
@@ -361,6 +398,10 @@ export function selectSurfaceControls(
 		})
 		.catch((error) => {
 			if (!disposed) {
+				if (offersPanel) {
+					loaded = true
+					render()
+				}
 				status.textContent = String(error)
 			}
 		})
