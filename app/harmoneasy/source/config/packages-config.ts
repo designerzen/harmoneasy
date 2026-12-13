@@ -20,13 +20,13 @@ export const PACKAGES: PackageInfo[] = [
 	},
 	{
 		name: "audiobus",
-		version: "3.2.1",
+		version: "3.2.2",
 		description: "Core audio engine with MIDI processing, synthesis, and audio routing",
 		repo: "https://github.com/designerzen/audiobus.git"
 	},
 	{
 		name: "audiobus-input-composer",
-		version: "0.5.0",
+		version: "0.6.0",
 		description:
 			"A theory-guided symbolic music composer and Plutchik web component for AudioBus",
 		repo: "https://github.com/designerzen/audiobus-input-composer.git"
