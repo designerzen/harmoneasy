@@ -4,7 +4,11 @@ import { createRoot } from "react-dom/client"
 import { flushSync } from "react-dom"
 import { describe, expect, it, vi } from "vitest"
 import { ReactFlowProvider } from "@xyflow/react"
-import { isDynamicDeviceGui, mountDeviceGui } from "../source/components/graph/device-gui-views"
+import {
+	GUI_PRIORITY,
+	isDynamicDeviceGui,
+	mountDeviceGui
+} from "../source/components/graph/device-gui-views"
 import { NodeCornerResizer } from "../source/components/graph/NodeCornerResizer"
 
 describe("graph node corner resizing", () => {
@@ -44,7 +48,7 @@ describe("graph node corner resizing", () => {
 		const device = { name: "Test Synth", createGui: () => gui }
 		const host = document.createElement("div")
 		const states: boolean[] = []
-		const unmount = mountDeviceGui(device, host, false, (dynamic) => states.push(dynamic))
+		const unmount = mountDeviceGui(device, host, GUI_PRIORITY.node, (dynamic) => states.push(dynamic))
 
 		await new Promise((resolve) => setTimeout(resolve, 0))
 		expect(states.at(-1)).toBe(true)

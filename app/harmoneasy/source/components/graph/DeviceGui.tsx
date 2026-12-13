@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react"
-import { mountDeviceGui } from "./device-gui-views"
+import { GUI_PRIORITY, mountDeviceGui } from "./device-gui-views"
 
 export function DeviceGui({
 	device,
@@ -15,7 +15,12 @@ export function DeviceGui({
 	const ref = useRef<HTMLDivElement>(null)
 	useEffect(
 		() =>
-			ref.current ? mountDeviceGui(device, ref.current, expanded, onDynamicChange) : undefined,
+			ref.current ? mountDeviceGui(
+						device,
+						ref.current,
+						expanded ? GUI_PRIORITY.focused : GUI_PRIORITY.node,
+						onDynamicChange
+					) : undefined,
 		[device, expanded, onDynamicChange]
 	)
 	useEffect(() => {

@@ -12,7 +12,7 @@ import type {
 	SurfaceMenuAction,
 	SurfacePanel
 } from "control-surface/types"
-import { mountDeviceGui } from "./device-gui-views"
+import { GUI_PRIORITY, mountDeviceGui } from "./device-gui-views"
 import { captureFocusReturn } from "../../libs/dialog-utils"
 import { componentBindings, subscribeControlSchema } from "audiobus/io/component-ui"
 import { deviceId } from "audiobus/io/device-definition"
@@ -301,7 +301,7 @@ export function selectSurfaceControls(
 }
 
 /** Inputs' own GUIs, placeable on a surface; a dedicated surface view wins over createGui. */
-function surfacePanels(chain: IOChain): SurfacePanel[] {
+function surfacePanels(chain: IOChain, priority: number): SurfacePanel[] {
 	return chain.inputs.flatMap((input: ComponentUi & { name: string }) => {
 		if (!input.createSurfaceView && !input.createGui) {
 			return []
@@ -314,7 +314,7 @@ function surfacePanels(chain: IOChain): SurfacePanel[] {
 				label: input.name,
 				mount(host: HTMLElement) {
 					if (!input.createSurfaceView) {
-						return mountDeviceGui(input, host, true)
+						return mountDeviceGui(input, host, priority)
 					}
 					const view = input.createSurfaceView()
 					host.append(view.element)
@@ -425,7 +425,8 @@ export function mountControlSurface(
 			beatPosition: () => surfaceBeat(chain.timer),
 			state: structuredClone(withPanelWidgets(state)),
 			bindings,
-			panels: surfacePanels(chain),
+			// The expanded surface sits over the graph, so its panels outrank the graph's copies.
+			panels: surfacePanels(chain, fitHeight ? GUI_PRIORITY.focused : GUI_PRIORITY.surface),
 			toolbarHost,
 			editing,
 			menuActions,

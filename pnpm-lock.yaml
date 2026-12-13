@@ -306,7 +306,7 @@ importers:
         version: 6.7.3
       accessible-gadgets:
         specifier: github:designerzen/accessible-gadgets
-        version: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/d3617c760e289fa2f9470d9963c45c80f6ec552d
+        version: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/7fcb4e90bf5f3e4e50e39732a19e5e03bbf8f942
       audiobus-input-composer:
         specifier: workspace:*
         version: link:../audiobus-input-composer
@@ -483,7 +483,7 @@ importers:
     dependencies:
       accessible-gadgets:
         specifier: github:designerzen/accessible-gadgets
-        version: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/6bc1d9128a9ed9e4cd1ae1c520aed4fd1d94e5fd
+        version: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/7fcb4e90bf5f3e4e50e39732a19e5e03bbf8f942
     devDependencies:
       '@webgpu/types':
         specifier: 0.1.74
@@ -2809,12 +2809,8 @@ packages:
     engines: {node: '>=6'}
     deprecated: Superseded by abstract-level (https://github.com/Level/community#faq)
 
-  accessible-gadgets@https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/6bc1d9128a9ed9e4cd1ae1c520aed4fd1d94e5fd:
-    resolution: {gitHosted: true, integrity: sha512-IHjBbO8sVlXohUtOtFDMCGgg9ttW+i63MHYNEVWxtaYLcX8qgIG5HBNHzdA+32ls2vDmUFSIyY7c8HlbOUtVUA==, tarball: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/6bc1d9128a9ed9e4cd1ae1c520aed4fd1d94e5fd}
-    version: 0.1.0
-
-  accessible-gadgets@https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/d3617c760e289fa2f9470d9963c45c80f6ec552d:
-    resolution: {gitHosted: true, integrity: sha512-K03ZRe6yScncV7tidJyr/ZfAvOfVscbK1zQrVANztzIL/qFXbuVPHpV55zPHpsdwq8/EO46gFoY855+WEJDe7A==, tarball: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/d3617c760e289fa2f9470d9963c45c80f6ec552d}
+  accessible-gadgets@https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/7fcb4e90bf5f3e4e50e39732a19e5e03bbf8f942:
+    resolution: {gitHosted: true, integrity: sha512-LQGmfu3re4HZC/L2gLiDv+X3R5NL2Z8WXoH6v+SiA4awtkqf2efGPkPbEPYn0Lg8OCfug6N6BPd+Hl3HL/xPnQ==, tarball: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/7fcb4e90bf5f3e4e50e39732a19e5e03bbf8f942}
     version: 0.1.0
 
   acorn-walk@8.3.5:
@@ -7479,12 +7475,7 @@ snapshots:
       xtend: 4.0.2
     optional: true
 
-  accessible-gadgets@https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/6bc1d9128a9ed9e4cd1ae1c520aed4fd1d94e5fd:
-    dependencies:
-      '@ui-sdk/core': 0.1.0-beta.17
-      '@ui-sdk/web': 0.1.0-beta.17(@ui-sdk/core@0.1.0-beta.17)
-
-  accessible-gadgets@https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/d3617c760e289fa2f9470d9963c45c80f6ec552d:
+  accessible-gadgets@https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/7fcb4e90bf5f3e4e50e39732a19e5e03bbf8f942:
     dependencies:
       '@ui-sdk/core': 0.1.0-beta.17
       '@ui-sdk/web': 0.1.0-beta.17(@ui-sdk/core@0.1.0-beta.17)
@@ -8464,7 +8455,7 @@ snapshots:
       es6-error: 4.1.1
       matcher: 3.0.0
       roarr: 2.15.4
-      semver: 7.7.4
+      semver: 7.8.6
       serialize-error: 7.0.1
 
   global-agent@4.1.8:
@@ -9036,7 +9027,7 @@ snapshots:
 
   node-abi@4.43.0:
     dependencies:
-      semver: 7.7.4
+      semver: 7.8.6
 
   node-addon-api@7.1.1:
     optional: true
@@ -9045,7 +9036,7 @@ snapshots:
 
   node-api-version@0.2.1:
     dependencies:
-      semver: 7.7.4
+      semver: 7.8.6
 
   node-fetch@2.6.13:
     dependencies:
@@ -9061,7 +9052,7 @@ snapshots:
       graceful-fs: 4.2.12
       nopt: 9.0.0
       proc-log: 6.1.0
-      semver: 7.7.4
+      semver: 7.8.6
       tar: 7.5.24
       tinyglobby: 0.2.17
       undici: 6.29.2

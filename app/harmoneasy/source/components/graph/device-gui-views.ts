@@ -5,8 +5,18 @@ import { installComponentUi } from "audiobus/io/component-ui"
 // in one view at a time; moving/deleting a chain must not destroy another view.
 const views = new WeakMap<
 	object,
-	{ hosts: Map<HTMLElement, boolean>; gui?: HTMLElement; loading?: Promise<void> }
+	{ hosts: Map<HTMLElement, number>; gui?: HTMLElement; loading?: Promise<void> }
 >()
+
+/** Which of a device's views shows its GUI: the highest wins, then the most recently opened. */
+export const GUI_PRIORITY = {
+	/** A compact graph node. */
+	node: 0,
+	/** A panel on a control surface inside the graph. */
+	surface: 1,
+	/** A view the performer opened over the graph: an expanded node or surface, an audition. */
+	focused: 2
+} as const
 
 const FIXED_GUI_SELECTOR = ".webclap-gui, [data-fixed-size], iframe"
 
@@ -23,12 +33,13 @@ export function isDynamicDeviceGui(host: HTMLElement | null): boolean {
 
 /**
  * Show a device's createGui element in host, sharing it with the device's other views.
- * A preferred host (an expanded node, a control surface) takes the GUI from the others.
+ * The highest-priority host takes the GUI; among equals the newest does, and closing it
+ * hands the GUI back to the view underneath.
  */
 export function mountDeviceGui(
 	device: any,
 	host: HTMLElement,
-	preferred = false,
+	priority: number = GUI_PRIORITY.node,
 	onDynamicChange?: (dynamic: boolean) => void
 ): () => void {
 	installComponentUi(device)
@@ -59,11 +70,18 @@ export function mountDeviceGui(
 		views.set(device, (view = { hosts: new Map() }))
 	}
 	const shared = view
-	shared.hosts.set(host, preferred)
+	// Re-inserting keeps the Map in mount order, so a remounted host counts as newest.
+	shared.hosts.delete(host)
+	shared.hosts.set(host, priority)
 	const place = () => {
-		const first =
-			[...shared.hosts].find(([, isPreferred]) => isPreferred)?.[0] ??
-			shared.hosts.keys().next().value
+		let first: HTMLElement | undefined,
+			best = -Infinity
+		for (const [item, rank] of shared.hosts) {
+			if (rank >= best) {
+				first = item
+				best = rank
+			}
+		}
 		if (first && shared.gui && shared.gui.parentElement !== first) {
 			first.replaceChildren(shared.gui)
 		}

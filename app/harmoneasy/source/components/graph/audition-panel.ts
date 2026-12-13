@@ -14,7 +14,7 @@ import type IOChain from "audiobus/io/IO-chain"
 import type { IAudioCommand } from "audiobus/commands/audio-command-interface"
 import { announceLive } from "../../libs/dialog-utils"
 import type { ChainUIContext } from "./chain-ui-context"
-import { mountDeviceGui } from "./device-gui-views"
+import { GUI_PRIORITY, mountDeviceGui } from "./device-gui-views"
 import { createAuditionComposer } from "./audition-composer"
 import { element, button } from "./dom"
 
@@ -228,7 +228,7 @@ export function createAuditionPanel(
 
 	// The device itself, live, where its preview was.
 	if (candidate.createGui) {
-		releaseGui = mountDeviceGui(candidate, panel, true)
+		releaseGui = mountDeviceGui(candidate, panel, GUI_PRIORITY.focused)
 	} else {
 		panel.append(element("p", "audition-empty", `${name} has no settings`))
 	}
