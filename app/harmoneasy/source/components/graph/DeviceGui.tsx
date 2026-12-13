@@ -15,12 +15,14 @@ export function DeviceGui({
 	const ref = useRef<HTMLDivElement>(null)
 	useEffect(
 		() =>
-			ref.current ? mountDeviceGui(
+			ref.current
+				? mountDeviceGui(
 						device,
 						ref.current,
 						expanded ? GUI_PRIORITY.focused : GUI_PRIORITY.node,
 						onDynamicChange
-					) : undefined,
+					)
+				: undefined,
 		[device, expanded, onDynamicChange]
 	)
 	useEffect(() => {

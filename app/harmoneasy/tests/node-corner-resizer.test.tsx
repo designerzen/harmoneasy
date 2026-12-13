@@ -48,7 +48,9 @@ describe("graph node corner resizing", () => {
 		const device = { name: "Test Synth", createGui: () => gui }
 		const host = document.createElement("div")
 		const states: boolean[] = []
-		const unmount = mountDeviceGui(device, host, GUI_PRIORITY.node, (dynamic) => states.push(dynamic))
+		const unmount = mountDeviceGui(device, host, GUI_PRIORITY.node, (dynamic) =>
+			states.push(dynamic)
+		)
 
 		await new Promise((resolve) => setTimeout(resolve, 0))
 		expect(states.at(-1)).toBe(true)
@@ -63,6 +65,31 @@ describe("graph node corner resizing", () => {
 
 		unmount()
 		expect(states.at(-1)).toBe(false)
+	})
+
+	it("shows a shared GUI in the view opened over the graph, then hands it back", async () => {
+		const gui = document.createElement("div")
+		const device = { name: "Composer", createGui: () => gui }
+		const node = document.createElement("div"),
+			graphSurface = document.createElement("div"),
+			expanded = document.createElement("div")
+		const releaseNode = mountDeviceGui(device, node, GUI_PRIORITY.node)
+		const releaseSurface = mountDeviceGui(device, graphSurface, GUI_PRIORITY.surface)
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		expect(gui.parentElement).toBe(graphSurface)
+
+		const releaseExpanded = mountDeviceGui(device, expanded, GUI_PRIORITY.focused)
+		expect(gui.parentElement).toBe(expanded)
+		// The graph surface rebuilding underneath must not take the GUI back.
+		releaseSurface()
+		const releaseRebuilt = mountDeviceGui(device, graphSurface, GUI_PRIORITY.surface)
+		expect(gui.parentElement).toBe(expanded)
+
+		releaseExpanded()
+		expect(gui.parentElement).toBe(graphSurface)
+		releaseRebuilt()
+		expect(gui.parentElement).toBe(node)
+		releaseNode()
 	})
 
 	it("only renders corner drag graphics when enabled", () => {

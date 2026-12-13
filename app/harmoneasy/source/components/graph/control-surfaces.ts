@@ -300,23 +300,22 @@ export function selectSurfaceControls(
 	return { destroy }
 }
 
-/** Inputs' own GUIs, placeable on a surface; a dedicated surface view wins over createGui. */
+/** Components' own GUIs, placeable on a surface; a dedicated surface view wins over createGui. */
 function surfacePanels(chain: IOChain, priority: number): SurfacePanel[] {
-	return chain.inputs.flatMap((input: ComponentUi & { name: string }) => {
-		if (!input.createSurfaceView && !input.createGui) {
+	return [...controlComponents(chain)].flatMap(([id, component]) => {
+		if (!component.createSurfaceView && !component.createGui) {
 			return []
 		}
-		const id = controlComponentId(input)
 		return [
 			{
 				key: panelKey(id),
 				sourceId: id,
-				label: input.name,
+				label: component.name,
 				mount(host: HTMLElement) {
-					if (!input.createSurfaceView) {
-						return mountDeviceGui(input, host, priority)
+					if (!component.createSurfaceView) {
+						return mountDeviceGui(component, host, priority)
 					}
-					const view = input.createSurfaceView()
+					const view = component.createSurfaceView()
 					host.append(view.element)
 					return () => view.destroy()
 				}
