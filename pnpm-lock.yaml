@@ -306,7 +306,7 @@ importers:
         version: 6.7.3
       accessible-gadgets:
         specifier: github:designerzen/accessible-gadgets
-        version: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/7fcb4e90bf5f3e4e50e39732a19e5e03bbf8f942
+        version: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/5d6becbf8bf29825b3f9ef68d722f0c342fcc113
       audiobus-input-composer:
         specifier: workspace:*
         version: link:../audiobus-input-composer
@@ -483,7 +483,7 @@ importers:
     dependencies:
       accessible-gadgets:
         specifier: github:designerzen/accessible-gadgets
-        version: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/7fcb4e90bf5f3e4e50e39732a19e5e03bbf8f942
+        version: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/5d6becbf8bf29825b3f9ef68d722f0c342fcc113
     devDependencies:
       '@webgpu/types':
         specifier: 0.1.74
@@ -2809,8 +2809,8 @@ packages:
     engines: {node: '>=6'}
     deprecated: Superseded by abstract-level (https://github.com/Level/community#faq)
 
-  accessible-gadgets@https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/7fcb4e90bf5f3e4e50e39732a19e5e03bbf8f942:
-    resolution: {gitHosted: true, integrity: sha512-LQGmfu3re4HZC/L2gLiDv+X3R5NL2Z8WXoH6v+SiA4awtkqf2efGPkPbEPYn0Lg8OCfug6N6BPd+Hl3HL/xPnQ==, tarball: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/7fcb4e90bf5f3e4e50e39732a19e5e03bbf8f942}
+  accessible-gadgets@https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/5d6becbf8bf29825b3f9ef68d722f0c342fcc113:
+    resolution: {gitHosted: true, integrity: sha512-sXO30oJ64HKk6gf/v4xcakKu+VgeRGfX+GHL8tgB9qVnoYJsgLsHfzbcIUyWF03cO3BHo0RZ8MAheMbNGj+hFA==, tarball: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/5d6becbf8bf29825b3f9ef68d722f0c342fcc113}
     version: 0.1.0
 
   acorn-walk@8.3.5:
@@ -7475,7 +7475,7 @@ snapshots:
       xtend: 4.0.2
     optional: true
 
-  accessible-gadgets@https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/7fcb4e90bf5f3e4e50e39732a19e5e03bbf8f942:
+  accessible-gadgets@https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/5d6becbf8bf29825b3f9ef68d722f0c342fcc113:
     dependencies:
       '@ui-sdk/core': 0.1.0-beta.17
       '@ui-sdk/web': 0.1.0-beta.17(@ui-sdk/core@0.1.0-beta.17)
