@@ -156,7 +156,10 @@ export function available(element: HTMLElement, cache?: Map<Element, boolean>): 
 	if (
 		!element.isConnected ||
 		element.matches(':disabled, [aria-disabled="true"]') ||
-		element.closest('[hidden], [aria-hidden="true"], [inert]')
+		// A native control drawn by an accessible gadget is hidden from screen readers, not from commands.
+		element.closest(
+			'[hidden], [aria-hidden="true"]:not([data-gadget-model], [data-gadget-label]), [inert]'
+		)
 	) {
 		return false
 	}

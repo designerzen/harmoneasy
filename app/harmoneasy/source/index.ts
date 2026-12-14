@@ -64,6 +64,7 @@ import {
 	EVENT_TRANSPORT_CHANGED
 } from "audiobus/events/event-constants"
 import { createClockSourceControls } from "./services/clock-source-controls"
+import { upgradeSessionBar } from "./services/session-bar-gadgets"
 import { createMediaImporter } from "./services/media-import"
 import { createPermissionPrompt, type PermissionPrompt } from "./services/permission-prompt"
 import { wireExportControls } from "./services/export-wiring"
@@ -158,6 +159,7 @@ let focusStage: ReturnType<typeof createFocusStage> | undefined
  * Create the UI and front end.
  */
 const initialiseFrontEnd = async (audioBus: AudioBus, initialVolumePercent: number = 100) => {
+	upgradeSessionBar()
 	const frontEnd = new UI(ALL_KEYBOARD_NOTES)
 	frontEnd.setTempo(timer.BPM)
 	frontEnd.setSwing(timer.swing)
