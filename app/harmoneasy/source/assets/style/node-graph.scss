@@ -4353,13 +4353,13 @@ dialog.add-transformer-dialog {
 	max-height: var(--info-max-height, 70dvh);
 	border: 1px solid color-mix(in oklch, var(--node-accent, var(--col-line)) 45%, var(--col-line));
 	border-radius: var(--radius-md, 12px);
-	color: var(--col-fg, #f5f4fc);
-	background: var(--col-surface, #100f19);
+	color: var(--col-fg);
+	background: var(--col-surface);
 	font: 400 var(--text-md, 1rem) / 1.45 var(--font-ui, system-ui, sans-serif);
 	text-align: left;
 	text-transform: none;
 	letter-spacing: normal;
-	box-shadow: var(--shadow-md, 0 12px 32px #0007);
+	box-shadow: var(--shadow-md);
 	overflow: visible;
 
 	&[hidden] {
