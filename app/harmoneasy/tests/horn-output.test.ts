@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from "vitest"
-import register from "../../../packages/audiobus/instruments/trumpet/processor.js"
-import OutputTrumpet from "../../../packages/audiobus/io/outputs/output-trumpet"
+import register from "../../../packages/audiobus/instruments/horn/processor.js"
+import OutputHorn, { HORN_MODELS } from "../../../packages/audiobus/io/outputs/output-horn"
 import { midiToCommand } from "../../../packages/audiobus/midi/midi-command-conversion"
 
 afterEach(() => {
@@ -45,7 +45,7 @@ function fixture(rate = 48000) {
 		}),
 		audioWorklet: { addModule: vi.fn(async () => {}) }
 	} as unknown as AudioContext
-	const output = new OutputTrumpet({ audioContext, mixer: {} as AudioNode, vibrato: 0 })
+	const output = new OutputHorn({ audioContext, mixer: {} as AudioNode, vibrato: 0 })
 	function render(seconds: number) {
 		const samples = new Float32Array(Math.round(seconds * rate))
 		for (let i = 0; i < samples.length; i += 128) {
@@ -127,5 +127,41 @@ it("changes dynamics with breath and pressure, supports mutes and bends", async 
 	expect(rms(render(0.5).slice(-4800))).toBeLessThan(0.0001)
 	await output.sendCommand(midi([176, 2, 127]))
 	expect(rms(render(0.5).slice(-4800))).toBeGreaterThan(0.05)
+	output.destroy()
+})
+it("plays all nine brass profiles and keeps the last valid selection", async () => {
+	const { output, render } = fixture()
+	expect(output.name).toBe("Horn")
+	expect(output.options.model).toBe("Trumpet")
+	const levels = new Set<number>()
+	for (const model of HORN_MODELS) {
+		output.configure({ model: model.name })
+		expect(output.options.model).toBe(model.name)
+		await output.noteOn(58, 95)
+		const signal = render(0.35)
+		expect(signal.every((x) => Number.isFinite(x) && Math.abs(x) < 1)).toBe(true)
+		const level = rms(signal.slice(-4800))
+		expect(level).toBeGreaterThan(0.03)
+		levels.add(Math.round(level * 1000))
+		output.allNotesOff()
+	}
+	expect(HORN_MODELS).toHaveLength(9)
+	expect(levels.size).toBeGreaterThan(5)
+	output.configure({ model: "unknown" })
+	expect(output.options.model).toBe("Tuba")
+	output.destroy()
+})
+
+it("uses a longer slide on the trombone without transposing concert MIDI", async () => {
+	const { output, render, processor } = fixture()
+	output.configure({ model: "Trombone" })
+	await output.noteOn(46)
+	render(0.2)
+	await output.noteOn(53)
+	render(0.025)
+	expect(processor.pitch).toBeGreaterThan(46)
+	expect(processor.pitch).toBeLessThan(51)
+	render(0.3)
+	expect(processor.pitch).toBeCloseTo(53, 1)
 	output.destroy()
 })

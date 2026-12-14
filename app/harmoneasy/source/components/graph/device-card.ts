@@ -456,9 +456,9 @@ export const OUTPUT_GUIDANCE: Record<
 		"General MIDI electric pianos, bells, basses and brass, or voices from a DX7 file.",
 		audio + " AudioWorklet support."
 	),
-	trumpet: guide(
-		"Tpt",
-		"Play a solo B♭ trumpet at concert pitch. Overlap notes to slur between them.",
+	horn: guide(
+		"Horn",
+		"Play a solo brass instrument at concert pitch. Overlap notes to slur between them.",
 		"Shape sustained notes with breath (CC2), aftertouch and mod wheel vibrato.",
 		audio + " AudioWorklet support."
 	),
