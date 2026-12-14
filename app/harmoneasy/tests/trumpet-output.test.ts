@@ -80,8 +80,9 @@ it.each([44100, 48000, 96000])("locks onto concert pitch and releases at %i Hz",
 			lag++
 		) {
 			let error = 0
-			for (let i = 0; i < samples.length / 2; i++)
+			for (let i = 0; i < samples.length / 2; i++) {
 				error += (samples[i] - samples[i + lag]) ** 2
+			}
 			if (error < best) {
 				best = error
 				period = lag
