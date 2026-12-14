@@ -114,6 +114,7 @@ const OUTPUT_ICONS: Record<
 	moog: "synth",
 	fm: "synth",
 	guitar: "synth",
+	trumpet: "synth",
 	zeta: "synth",
 	monotron: "synth",
 	pde: "synth",

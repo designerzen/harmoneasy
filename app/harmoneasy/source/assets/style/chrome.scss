@@ -230,6 +230,14 @@
 	ag-slider {
 		flex: 1 1 22rem;
 		min-inline-size: 14rem;
+		max-inline-size: 32rem;
+	}
+	// Beside the bar's other sliders, keep the one-row layout so labels, buttons and readouts line up;
+	// the bar wraps instead of stacking one slider.
+	@media (min-width: 721px) {
+		ag-slider {
+			min-inline-size: 22rem;
+		}
 	}
 }
 
