@@ -1,0 +1,143 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Legato Run",
+	"description": "A clean electric guitar set around the fifth fret. Overlapping notes within reach share a string, leaving the pick silent between them.",
+	"clock": {
+		"bpm": 102,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "guitar",
+		"devices": [
+			{
+				"id": "keys",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "svg-keyboard",
+					"options": {
+						"attributes": {
+							"first-note": 48,
+							"key-count": 25
+						}
+					}
+				}
+			},
+			{
+				"id": "computer",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "keyboard"
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "guitar",
+					"options": {
+						"model": "electric-clean",
+						"volume": 0.62,
+						"strum": 0,
+						"legato": "hammer",
+						"handPosition": 5,
+						"cabinet": "combo",
+						"drive": 0.08,
+						"pickPosition": 0.21,
+						"brightness": 0.57,
+						"sustain": 1.16,
+						"reverb": 0.19
+					}
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "guitar",
+				"options": {
+					"name": "Legato Run",
+					"active": true,
+					"mainSurfaceId": "play",
+					"controlSurfaces": [
+						{
+							"id": "play",
+							"name": "Legato Run controls",
+							"theme": "neon",
+							"panels": ["keys"],
+							"connections": [
+								{
+									"componentId": "voice",
+									"controlIds": [
+										"surface:guitar-tab",
+										"fretNoise",
+										"brightness",
+										"drive",
+										"volume"
+									]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"voice\",\"surface:guitar-tab\"]",
+									"widget": "guitar-tab",
+									"span": 6,
+									"height": 264
+								},
+								{
+									"key": "[\"voice\",\"fretNoise\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"brightness\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"drive\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"volume\"]",
+									"widget": "slider"
+								}
+							]
+						}
+					]
+				},
+				"inputs": ["keys", "computer"],
+				"outputs": ["voice"],
+				"transformers": "[]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": ["computer-keyboard"],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Link notes with hammer-ons and pull-offs on a clean electric guitar."
+		},
+		"id": "guitar:legato-run",
+		"category": "Guitar",
+		"useCase": "Hold a key and tap another two frets higher before releasing the first. Reverse the order for a pull-off, or use the live tab to explore the fretboard.",
+		"order": 314,
+		"kind": "workspace",
+		"stepSummaries": []
+	}
+}

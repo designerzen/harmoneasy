@@ -1,0 +1,124 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Open G Porch",
+	"description": "A steel-string dreadnought tuned to open G. The strings set the rhythm of each stroke, with a little extra body resonance under the bass.",
+	"clock": {
+		"bpm": 96,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "guitar",
+		"devices": [
+			{
+				"id": "strings",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "strum-strings",
+					"options": {
+						"attributes": {
+							"tuning": "open-g",
+							"sustain": 3,
+							"capo": 0
+						}
+					}
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "guitar",
+					"options": {
+						"model": "dreadnought",
+						"volume": 0.75,
+						"strum": 0,
+						"tuning": "open-g",
+						"pluck": "pick",
+						"pickPosition": 0.17,
+						"body": 1.12,
+						"sympathetic": 0.74,
+						"micPosition": 0.37,
+						"micDistance": 32,
+						"reverb": 0.17
+					}
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "guitar",
+				"options": {
+					"name": "Open G Porch",
+					"active": true,
+					"mainSurfaceId": "play",
+					"controlSurfaces": [
+						{
+							"id": "play",
+							"name": "Open G Porch controls",
+							"theme": "amber",
+							"panels": ["strings"],
+							"connections": [
+								{
+									"componentId": "voice",
+									"controlIds": ["pickPosition", "body", "reverb", "volume"]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"voice\",\"pickPosition\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"body\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"reverb\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"volume\"]",
+									"widget": "slider"
+								}
+							]
+						}
+					]
+				},
+				"inputs": ["strings"],
+				"outputs": ["voice"],
+				"transformers": "[]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Sweep six steel strings for a G chord, then pick a tune over the open bass."
+		},
+		"id": "guitar:open-g-porch",
+		"category": "Guitar",
+		"useCase": "Brush from the lowest string up to the fourth, then answer on the top two. Rest a finger on a string to stop it.",
+		"order": 300,
+		"kind": "workspace",
+		"stepSummaries": []
+	}
+}

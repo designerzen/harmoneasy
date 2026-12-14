@@ -1,0 +1,133 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "One-Key Folk",
+	"description": "One key builds a triad on a steel-string guitar. The Strummer spreads each chord over 80 ms and softens the last note.",
+	"clock": {
+		"bpm": 104,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "guitar",
+		"devices": [
+			{
+				"id": "keys",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "svg-keyboard",
+					"options": {
+						"attributes": {
+							"first-note": 48,
+							"key-count": 25
+						}
+					}
+				}
+			},
+			{
+				"id": "computer",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "keyboard"
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "guitar",
+					"options": {
+						"model": "dreadnought",
+						"volume": 0.75,
+						"strum": 0,
+						"letRing": true,
+						"pluck": "pick",
+						"pickPosition": 0.18,
+						"stringAge": 0.15,
+						"body": 1.07,
+						"micPosition": 0.44,
+						"reverb": 0.18
+					}
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "guitar",
+				"options": {
+					"name": "One-Key Folk",
+					"active": true,
+					"mainSurfaceId": "play",
+					"controlSurfaces": [
+						{
+							"id": "play",
+							"name": "One-Key Folk controls",
+							"theme": "amber",
+							"panels": ["keys"],
+							"connections": [
+								{
+									"componentId": "voice",
+									"controlIds": ["pickPosition", "brightness", "body", "volume"]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"voice\",\"pickPosition\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"brightness\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"body\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"volume\"]",
+									"widget": "slider"
+								}
+							]
+						}
+					]
+				},
+				"inputs": ["keys", "computer"],
+				"outputs": ["voice"],
+				"transformers": "[\"{\\\"type\\\":\\\"Chordifier\\\",\\\"root\\\":0,\\\"mode\\\":\\\"ionian\\\",\\\"simultaneous\\\":3}\",\"{\\\"type\\\":\\\"Strummer\\\",\\\"direction\\\":\\\"alternate\\\",\\\"spread\\\":80,\\\"collect\\\":20,\\\"falloff\\\":20,\\\"octaves\\\":1,\\\"slop\\\":0}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": ["computer-keyboard"],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Play one note to send a full chord through the Strummer."
+		},
+		"id": "guitar:one-key-folk",
+		"category": "Guitar",
+		"useCase": "Try C, A, F and G on the keys. Hold each for a beat so the Strummer can finish its alternating sweep. Let common notes ring between changes.",
+		"order": 307,
+		"kind": "workspace",
+		"stepSummaries": [
+			"Build a diatonic triad from a single note.",
+			"Alternate the pick direction across each chord."
+		]
+	}
+}

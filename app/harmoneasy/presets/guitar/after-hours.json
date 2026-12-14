@@ -1,0 +1,126 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "After Hours Archtop",
+	"description": "Minor triads played with the fingers on an archtop. A neck pickup and an off-centre microphone soften the highs.",
+	"clock": {
+		"bpm": 84,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "guitar",
+		"devices": [
+			{
+				"id": "chords",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "chrome-music-lab-chords",
+					"options": {
+						"attributes": {
+							"mode": "minor",
+							"octave": 3,
+							"roll": false
+						}
+					}
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "guitar",
+					"options": {
+						"model": "archtop",
+						"volume": 0.62,
+						"strum": 47,
+						"pluck": "fingers",
+						"strumFeel": 0.78,
+						"upstrokeStrings": 2,
+						"handPosition": 5,
+						"stringAge": 0.46,
+						"brightness": 0.42,
+						"cabinet": "jazz",
+						"micPosition": 0.76,
+						"micDistance": 36,
+						"reverb": 0.26
+					}
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "guitar",
+				"options": {
+					"name": "After Hours Archtop",
+					"active": true,
+					"mainSurfaceId": "play",
+					"controlSurfaces": [
+						{
+							"id": "play",
+							"name": "After Hours Archtop controls",
+							"theme": "amber",
+							"panels": ["chords"],
+							"connections": [
+								{
+									"componentId": "voice",
+									"controlIds": ["strum", "strumFeel", "micPosition", "volume"]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"voice\",\"strum\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"strumFeel\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"micPosition\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"volume\"]",
+									"widget": "slider"
+								}
+							]
+						}
+					]
+				},
+				"inputs": ["chords"],
+				"outputs": ["voice"],
+				"transformers": "[]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Play close, mellow jazz chords through a dark combo."
+		},
+		"id": "guitar:after-hours",
+		"category": "Guitar",
+		"useCase": "Start with minor chords. Alternate short taps and held chords to hear the pick sweep change direction. Try the major button for a brighter answer.",
+		"order": 309,
+		"kind": "workspace",
+		"stepSummaries": []
+	}
+}

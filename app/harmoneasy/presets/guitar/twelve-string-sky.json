@@ -1,0 +1,134 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Twelve-String Sky",
+	"description": "Six pairs of strings in DADGAD give a suspended chord. The lower four pairs sound in octaves and the top two in unison.",
+	"clock": {
+		"bpm": 90,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "guitar",
+		"devices": [
+			{
+				"id": "strings",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "strum-strings",
+					"options": {
+						"attributes": {
+							"tuning": "dadgad",
+							"sustain": 3,
+							"capo": 0
+						}
+					}
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "guitar",
+					"options": {
+						"model": "twelve-string",
+						"volume": 0.64,
+						"strum": 0,
+						"tuning": "dadgad",
+						"sympathetic": 0.87,
+						"sustain": 1.17,
+						"width": 0.93,
+						"micDistance": 42,
+						"reverb": 0.34
+					}
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "guitar",
+				"options": {
+					"name": "Twelve-String Sky",
+					"active": true,
+					"mainSurfaceId": "play",
+					"controlSurfaces": [
+						{
+							"id": "play",
+							"name": "Twelve-String Sky controls",
+							"theme": "ice",
+							"panels": ["strings"],
+							"connections": [
+								{
+									"componentId": "voice",
+									"controlIds": [
+										"surface:strum",
+										"sympathetic",
+										"width",
+										"reverb",
+										"volume"
+									]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"voice\",\"surface:strum\"]",
+									"widget": "strum",
+									"span": 6,
+									"height": 196
+								},
+								{
+									"key": "[\"voice\",\"sympathetic\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"width\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"reverb\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"volume\"]",
+									"widget": "slider"
+								}
+							]
+						}
+					]
+				},
+				"inputs": ["strings"],
+				"outputs": ["voice"],
+				"transformers": "[]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Strum paired strings in DADGAD and let their octaves shimmer."
+		},
+		"id": "guitar:twelve-string-sky",
+		"category": "Guitar",
+		"useCase": "Swipe the Strum pad for a quick brush. Use the strings panel for longer notes and let the high D ring while picking the bass.",
+		"order": 304,
+		"kind": "workspace",
+		"stepSummaries": []
+	}
+}

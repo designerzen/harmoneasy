@@ -1,0 +1,135 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Drop D Engine",
+	"description": "Drop D puts a power chord on the lowest three strings. A palm mute tightens the attack before a close microphone picks up the driven stack.",
+	"clock": {
+		"bpm": 132,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "guitar",
+		"devices": [
+			{
+				"id": "strings",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "strum-strings",
+					"options": {
+						"attributes": {
+							"tuning": "drop-d",
+							"sustain": 3,
+							"capo": 0
+						}
+					}
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "guitar",
+					"options": {
+						"model": "electric-crunch",
+						"volume": 0.55,
+						"strum": 0,
+						"tuning": "drop-d",
+						"palmMute": 0.62,
+						"drive": 0.57,
+						"cabinet": "stack",
+						"micPosition": 0.62,
+						"micDistance": 12,
+						"reverb": 0.07
+					}
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "guitar",
+				"options": {
+					"name": "Drop D Engine",
+					"active": true,
+					"mainSurfaceId": "play",
+					"controlSurfaces": [
+						{
+							"id": "play",
+							"name": "Drop D Engine controls",
+							"theme": "neon",
+							"panels": ["strings"],
+							"connections": [
+								{
+									"componentId": "voice",
+									"controlIds": [
+										"surface:guitar-tab",
+										"palmMute",
+										"drive",
+										"micPosition",
+										"volume"
+									]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"voice\",\"surface:guitar-tab\"]",
+									"widget": "guitar-tab",
+									"span": 6,
+									"height": 264
+								},
+								{
+									"key": "[\"voice\",\"palmMute\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"drive\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"micPosition\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"volume\"]",
+									"widget": "slider"
+								}
+							]
+						}
+					]
+				},
+				"inputs": ["strings"],
+				"outputs": ["voice"],
+				"transformers": "[]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Palm-mute a low D power chord through a driven 4×12 cabinet."
+		},
+		"id": "guitar:drop-d-engine",
+		"category": "Guitar",
+		"useCase": "Strike the three lowest strings together for D–A–D. Try short repeated strokes against a longer ringing chord, then add frets on the tab grid.",
+		"order": 303,
+		"kind": "workspace",
+		"stepSummaries": []
+	}
+}

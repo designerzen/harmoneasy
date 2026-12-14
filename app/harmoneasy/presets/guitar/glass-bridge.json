@@ -1,0 +1,124 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Glass Bridge",
+	"description": "A divided-string panel plays twelfth-fret harmonics through a clean electric combo. The microphone sits near the centre of the cone.",
+	"clock": {
+		"bpm": 82,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "guitar",
+		"devices": [
+			{
+				"id": "divided",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "chrome-music-lab-strings",
+					"options": {
+						"attributes": {
+							"root": 40,
+							"columns": 6,
+							"sustain": 2.7
+						}
+					}
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "guitar",
+					"options": {
+						"model": "electric-clean",
+						"volume": 0.69,
+						"strum": 0,
+						"articulation": "octave",
+						"pluck": "fingers",
+						"pickPosition": 0.19,
+						"sustain": 1.35,
+						"cabinet": "combo",
+						"micPosition": 0.17,
+						"micDistance": 30,
+						"reverb": 0.43
+					}
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "guitar",
+				"options": {
+					"name": "Glass Bridge",
+					"active": true,
+					"mainSurfaceId": "play",
+					"controlSurfaces": [
+						{
+							"id": "play",
+							"name": "Glass Bridge controls",
+							"theme": "neon",
+							"panels": ["divided"],
+							"connections": [
+								{
+									"componentId": "voice",
+									"controlIds": ["pickPosition", "sustain", "reverb", "volume"]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"voice\",\"pickPosition\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"sustain\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"reverb\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"volume\"]",
+									"widget": "slider"
+								}
+							]
+						}
+					]
+				},
+				"inputs": ["divided"],
+				"outputs": ["voice"],
+				"transformers": "[]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Pull divided strings to hear bell-like octave harmonics."
+		},
+		"id": "guitar:glass-bridge",
+		"category": "Guitar",
+		"useCase": "Pluck the long segment and then the short one in the same column. Sweep slowly across the upper segments to hear the series through a clean combo.",
+		"order": 305,
+		"kind": "workspace",
+		"stepSummaries": []
+	}
+}

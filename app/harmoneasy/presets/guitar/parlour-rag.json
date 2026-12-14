@@ -1,0 +1,136 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Parlour Rag",
+	"description": "A small-bodied acoustic with worn strings, a light palm mute and a warm thumb attack.",
+	"clock": {
+		"bpm": 106,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "guitar",
+		"devices": [
+			{
+				"id": "strings",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "strum-strings",
+					"options": {
+						"attributes": {
+							"tuning": "guitar",
+							"sustain": 3,
+							"capo": 0
+						}
+					}
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "guitar",
+					"options": {
+						"model": "parlour",
+						"volume": 0.75,
+						"strum": 0,
+						"pluck": "thumb",
+						"stringAge": 0.68,
+						"sustain": 0.83,
+						"palmMute": 0.12,
+						"body": 1.23,
+						"micPosition": 0.61,
+						"micDistance": 18,
+						"reverb": 0.12
+					}
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "guitar",
+				"options": {
+					"name": "Parlour Rag",
+					"active": true,
+					"mainSurfaceId": "play",
+					"controlSurfaces": [
+						{
+							"id": "play",
+							"name": "Parlour Rag controls",
+							"theme": "amber",
+							"panels": ["strings"],
+							"connections": [
+								{
+									"componentId": "voice",
+									"controlIds": [
+										"surface:strum",
+										"stringAge",
+										"palmMute",
+										"micPosition",
+										"volume"
+									]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"voice\",\"surface:strum\"]",
+									"widget": "strum",
+									"span": 6,
+									"height": 196
+								},
+								{
+									"key": "[\"voice\",\"stringAge\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"palmMute\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"micPosition\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"volume\"]",
+									"widget": "slider"
+								}
+							]
+						}
+					]
+				},
+				"inputs": ["strings"],
+				"outputs": ["voice"],
+				"transformers": "[]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Trade thumb-picked bass notes with short, woody treble replies."
+		},
+		"id": "guitar:parlour-rag",
+		"category": "Guitar",
+		"useCase": "Start on the low E and alternate with D. Tap the two highest strings between bass notes. Move the mic towards the soundhole to bring out the body.",
+		"order": 308,
+		"kind": "workspace",
+		"stepSummaries": []
+	}
+}

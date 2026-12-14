@@ -1,6 +1,8 @@
 import type { TransformerPreset } from "audiobus/io/preset-library"
 import { presetContext } from "./preset-catalogue"
 import { elementIcon } from "./element-icons"
+import { publishedPreset } from "../../services/preset-files"
+import { findGuitarModel, findGuitarTuning } from "audiobus/instruments/guitar/models"
 
 // Stylised note diagrams, rather than audio waveforms: each score describes the
 // musical gesture of the preset, not a promised recording of its output.
@@ -406,6 +408,81 @@ export function createPresetArtwork({
 		gradient
 	)
 	add("rect", { width: 320, height: 160, rx: 14, fill: `url(#${id})` })
+	// Show the actual string pitches and pickup or soundhole on the guitar cards.
+	const guitar = preset.id.startsWith("guitar:")
+		? publishedPreset(preset.id)?.page.workspace.devices.find(
+				(device: { definition: { type?: string } }) => device.definition.type === "guitar"
+			)?.definition.options
+		: undefined
+	if (guitar) {
+		const model = findGuitarModel(guitar.model)
+		const tuning = findGuitarTuning(guitar.tuning)
+		const capo = guitar.capo ?? 0
+		const label = tuning.name.split(" (")[0] + (capo ? ` · Capo ${capo}` : "")
+		const accent = score.colour
+		if (!compact) {
+			svg.setAttribute("aria-label", `${preset.name}, ${model.name}, ${label}`)
+		}
+		add("rect", { x: 155, y: 30, width: 165, height: 100, rx: 30, fill: accent, opacity: 0.28 })
+		if (model.pickup) {
+			for (const x of [195, 244]) {
+				add("rect", {
+					x,
+					y: 44,
+					width: model.pickup.humbucker ? 28 : 16,
+					height: 72,
+					rx: 7,
+					fill: "#14151a",
+					stroke: accent
+				})
+			}
+		} else {
+			add("circle", {
+				cx: 225,
+				cy: 80,
+				r: 43,
+				fill: "#14151a",
+				stroke: accent,
+				"stroke-width": 3
+			})
+			add("circle", { cx: 225, cy: 80, r: 38, fill: "none", stroke: accent })
+		}
+		add("rect", { x: 32, y: 42, width: 143, height: 76, fill: "#16181e", stroke: accent })
+		for (const x of [34, 67, 97, 125, 151, 174]) {
+			add("path", { d: `M${x} 43v74`, stroke: accent, "stroke-width": x === 34 ? 5 : 1 })
+		}
+		for (const cx of [111, 163]) {
+			add("circle", { cx, cy: 80, r: 3, fill: accent })
+		}
+		add("rect", {
+			x: 285,
+			y: 42,
+			width: 10,
+			height: 76,
+			rx: 3,
+			fill: "#191a20",
+			stroke: accent
+		})
+		const ink = { fill: "#f5f5f5", "font-weight": 600 }
+		const names = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]
+		tuning.notes.forEach((note, index) => {
+			const y = 110 - index * 12
+			add("text", {
+				x: 15,
+				y: y + 4,
+				"font-size": 11,
+				"text-anchor": "middle",
+				...ink
+			}).textContent = names[(note + capo) % 12]
+			add("path", { d: `M34 ${y}H290`, stroke: ink.fill, "stroke-width": 2 - index * 0.22 })
+			if (model.twelveString) {
+				add("path", { d: `M34 ${y - 3}H290`, stroke: ink.fill, opacity: 0.7 })
+			}
+		})
+		add("text", { x: 15, y: 23, "font-size": 16, ...ink }).textContent = model.name
+		add("text", { x: 15, y: 148, "font-size": 14, fill: accent }).textContent = label
+		return svg
+	}
 	add("circle", { cx: 270, cy: 16, r: 110, fill: score.colour, opacity: 0.08 })
 	for (let i = 0; i < 5; i++) {
 		add("path", { d: `M24 ${32 + i * 24}H296`, stroke: "#ffffff", "stroke-opacity": 0.08 })

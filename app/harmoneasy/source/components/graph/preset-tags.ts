@@ -1,6 +1,7 @@
 import type { PresetSetup, TransformerPreset } from "audiobus/io/preset-library"
 import { INPUT_DEFINITIONS } from "audiobus/io/input-definitions"
 import { OUTPUT_DEFINITIONS } from "audiobus/io/output-definitions"
+import { findGuitarModel } from "audiobus/instruments/guitar/models"
 import { publishedPreset } from "../../services/preset-files"
 
 export interface PresetTag {
@@ -41,12 +42,28 @@ export function presetTags(item: TransformerPreset | PresetSetup): PresetTag[] {
 		const id = `${group.toLowerCase()}:${value.toLowerCase()}`
 		tags.set(id, { id, label, group })
 	}
+	for (const chain of workspace?.chains ?? []) {
+		for (const surface of chain.options?.controlSurfaces ?? []) {
+			for (const connection of surface.connections ?? []) {
+				if (connection.controlIds.includes("surface:strum")) {
+					add("Inputs", "surface-strum", "Strum pad")
+					add("Styles", "Strummed")
+				}
+				if (connection.controlIds.includes("surface:guitar-tab")) {
+					add("Inputs", "surface-guitar-tab", "Live guitar tab")
+				}
+			}
+		}
+	}
 	for (const device of workspace?.devices ?? []) {
 		const { factory, type, options } = device.definition
 		if (factory === "external") {
 			continue
 		}
 		if (device.direction === "input") {
+			if (type === "strum-strings") {
+				add("Styles", "Strummed")
+			}
 			add(
 				"Inputs",
 				type ?? factory,
@@ -64,6 +81,29 @@ export function presetTags(item: TransformerPreset | PresetSetup): PresetTag[] {
 			)
 			if (factory === "polyphonic" && Number(options?.attack) >= 0.5) {
 				add("Styles", "Pads")
+			}
+			if (type === "guitar") {
+				const model = findGuitarModel(options?.model)
+				add("Guitar", model.id, model.name)
+				add("Guitar", model.pickup ? "Electric" : "Acoustic")
+				if (options?.pluck === "fingers" || options?.pluck === "thumb") {
+					add("Styles", "Fingerstyle")
+				}
+				if (["octave", "fifth", "double-octave"].includes(options?.articulation)) {
+					add("Styles", "Harmonics")
+				}
+				if (options?.legato === "slide" || options?.legato === "hammer") {
+					add("Styles", options.legato === "slide" ? "Slide" : "Hammer-ons")
+				}
+				if (
+					options?.palmMute > 0 ||
+					["muted", "muted-up"].includes(options?.articulation)
+				) {
+					add("Styles", "Muted")
+				}
+				if (Number(options?.strum) > 0) {
+					add("Styles", "Strummed")
+				}
 			}
 		}
 	}

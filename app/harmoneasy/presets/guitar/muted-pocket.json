@@ -1,0 +1,135 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Muted Pocket",
+	"description": "A muted electric guitar turns a swipe into a short burst of pick noise. A close microphone and light overdrive sharpen the rhythm.",
+	"clock": {
+		"bpm": 112,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "guitar",
+		"devices": [
+			{
+				"id": "strings",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "strum-strings",
+					"options": {
+						"attributes": {
+							"tuning": "guitar",
+							"sustain": 0.4,
+							"capo": 0
+						}
+					}
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "guitar",
+					"options": {
+						"model": "electric-twang",
+						"volume": 0.6,
+						"strum": 0,
+						"articulation": "muted",
+						"drive": 0.22,
+						"pickPosition": 0.09,
+						"fretRattle": 1.32,
+						"cabinet": "combo",
+						"micPosition": 0.33,
+						"reverb": 0.09
+					}
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "guitar",
+				"options": {
+					"name": "Muted Pocket",
+					"active": true,
+					"mainSurfaceId": "play",
+					"controlSurfaces": [
+						{
+							"id": "play",
+							"name": "Muted Pocket controls",
+							"theme": "neon",
+							"panels": ["strings"],
+							"connections": [
+								{
+									"componentId": "voice",
+									"controlIds": [
+										"surface:strum",
+										"drive",
+										"micPosition",
+										"reverb",
+										"volume"
+									]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"voice\",\"surface:strum\"]",
+									"widget": "strum",
+									"span": 6,
+									"height": 196
+								},
+								{
+									"key": "[\"voice\",\"drive\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"micPosition\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"reverb\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"volume\"]",
+									"widget": "slider"
+								}
+							]
+						}
+					]
+				},
+				"inputs": ["strings"],
+				"outputs": ["voice"],
+				"transformers": "[]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Play scratchy dead strokes as a rhythm instrument."
+		},
+		"id": "guitar:muted-pocket",
+		"category": "Guitar",
+		"useCase": "Drag across all six strings, then flick just the top two for a lighter offbeat. Increase the drive to bring out the pick attack.",
+		"order": 312,
+		"kind": "workspace",
+		"stepSummaries": []
+	}
+}

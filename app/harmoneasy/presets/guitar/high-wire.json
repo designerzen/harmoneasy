@@ -1,0 +1,144 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "High Wire",
+	"description": "Two interactive panels share one parlour guitar. Fifth-fret harmonics lift each note by two octaves, with a distant stereo pair capturing the decay.",
+	"clock": {
+		"bpm": 68,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "guitar",
+		"devices": [
+			{
+				"id": "divided",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "chrome-music-lab-strings",
+					"options": {
+						"attributes": {
+							"root": 40,
+							"columns": 6,
+							"sustain": 2.7
+						}
+					}
+				}
+			},
+			{
+				"id": "waves",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "chrome-music-lab-harmonics",
+					"options": {
+						"attributes": {
+							"root": 40,
+							"harmonics": 6,
+							"sustain": 2.4
+						}
+					}
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "guitar",
+					"options": {
+						"model": "parlour",
+						"volume": 0.75,
+						"strum": 0,
+						"articulation": "double-octave",
+						"pickPosition": 0.12,
+						"sustain": 1.55,
+						"stringAge": 0.08,
+						"sympathetic": 0.45,
+						"micDistance": 58,
+						"width": 0.9,
+						"reverb": 0.51
+					}
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "guitar",
+				"options": {
+					"name": "High Wire",
+					"active": true,
+					"mainSurfaceId": "play",
+					"controlSurfaces": [
+						{
+							"id": "play",
+							"name": "High Wire controls",
+							"theme": "ice",
+							"panels": ["divided", "waves"],
+							"connections": [
+								{
+									"componentId": "voice",
+									"controlIds": [
+										"pickPosition",
+										"sustain",
+										"micDistance",
+										"volume"
+									]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"voice\",\"pickPosition\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"sustain\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"micDistance\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"volume\"]",
+									"widget": "slider"
+								}
+							]
+						}
+					]
+				},
+				"inputs": ["divided", "waves"],
+				"outputs": ["voice"],
+				"transformers": "[]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Mix divided strings and standing waves with double-octave harmonics."
+		},
+		"id": "guitar:high-wire",
+		"category": "Guitar",
+		"useCase": "Try the same low E on both panels. Tap adjacent waves for an ascending run, then pluck the longer string segments for a lower counterpoint.",
+		"order": 313,
+		"kind": "workspace",
+		"stepSummaries": []
+	}
+}

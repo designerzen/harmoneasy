@@ -698,7 +698,7 @@ export function createPresetBrowser({
 			? `Tags · ${[...selectedTags].map((id) => availableTags.find((tag) => tag.id === id)?.label ?? id).join(", ")}`
 			: "Filter by tags"
 		tagGroups.replaceChildren()
-		for (const group of ["Inputs", "Sounds", "Styles", "Tags"]) {
+		for (const group of ["Inputs", "Sounds", "Guitar", "Styles", "Tags"]) {
 			const groupTags = availableTags
 				.filter((tag) => tag.group === group)
 				.sort((a, b) => a.label.localeCompare(b.label))

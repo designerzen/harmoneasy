@@ -1,0 +1,128 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Flamenco Backbeat",
+	"description": "A bright flamenco guitar answers each full downstroke with a short, muted return on the two highest strings.",
+	"clock": {
+		"bpm": 116,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "guitar",
+		"devices": [
+			{
+				"id": "chords",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "chrome-music-lab-chords",
+					"options": {
+						"attributes": {
+							"mode": "major",
+							"octave": 3,
+							"roll": false
+						}
+					}
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "guitar",
+					"options": {
+						"model": "flamenco",
+						"volume": 0.75,
+						"strum": 34,
+						"strumFeel": 0.94,
+						"upstrokeStrings": 2,
+						"articulation": "muted-up",
+						"fretRattle": 1.55,
+						"pickPosition": 0.1,
+						"body": 1.24,
+						"reverb": 0.11
+					}
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "guitar",
+				"options": {
+					"name": "Flamenco Backbeat",
+					"active": true,
+					"mainSurfaceId": "play",
+					"controlSurfaces": [
+						{
+							"id": "play",
+							"name": "Flamenco Backbeat controls",
+							"theme": "amber",
+							"panels": ["chords"],
+							"connections": [
+								{
+									"componentId": "voice",
+									"controlIds": [
+										"strum",
+										"upstrokeStrings",
+										"fretRattle",
+										"volume"
+									]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"voice\",\"strum\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"upstrokeStrings\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"fretRattle\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"volume\"]",
+									"widget": "slider"
+								}
+							]
+						}
+					]
+				},
+				"inputs": ["chords"],
+				"outputs": ["voice"],
+				"transformers": "[]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Tap one key for a bright chord, then tap again for a muted reply."
+		},
+		"id": "guitar:flamenco-backbeat",
+		"category": "Guitar",
+		"useCase": "Hold a key briefly and release it. Repeat in pairs to alternate a ringing downstroke with a percussive upstroke. Switch between major and minor on the chord keyboard.",
+		"order": 302,
+		"kind": "workspace",
+		"stepSummaries": []
+	}
+}

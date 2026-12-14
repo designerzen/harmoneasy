@@ -1,0 +1,143 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Nylon String Study",
+	"description": "A classical nylon guitar with soft fingertip attacks, lightly worn strings, live tablature and a fingering guide.",
+	"clock": {
+		"bpm": 76,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "guitar",
+		"devices": [
+			{
+				"id": "strings",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "strum-strings",
+					"options": {
+						"attributes": {
+							"tuning": "guitar",
+							"sustain": 3,
+							"capo": 0
+						}
+					}
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "guitar",
+					"options": {
+						"model": "classical",
+						"volume": 0.75,
+						"strum": 0,
+						"pluck": "fingers",
+						"pickPosition": 0.27,
+						"brightness": 0.44,
+						"stringAge": 0.24,
+						"sustain": 1.14,
+						"micPosition": 0.58,
+						"reverb": 0.24
+					}
+				}
+			},
+			{
+				"id": "guide",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "fretboard-guide"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "guitar",
+				"options": {
+					"name": "Nylon String Study",
+					"active": true,
+					"mainSurfaceId": "play",
+					"controlSurfaces": [
+						{
+							"id": "play",
+							"name": "Nylon String Study controls",
+							"theme": "amber",
+							"panels": ["strings", "guide"],
+							"connections": [
+								{
+									"componentId": "voice",
+									"controlIds": [
+										"surface:guitar-tab",
+										"brightness",
+										"stringAge",
+										"reverb",
+										"volume"
+									]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"voice\",\"surface:guitar-tab\"]",
+									"widget": "guitar-tab",
+									"span": 6,
+									"height": 264
+								},
+								{
+									"key": "[\"voice\",\"brightness\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"stringAge\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"reverb\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"voice\",\"volume\"]",
+									"widget": "slider"
+								}
+							]
+						}
+					]
+				},
+				"inputs": ["strings"],
+				"outputs": ["voice", "guide"],
+				"transformers": "[]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Pick warm nylon strings and follow the fretboard guide."
+		},
+		"id": "guitar:nylon-study",
+		"category": "Guitar",
+		"useCase": "Alternate the low E and A with your thumb. Pick the top three strings in between, then try fretting a melody in the live tab.",
+		"order": 301,
+		"kind": "workspace",
+		"stepSummaries": []
+	}
+}

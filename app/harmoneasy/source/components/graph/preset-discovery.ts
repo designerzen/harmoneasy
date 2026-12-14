@@ -161,6 +161,11 @@ export function buildPresetShelves(
 			presets: approachable.filter((preset) => preset.audience?.featured)
 		},
 		{
+			id: "guitar",
+			title: "Guitar",
+			presets: approachable.filter((preset) => preset.category === "Guitar")
+		},
+		{
 			id: "devices",
 			title: "Works with what's plugged in",
 			presets: rankDiscoveryPresets(
