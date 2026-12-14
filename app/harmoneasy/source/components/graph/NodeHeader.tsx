@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from "react"
 import { createNodeMenu, type NodeMenuAction } from "./node-menu"
+import { createNodeInfo } from "./node-info"
+import type { NodeInfoEntry } from "./node-info-guide"
 
 export function NodeHeader({
 	title,
@@ -11,7 +13,8 @@ export function NodeHeader({
 	actions = [],
 	children,
 	enabled,
-	description
+	description,
+	info
 }: {
 	title: React.ReactNode
 	removeLabel: string
@@ -23,9 +26,13 @@ export function NodeHeader({
 	children: React.ReactNode
 	enabled?: boolean
 	description?: string
+	info?: NodeInfoEntry
 }) {
 	const menuHost = useRef<HTMLDivElement>(null)
 	const menuView = useRef<ReturnType<typeof createNodeMenu> | null>(null)
+	const infoHost = useRef<HTMLDivElement>(null)
+	const infoView = useRef<ReturnType<typeof createNodeInfo> | null>(null)
+	const hasInfo = Boolean(info || description)
 	const controls = React.Children.toArray(children)
 	const controlClass = (child: React.ReactNode) =>
 		React.isValidElement<{ className?: string }>(child) ? child.props.className : undefined
@@ -38,6 +45,25 @@ export function NodeHeader({
 			menuView.current = null
 		}
 	}, [])
+	useEffect(() => {
+		if (!hasInfo) {
+			infoView.current?.destroy()
+			infoView.current = null
+			return
+		}
+		if (!infoView.current) {
+			const view = createNodeInfo(info ?? description)
+			infoView.current = view
+			infoHost.current?.append(view.element)
+		}
+		return () => {
+			infoView.current?.destroy()
+			infoView.current = null
+		}
+	}, [hasInfo])
+	useEffect(() => {
+		infoView.current?.setInfo(info ?? description)
+	}, [info, description])
 	useEffect(() => {
 		menuView.current?.setActions([
 			...(onMove
@@ -91,18 +117,11 @@ export function NodeHeader({
 					{controls.filter((child) => controlClass(child) === "device-expand")}
 				</div>
 			</div>
-			{description ? (
-				<details className="node-title-details nodrag nopan">
-					<summary title="Show device information">
-						<span className="node-title-heading">{title}</span>
-						<svg className="node-info-icon" viewBox="0 0 24 24" aria-hidden="true">
-							<circle cx="12" cy="12" r="9" />
-							<path d="M12 11v6" />
-							<circle cx="12" cy="7" r="1" fill="currentColor" stroke="none" />
-						</svg>
-					</summary>
-					<p>{description}</p>
-				</details>
+			{hasInfo ? (
+				<div className="node-title-row">
+					<h3 className="node-title-heading">{title}</h3>
+					<div ref={infoHost} className="node-info-host nodrag nopan" />
+				</div>
 			) : (
 				<h3 className="node-title-heading">{title}</h3>
 			)}

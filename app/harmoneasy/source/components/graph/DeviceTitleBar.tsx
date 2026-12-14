@@ -16,6 +16,7 @@ import { globalMenuAction } from "./global-setting"
 import { surfaceControlsAction } from "./control-surfaces"
 import { useChain } from "./ChainContext"
 import { deviceDescription, deviceIcon } from "./element-icons"
+import { resolveDeviceInfo } from "./node-info-guide"
 import { ElementIcon } from "./ElementIcon"
 import { NodeHeader } from "./NodeHeader"
 import { DeviceDialog } from "./GraphDialogs"
@@ -83,6 +84,7 @@ export function DeviceTitleBar({
 	const toggleLabel = `${toggleText}: ${device.name} ${direction}`
 	const expandLabel = expanded ? `Exit fullscreen ${direction}` : `Expand ${direction}`
 	const description = deviceDescription(device, direction)
+	const info = useMemo(() => resolveDeviceInfo(device, direction), [device, direction])
 	const [channelsLabel, setChannelsLabel] = useState(() => describeOutputReceiveChannels(device))
 	const settingsLabel = useSyncExternalStore(
 		(callback) => {
@@ -141,6 +143,7 @@ export function DeviceTitleBar({
 			<NodeHeader
 				enabled={enabled}
 				description={description}
+				info={info}
 				removeLabel={global ? `Remove ${direction} from all chains` : `Remove ${direction}`}
 				onRemove={onRemove}
 				onSwap={() => setSwapping(true)}

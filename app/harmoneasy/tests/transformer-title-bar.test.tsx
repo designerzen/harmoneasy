@@ -78,14 +78,20 @@ it.each([true, 1])(
 			expect(toggle.getAttribute("aria-pressed")).toBe("true")
 			expect(host.querySelector(".component-controls [aria-label='enabled']")).toBeNull()
 			expect(host.querySelector(".component-controls select")).not.toBeNull()
-			const details = host.querySelector<HTMLDetailsElement>(".node-title-details")!
-			const summary = details.querySelector<HTMLElement>("summary")!
-			expect(summary.textContent).toBe(element.name)
-			expect(summary.querySelector(".element-icon")).not.toBeNull()
-			expect(details.open).toBe(false)
-			summary.click()
-			expect(details.open).toBe(true)
-			expect(details.querySelector("p")!.textContent).toBe(element.description)
+			const titleRow = host.querySelector<HTMLElement>(".node-title-row")!
+			const heading = titleRow.querySelector<HTMLElement>(".node-title-heading")!
+			expect(heading.textContent).toBe(element.name)
+			expect(heading.querySelector(".element-icon")).not.toBeNull()
+			expect(host.querySelector(".node-title-details")).toBeNull()
+			const infoTrigger = titleRow.querySelector<HTMLButtonElement>(".node-info-trigger")!
+			const popover = titleRow.querySelector<HTMLElement>(".node-info-popover")!
+			expect(popover.hidden).toBe(true)
+			await act(async () => infoTrigger.click())
+			expect(popover.hidden).toBe(false)
+			expect(popover.querySelector(".node-info-summary")!.textContent).toBe(
+				element.description
+			)
+			expect(popover.querySelector(".node-info-diagram-svg")).not.toBeNull()
 			expect(host.querySelector(".summary-info")).toBeNull()
 		} finally {
 			await act(async () => root.unmount())

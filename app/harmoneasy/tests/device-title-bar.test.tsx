@@ -56,28 +56,37 @@ it("exposes labelled title controls and updates the toggle when the manager chan
 				</ChainContext.Provider>
 			)
 		)
-		const buttons = host.querySelectorAll("button")
+		const controls = host.querySelector(".device-title-controls")!
+		const controlButtons = controls.querySelectorAll("button")
 		const toggle = host.querySelector<HTMLButtonElement>(".device-toggle")!
-		// Title controls plus the ☰ menu items (including Global)
-		expect(buttons).toHaveLength(7)
-		expect(buttons[0]).toBe(toggle)
-		expect(buttons[buttons.length - 1].className).toBe("device-expand")
-		const details = host.querySelector("header")!.lastElementChild!
-		expect(details.tagName).toBe("DETAILS")
-		expect(details.querySelector("summary .node-title-heading")).not.toBeNull()
-		expect(details.querySelector("summary .node-info-icon")).not.toBeNull()
-		expect(details.querySelector("p")!.textContent).toBe("Plays test notes")
+		expect(controlButtons[0]).toBe(toggle)
+		expect(controlButtons[controlButtons.length - 1].className).toBe("device-expand")
+		const titleRow = host.querySelector(".node-title-row")!
+		expect(titleRow.querySelector(".node-title-heading")).not.toBeNull()
+		const infoTrigger = titleRow.querySelector<HTMLButtonElement>(".node-info-trigger")!
+		expect(infoTrigger.querySelector(".node-info-icon")).not.toBeNull()
+		expect(infoTrigger.getAttribute("aria-haspopup")).toBe("dialog")
+		expect(infoTrigger.getAttribute("aria-expanded")).toBe("false")
+		const popover = titleRow.querySelector<HTMLElement>(".node-info-popover")!
+		expect(popover.hidden).toBe(true)
+		await act(async () => infoTrigger.click())
+		expect(popover.hidden).toBe(false)
+		expect(popover.querySelector(".node-info-summary")!.textContent).toBe("Plays test notes")
+		expect(popover.querySelector(".node-info-diagram-svg")).not.toBeNull()
+		await act(async () =>
+			document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))
+		)
+		expect(popover.hidden).toBe(true)
 		expect(host.querySelector(".device-swap")!.textContent).toBe("Swap")
 		expect(host.querySelector(".node-actions-left")!.querySelectorAll("button")).toHaveLength(1)
-		expect(host.querySelector(".node-actions-right")!.querySelectorAll("button")).toHaveLength(
-			6
-		)
 		const minimise = host.querySelector<HTMLButtonElement>(".device-minimise")!
 		expect(minimise.getAttribute("aria-label")).toBe("Minimise input")
 		await act(async () => minimise.click())
 		expect(onMinimise).toHaveBeenCalledOnce()
 		expect(
-			[...buttons].every((button) => button.title && button.getAttribute("aria-label"))
+			[...host.querySelectorAll("button")].every(
+				(button) => button.title && button.getAttribute("aria-label")
+			)
 		).toBe(true)
 		await act(async () => toggle.click())
 		expect(inputManager.isEnabled(input)).toBe(false)

@@ -3,6 +3,7 @@ import { Handle, Position } from "@xyflow/react"
 import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { EVENT_CHAINS_UPDATED, EVENT_CONFIGURATION_CHANGED } from "audiobus/events/event-constants"
 import { elementDescription, elementIcon } from "../element-icons"
+import { resolveTransformerInfo } from "../node-info-guide"
 import { ElementIcon } from "../ElementIcon"
 import { NodeHeader } from "../NodeHeader"
 import { TransformerDialog } from "../GraphDialogs"
@@ -76,12 +77,17 @@ export function TransformerNode(props: any) {
 		element.setConfig("enabled", value)
 		chain.dispatchEvent(new Event(EVENT_CONFIGURATION_CHANGED))
 	}
-	const icon = elementIcon("transformer", props.data.element.type ?? props.data.element.id)
+	const transformerId = props.data.element.type ?? props.data.element.id
+	const icon = elementIcon("transformer", transformerId)
 	const description = elementDescription(
 		"transformer",
-		props.data.element.type ?? props.data.element.id,
+		transformerId,
 		props.data.label,
 		props.data.description
+	)
+	const info = useMemo(
+		() => resolveTransformerInfo(transformerId, name, props.data.description || description),
+		[transformerId, name, props.data.description, description]
 	)
 
 	const removeNode = useCallback(() => {
@@ -127,6 +133,7 @@ export function TransformerNode(props: any) {
 				enabled={enabled}
 				actions={actions}
 				description={props.data.description || description}
+				info={info}
 				removeLabel={global ? "Delete transformer from all chains" : "Delete transformer"}
 				onRemove={removeNode}
 				onSwap={() => setSwapping(true)}
