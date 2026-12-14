@@ -298,19 +298,11 @@ export function createNetronomeLink(
 		for (const id of [
 			"tempo",
 			"swing",
-			"btn-tempo-up",
-			"btn-tempo-down",
 			"btn-transport-start",
 			"btn-transport-stop",
 			"btn-transport-reset"
 		]) {
-			const control = document.getElementById(id) as
-				| HTMLButtonElement
-				| HTMLInputElement
-				| null
-			if (control) {
-				control.disabled = disabled
-			}
+			document.getElementById(id)?.toggleAttribute("disabled", disabled)
 		}
 	}
 	const create = async (role: "leader" | "follower") => {

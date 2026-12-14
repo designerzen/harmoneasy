@@ -6,20 +6,28 @@ import {
 } from "audiobus/io/protocol-registry"
 import {
 	applyControlValue,
+	availableChoices,
 	currentValue,
 	describeControl,
-	isValueControl,
+	isEditableControl,
 	paletteControls,
 	REMOTE_INTERFACE_COMMAND_PREFIX,
 	type PaletteControl
 } from "./command-palette"
+import { isCheckboxGadget, isSelectGadget, isSliderGadget } from "../libs/gadget-controls"
 
 const ACTION_INPUT_TYPES = new Set(["button", "submit", "reset"])
 type Kind = "action" | "toggle" | "choice" | "text" | "number"
 
 function kind(element: HTMLElement): Kind {
-	if (element instanceof HTMLSelectElement) {
+	if (element instanceof HTMLSelectElement || isSelectGadget(element)) {
 		return "choice"
+	}
+	if (isSliderGadget(element)) {
+		return "number"
+	}
+	if (isCheckboxGadget(element)) {
+		return "toggle"
 	}
 	if (element instanceof HTMLTextAreaElement) {
 		return "text"
@@ -103,21 +111,35 @@ function describe(id: string, { element, label, context }: PaletteControl): Json
 		kind: type,
 		value: currentValue(element)
 	}
-	if (element instanceof HTMLSelectElement) {
-		description.options = [...element.options]
+	const choices = availableChoices(element)
+	if (choices) {
+		description.options = choices
 			.filter((option) => !option.disabled)
 			.map((option) => option.text)
 	}
-	if (element instanceof HTMLInputElement && type === "number") {
+	const bounds = numberLimits(element)
+	if (bounds) {
 		for (const bound of ["min", "max", "step"] as const) {
 			// Only finite metadata is valid JSON; `step="any"` is omitted.
-			const value = Number(element[bound])
-			if (element[bound] !== "" && Number.isFinite(value)) {
+			const value = Number(bounds[bound])
+			if (bounds[bound] !== "" && Number.isFinite(value)) {
 				description[bound] = value
 			}
 		}
 	}
 	return description
+}
+
+/** The limits a numeric control declares, as the text a native field would hold. */
+function numberLimits(
+	element: HTMLElement
+): { min: string; max: string; step: string } | undefined {
+	if (isSliderGadget(element)) {
+		return { min: String(element.min), max: String(element.max), step: String(element.step) }
+	}
+	if (element instanceof HTMLInputElement && kind(element) === "number") {
+		return { min: element.min, max: element.max, step: element.step }
+	}
 }
 
 function find(identify: Identities, id: string): PaletteControl {
@@ -200,22 +222,17 @@ export function registerInterfaceCommands(root: Document, registry = getProtocol
 			execute: ({ id, value }: Params) => {
 				const control = find(identify, id as string)
 				const element = control.element
-				if (!isValueControl(element) || ["action", "toggle"].includes(kind(element))) {
+				if (!isEditableControl(element) || ["action", "toggle"].includes(kind(element))) {
 					throw new ProtocolError(
 						"invalid_params",
 						`${control.label} has no value; use ui.activate`
 					)
 				}
 				let next = value as string
-				if (element instanceof HTMLSelectElement) {
-					const option = [...element.options].find(
-						(item) =>
-							!item.disabled &&
-							!(
-								item.parentElement instanceof HTMLOptGroupElement &&
-								item.parentElement.disabled
-							) &&
-							(item.value === next || item.text === next)
+				const choices = availableChoices(element)
+				if (choices) {
+					const option = choices.find(
+						(item) => !item.disabled && (item.value === next || item.text === next)
 					)
 					if (!option) {
 						throw new ProtocolError(
@@ -227,7 +244,7 @@ export function registerInterfaceCommands(root: Document, registry = getProtocol
 				} else if (kind(element) === "number") {
 					next = next.trim()
 					const number = Number(next)
-					const input = element as HTMLInputElement
+					const input = numberLimits(element)!
 					const step = input.step === "" ? 1 : Number(input.step)
 					const base = input.min === "" ? 0 : Number(input.min)
 					// Off-step values are rejected rather than silently snapped, as the field would.

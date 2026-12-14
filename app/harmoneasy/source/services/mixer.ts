@@ -19,6 +19,7 @@ import { createMixerChannels } from "./mixer-channel"
 import { isConfigurationUpdate } from "audiobus/io/configuration-events"
 import { createMixerMeter } from "./mixer-meter"
 import { element } from "./music-tools-dom"
+import type { SliderGadget } from "../libs/gadget-controls"
 
 interface LevelControl {
 	read(): number
@@ -208,7 +209,7 @@ export function createMixer(manager: IOChainManager, master: GainNode, root: Doc
 					: undefined
 			)
 		}
-		const volume = root.querySelector<HTMLInputElement>("#volume")
+		const volume = root.querySelector<SliderGadget>("#volume")
 		strip(
 			master,
 			"Master",
@@ -217,7 +218,7 @@ export function createMixer(manager: IOChainManager, master: GainNode, root: Doc
 				read: () => master.gain.value,
 				write: (gain) => {
 					if (volume) {
-						volume.value = String(gain * 100)
+						volume.value = gain * 100
 						volume.dispatchEvent(new Event(EVENT_INPUT, { bubbles: true }))
 					} else {
 						master.gain.setTargetAtTime(gain, master.context.currentTime, 0.01)

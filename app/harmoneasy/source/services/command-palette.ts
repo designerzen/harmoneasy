@@ -20,8 +20,21 @@ import {
 	type CommandDescriptor,
 	type Params
 } from "audiobus/io/protocol-registry"
+import {
+	chooseOption,
+	isCheckboxGadget,
+	isSelectGadget,
+	isSliderGadget,
+	moveSlider,
+	selectOptions,
+	type SelectGadget,
+	type SelectOption,
+	type SliderGadget
+} from "../libs/gadget-controls"
 
 export type ValueControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+/** Controls that take a typed or chosen value, native or an accessible-gadgets slider or select. */
+export type EditableControl = ValueControl | SliderGadget | SelectGadget
 export interface PaletteControl {
 	element: HTMLElement
 	label: string
@@ -35,7 +48,10 @@ type Command = {
 	context: string
 	fields: ReturnType<typeof commandSearchField>[]
 }
-const CONTROL_SELECTOR = "button, summary, input, select, textarea"
+const CONTROL_SELECTOR =
+	"button, summary, input, select, textarea, ag-slider, ui-select, ui-checkbox"
+// A gadget's own trigger and field parts are driven through the gadget, never listed beside it.
+const GADGET_PART_SELECTOR = "ag-select, ag-checkbox, ag-switch"
 const TEXT_TYPES = new Set([
 	"text",
 	"search",
@@ -60,12 +76,53 @@ export function isValueControl(element: HTMLElement): element is ValueControl {
 	)
 }
 
+/** Whether the control takes a value: a text, number, range or select field, or a gadget slider or select. */
+export function isEditableControl(element: HTMLElement): element is EditableControl {
+	return (
+		isSliderGadget(element) ||
+		isSelectGadget(element) ||
+		(isValueControl(element) &&
+			!(
+				element instanceof HTMLInputElement &&
+				["checkbox", "radio", "button", "submit", "reset"].includes(element.type)
+			))
+	)
+}
+
+/** The choices a select offers, or undefined when the element is not a select. */
+export function availableChoices(element: HTMLElement): SelectOption[] | undefined {
+	if (isSelectGadget(element)) {
+		return selectOptions(element)
+	}
+	if (element instanceof HTMLSelectElement) {
+		return [...element.options].map((option) => ({
+			value: option.value,
+			text: option.text,
+			disabled:
+				option.disabled ||
+				(option.parentElement instanceof HTMLOptGroupElement &&
+					option.parentElement.disabled)
+		}))
+	}
+}
+
 function labelText(element: Element | null): string {
 	const copy = element?.cloneNode(true) as Element | undefined
 	copy?.querySelectorAll('input, select, textarea, output, small, [aria-hidden="true"]').forEach(
 		(child) => child.remove()
 	)
 	return copy?.textContent?.replace(/\s+/g, " ").trim() ?? ""
+}
+
+/** The name a gadget carries in its own markup, since its inner controls are not labelled elements. */
+export function gadgetLabel(element: HTMLElement): string {
+	if (isSliderGadget(element)) {
+		return element.getAttribute("label") ?? ""
+	}
+	if (isSelectGadget(element)) {
+		return labelText(element.querySelector("ui-select-label"))
+	}
+	return isCheckboxGadget(element) ? labelText(element.closest("label")) : ""
 }
 
 function controlLabel(element: HTMLElement): string {
@@ -78,6 +135,7 @@ function controlLabel(element: HTMLElement): string {
 	const label = isValueControl(element) ? (element.labels?.[0] ?? element.closest("label")) : null
 	return (
 		element.getAttribute("aria-label") ||
+		gadgetLabel(element) ||
 		labelledBy ||
 		element.dataset.midiControl ||
 		labelText(label) ||
@@ -155,11 +213,8 @@ function hiddenByStyle(element: HTMLElement, cache?: Map<Element, boolean>): boo
 export function available(element: HTMLElement, cache?: Map<Element, boolean>): boolean {
 	if (
 		!element.isConnected ||
-		element.matches(':disabled, [aria-disabled="true"]') ||
-		// A native control drawn by an accessible gadget is hidden from screen readers, not from commands.
-		element.closest(
-			'[hidden], [aria-hidden="true"]:not([data-gadget-model], [data-gadget-label]), [inert]'
-		)
+		element.matches(':disabled, [disabled], [aria-disabled="true"]') ||
+		element.closest('[hidden], [aria-hidden="true"], [inert]')
 	) {
 		return false
 	}
@@ -196,6 +251,15 @@ export function available(element: HTMLElement, cache?: Map<Element, boolean>): 
 }
 
 export function currentValue(element: HTMLElement): string {
+	if (isSliderGadget(element)) {
+		return String(element.value)
+	}
+	if (isSelectGadget(element)) {
+		return selectOptions(element).find((option) => option.value === element.value)?.text ?? ""
+	}
+	if (isCheckboxGadget(element)) {
+		return element.checked ? "On" : "Off"
+	}
 	if (element instanceof HTMLSelectElement) {
 		return element.selectedOptions[0]?.textContent ?? ""
 	}
@@ -226,7 +290,11 @@ export function paletteControls(scope: ParentNode, exclude?: Element | null): Pa
 	const cache = new Map<Element, boolean>()
 	const controls: PaletteControl[] = []
 	for (const element of scope.querySelectorAll<HTMLElement>(CONTROL_SELECTOR)) {
-		if (exclude?.contains(element) || element.id === "btn-command-palette") {
+		if (
+			exclude?.contains(element) ||
+			element.id === "btn-command-palette" ||
+			(element.matches("button, input") && element.closest(GADGET_PART_SELECTOR))
+		) {
 			continue
 		}
 		const control = describeControl(element, cache)
@@ -237,19 +305,84 @@ export function paletteControls(scope: ParentNode, exclude?: Element | null): Pa
 	return controls
 }
 
-/** Set a value as a person would, bypassing React's value tracker, with the original UI's events. */
-export function applyControlValue(target: ValueControl, value: string): void {
-	const prototype =
-		target instanceof HTMLSelectElement
-			? HTMLSelectElement.prototype
-			: target instanceof HTMLTextAreaElement
-				? HTMLTextAreaElement.prototype
-				: HTMLInputElement.prototype
-	Object.getOwnPropertyDescriptor(prototype, "value")!.set!.call(target, value)
-	target.dispatchEvent(new Event(EVENT_INPUT, { bubbles: true }))
-	target.dispatchEvent(new Event(EVENT_CHANGE, { bubbles: true }))
+/**
+ * Set a value as a person would. A gadget slider or select takes it through its own value and
+ * events; a native field bypasses React's value tracker and sends the original UI's events.
+ */
+export function applyControlValue(target: EditableControl, value: string): void {
+	if (isSliderGadget(target)) {
+		moveSlider(target, Number(value))
+	} else if (isSelectGadget(target)) {
+		chooseOption(target, value)
+	} else {
+		// A native field is what is left once the gadgets are ruled out.
+		const field = target as ValueControl
+		const prototype =
+			field instanceof HTMLSelectElement
+				? HTMLSelectElement.prototype
+				: field instanceof HTMLTextAreaElement
+					? HTMLTextAreaElement.prototype
+					: HTMLInputElement.prototype
+		Object.getOwnPropertyDescriptor(prototype, "value")!.set!.call(field, value)
+		field.dispatchEvent(new Event(EVENT_INPUT, { bubbles: true }))
+		field.dispatchEvent(new Event(EVENT_CHANGE, { bubbles: true }))
+	}
 	target.dispatchEvent(new FocusEvent(EVENT_BLUR))
 	target.dispatchEvent(new FocusEvent(EVENT_FOCUS_OUT, { bubbles: true }))
+}
+
+/**
+ * The field the palette edits a control's value in. A native control is cloned; a gadget slider or
+ * select has no native twin, so the palette offers a plain number or choice field for it.
+ */
+function valueEditor(root: Document, element: EditableControl): ValueControl {
+	let editor: ValueControl
+	if (isSliderGadget(element)) {
+		editor = root.createElement("input")
+		editor.type = "number"
+		editor.min = String(element.min)
+		editor.max = String(element.max)
+		editor.step = String(element.step)
+		editor.required = true
+		editor.value = String(element.value)
+	} else if (isSelectGadget(element)) {
+		editor = root.createElement("select")
+		for (const choice of selectOptions(element)) {
+			const option = root.createElement("option")
+			option.value = choice.value
+			option.textContent = choice.text
+			option.disabled = choice.disabled
+			editor.append(option)
+		}
+		editor.value = element.value
+	} else {
+		// A native field is what is left once the gadgets are ruled out.
+		const field = element as ValueControl
+		editor = field.cloneNode(true) as ValueControl
+		editor.removeAttribute("id")
+		editor.removeAttribute("name")
+		editor.removeAttribute("form")
+		editor.removeAttribute("autofocus")
+		editor.removeAttribute("aria-labelledby")
+		editor.removeAttribute("aria-describedby")
+		editor.removeAttribute("aria-label")
+		editor.removeAttribute("style")
+		for (const attribute of Array.from(editor.attributes)) {
+			if (attribute.name.startsWith("on")) {
+				editor.removeAttribute(attribute.name)
+			}
+		}
+		editor.className = ""
+		if (editor instanceof HTMLInputElement && editor.type === "range") {
+			editor.type = "number"
+			editor.min ||= "0"
+			editor.max ||= "100"
+			editor.required = true
+		}
+		editor.value = field.value
+	}
+	editor.id = "command-value"
+	return editor
 }
 
 /** Remote interface commands drive the palette's own controls, so the palette does not list them. */
@@ -281,9 +414,9 @@ export function createCommandPalette(
 		const scope = sourceDialog ?? root
 		commands = paletteControls(scope, dialog).map(({ element, label, context }) => {
 			const choices =
-				element instanceof HTMLSelectElement
-					? [...element.options].map((option) => option.text).join(" ")
-					: ""
+				availableChoices(element)
+					?.map((option) => option.text)
+					.join(" ") ?? ""
 			return {
 				element,
 				label,
@@ -478,40 +611,14 @@ export function createCommandPalette(
 			render()
 			return
 		}
-		if (
-			!isValueControl(element) ||
-			(element instanceof HTMLInputElement &&
-				["checkbox", "radio", "button", "submit", "reset"].includes(element.type))
-		) {
+		if (!isEditableControl(element)) {
 			// Close before running actions so native dialogs and permission prompts can open normally.
 			dialog.close()
 			element.click()
 			return
 		}
 		selected = command
-		editor = element.cloneNode(true) as ValueControl
-		editor.removeAttribute("id")
-		editor.removeAttribute("name")
-		editor.removeAttribute("form")
-		editor.removeAttribute("autofocus")
-		editor.removeAttribute("aria-labelledby")
-		editor.removeAttribute("aria-describedby")
-		editor.removeAttribute("aria-label")
-		editor.removeAttribute("style")
-		for (const attribute of Array.from(editor.attributes)) {
-			if (attribute.name.startsWith("on")) {
-				editor.removeAttribute(attribute.name)
-			}
-		}
-		editor.className = ""
-		editor.id = "command-value"
-		if (editor instanceof HTMLInputElement && editor.type === "range") {
-			editor.type = "number"
-			editor.min ||= "0"
-			editor.max ||= "100"
-			editor.required = true
-		}
-		editor.value = element.value
+		editor = valueEditor(root, element)
 		editorLabel.textContent = command.label
 		editorLabel.htmlFor = "command-value"
 		editorHost.replaceChildren(editor)
@@ -694,7 +801,7 @@ export function createCommandPalette(
 			if (!selected || !editor) {
 				return
 			}
-			const target = selected.element as ValueControl
+			const target = selected.element as EditableControl
 			if (!available(target)) {
 				status.textContent = "This control is no longer available. Search again."
 				return
@@ -703,15 +810,9 @@ export function createCommandPalette(
 				return
 			}
 			if (
-				target instanceof HTMLSelectElement &&
-				![...target.options].some(
-					(option) =>
-						option.value === editor!.value &&
-						!option.disabled &&
-						!(
-							option.parentElement instanceof HTMLOptGroupElement &&
-							option.parentElement.disabled
-						)
+				availableChoices(target) &&
+				!availableChoices(target)!.some(
+					(option) => option.value === editor!.value && !option.disabled
 				)
 			) {
 				status.textContent = "This choice is no longer available. Search again."

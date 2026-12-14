@@ -702,42 +702,119 @@
 			<div class="header-controls" role="group" aria-label="Session controls">
 				<div id="tempo-control" class="controls">
 					<div id="clock-controls" class="controls">
-						<label class="clock-source-control" for="clock-source">
-							<span>Tempo<span class="sr-only"> clock source</span></span>
-							<select
-								id="clock-source"
-								title="Clock source: choose what sets the tempo"
-								aria-describedby="clock-source-status"
-								disabled
-							>
-								<option value="internal">Internal</option>
-								<option value="microphone">Follow microphone tempo</option>
-								<option value="shared">Shared (QR / room)</option>
-								<option value="manual">Manual</option>
-							</select>
-						</label>
-						<label id="clock-midi-label" hidden
-							>MIDI device
-							<select id="clock-midi-device"></select
-						></label>
-						<label id="clock-dvs-label" hidden
-							>Track BPM
-							<input
-								id="clock-dvs-bpm"
-								type="number"
-								min="20"
-								max="300"
-								step="0.1"
-								value="120"
-								title="Tempo of the track at normal platter speed"
-						/></label>
-						<label
+						<ag-select class="clock-source-control">
+							<ui-select id="clock-source" default-value="internal" disabled>
+								<ui-select-label as-child
+									><label
+										>Tempo<span class="sr-only"> clock source</span></label
+									></ui-select-label
+								>
+								<ui-select-trigger
+									><button
+										type="button"
+										class="select-trigger"
+										title="Clock source: choose what sets the tempo"
+										aria-describedby="clock-source-status"
+									>
+										<ui-select-value></ui-select-value></button
+								></ui-select-trigger>
+								<ui-select-content>
+									<ui-select-item value="internal"
+										><ui-select-item-text>Internal</ui-select-item-text
+										><ui-select-item-indicator aria-hidden="true"
+											>✓</ui-select-item-indicator
+										></ui-select-item
+									>
+									<ui-select-item value="microphone"
+										><ui-select-item-text
+											>Follow microphone tempo</ui-select-item-text
+										><ui-select-item-indicator aria-hidden="true"
+											>✓</ui-select-item-indicator
+										></ui-select-item
+									>
+									<ui-select-item value="shared"
+										><ui-select-item-text
+											>Shared (QR / room)</ui-select-item-text
+										><ui-select-item-indicator aria-hidden="true"
+											>✓</ui-select-item-indicator
+										></ui-select-item
+									>
+									<ui-select-item value="manual"
+										><ui-select-item-text>Manual</ui-select-item-text
+										><ui-select-item-indicator aria-hidden="true"
+											>✓</ui-select-item-indicator
+										></ui-select-item
+									>
+								</ui-select-content>
+							</ui-select>
+							<p data-feedback role="status" aria-atomic="true" class="sr-only"></p>
+						</ag-select>
+						<div id="clock-midi-label" hidden>
+							<ag-select>
+								<ui-select id="clock-midi-device">
+									<ui-select-label as-child
+										><label>MIDI device</label></ui-select-label
+									>
+									<ui-select-trigger
+										><button type="button" class="select-trigger">
+											<ui-select-value></ui-select-value></button
+									></ui-select-trigger>
+									<ui-select-content></ui-select-content>
+								</ui-select>
+								<p
+									data-feedback
+									role="status"
+									aria-atomic="true"
+									class="sr-only"
+								></p>
+							</ag-select>
+						</div>
+						<div id="clock-dvs-label" hidden>
+							<ag-input>
+								<ui-field>
+									<ui-field-label as-child
+										><label for="clock-dvs-bpm"
+											>Track BPM</label
+										></ui-field-label
+									>
+									<ui-input>
+										<input
+											id="clock-dvs-bpm"
+											type="number"
+											min="20"
+											max="300"
+											step="0.1"
+											value="120"
+											title="Tempo of the track at normal platter speed"
+										/>
+									</ui-input>
+								</ui-field>
+							</ag-input>
+						</div>
+						<div
 							id="clock-dvs-restart-label"
 							title="Rewind to bar 1 whenever the platter starts; when off, a resume continues from where it paused"
 							hidden
-							><input id="clock-dvs-restart" type="checkbox" /> Restart on
-							start</label
 						>
+							<ag-checkbox>
+								<ui-field>
+									<label class="choice-label">
+										<ui-checkbox id="clock-dvs-restart"
+											><ui-checkbox-indicator aria-hidden="true"
+												>✓</ui-checkbox-indicator
+											></ui-checkbox
+										>
+										<span>Restart on start</span>
+									</label>
+								</ui-field>
+								<p
+									data-feedback
+									role="status"
+									aria-atomic="true"
+									class="sr-only"
+								></p>
+							</ag-checkbox>
+						</div>
 						<button
 							type="button"
 							id="btn-clock-tick"
@@ -748,98 +825,39 @@
 						</button>
 						<output id="clock-source-status" role="status"></output>
 					</div>
-					<label class="sr-only" for="tempo">Tempo</label>
-					<input id="tempo" type="range" min="10" max="303" aria-describedby="bpm" />
-					<span class="control-value"
-						><output id="bpm" for="tempo"></output> <span>BPM</span></span
-					>
-					<div class="control-stepper">
-						<button
-							type="button"
-							id="btn-tempo-down"
-							class="btn-tempo-control"
-							aria-label="Decrease tempo"
-							title="Decrease tempo"
-						>
-							−
-						</button>
-						<button
-							type="button"
-							id="btn-tempo-up"
-							class="btn-tempo-control"
-							aria-label="Increase tempo"
-							title="Increase tempo"
-						>
-							+
-						</button>
-					</div>
+					<ag-slider
+						id="tempo"
+						label="Tempo"
+						min="10"
+						max="303"
+						value="120"
+						units="BPM"
+						compact
+					></ag-slider>
 				</div>
 				<div id="swing-control" class="controls">
-					<label for="swing">Swing</label>
-					<input
+					<ag-slider
 						id="swing"
-						type="range"
+						label="Swing"
 						min="0"
-						max="1"
-						step="0.01"
+						max="100"
+						step="1"
 						value="0"
-						aria-describedby="swing-output"
-					/>
-					<output id="swing-output" for="swing">0%</output>
-					<div class="control-stepper">
-						<button
-							type="button"
-							id="btn-swing-down"
-							class="btn-swing-control"
-							aria-label="Decrease swing"
-							title="Decrease swing"
-						>
-							−
-						</button>
-						<button
-							type="button"
-							id="btn-swing-up"
-							class="btn-swing-control"
-							aria-label="Increase swing"
-							title="Increase swing"
-						>
-							+
-						</button>
-					</div>
+						units="%"
+						compact
+					></ag-slider>
 				</div>
 				<div id="volume-control" class="controls">
-					<label for="volume">Volume</label>
-					<input
+					<ag-slider
 						id="volume"
-						type="range"
+						label="Volume"
+						button-step="5"
 						min="0"
 						max="100"
 						value="100"
-						aria-describedby="volume-output"
-					/>
-					<span class="control-value"
-						><output id="volume-output" for="volume">100</output><span>%</span></span
-					>
-					<div class="control-stepper">
-						<button
-							type="button"
-							id="btn-volume-down"
-							class="btn-volume-control"
-							aria-label="Decrease volume"
-							title="Decrease volume"
-						>
-							−
-						</button>
-						<button
-							type="button"
-							id="btn-volume-up"
-							class="btn-volume-control"
-							aria-label="Increase volume"
-							title="Increase volume"
-						>
-							+
-						</button>
-					</div>
+						units="%"
+						compact
+					></ag-slider>
 				</div>
 				<div class="header-secondary">
 					<button

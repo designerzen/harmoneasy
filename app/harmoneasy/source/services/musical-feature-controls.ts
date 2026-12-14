@@ -9,7 +9,7 @@ import {
 	EVENT_TRANSPORT_CHANGED,
 	EVENT_CHAINS_UPDATED,
 	EVENT_TOGGLE,
-	EVENT_CHANGE,
+	EVENT_VALUE_CHANGE,
 	EVENT_CLICK,
 	EVENT_WORKSPACE_RESTORED,
 	EVENT_VISIBILITY_CHANGE
@@ -342,7 +342,7 @@ export function createMusicalFeatureControls(options: MusicalFeatureOptions) {
 		{ signal: abort.signal }
 	)
 	document.getElementById("clock-source")?.addEventListener(
-		EVENT_CHANGE,
+		EVENT_VALUE_CHANGE,
 		() => {
 			if (!options.canFollow()) {
 				follower.stop()

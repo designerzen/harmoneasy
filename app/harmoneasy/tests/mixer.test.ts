@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { createMixer } from "../source/services/mixer"
 import { createMixerMeter } from "../source/services/mixer-meter"
+import type { SliderGadget } from "../source/libs/gadget-controls"
+import { defineGadgetStubs } from "./gadget-stubs"
 import {
 	EVENT_CHAINS_UPDATED,
 	EVENT_VISIBILITY_CHANGE,
@@ -87,8 +89,9 @@ function setup() {
 	return { source, master, manager, dialog, open, output }
 }
 beforeEach(() => {
+	defineGadgetStubs()
 	document.body.innerHTML =
-		'<button id="btn-mixer" disabled>Mixer</button><input id="volume" type="range" min="0" max="100" value="50">'
+		'<button id="btn-mixer" disabled>Mixer</button><ag-slider id="volume" label="Volume" min="0" max="100" value="50"></ag-slider>'
 	hidden = false
 	serial = 0
 	analysers.length = splitters.length = 0
@@ -186,14 +189,15 @@ it("adjusts Output gain, preserves mute while closed, and synchronizes master wi
 	document.querySelector<HTMLButtonElement>('[aria-label="Mute Piano"]')!.click()
 	expect(source.context.gains[0].gain.value).toBeCloseTo(10 ** (-6 / 20))
 	expect(source.gain.value).toBe(0.5)
-	const volume = document.querySelector<HTMLInputElement>("#volume")!
+	const volume = document.querySelector<SliderGadget>("#volume")!
 	volume.addEventListener("input", () => {
-		master.gain.value = Number(volume.value) / 100
+		master.gain.value = volume.value / 100
 	})
 	const masterFader = document.querySelector<HTMLInputElement>('[aria-label="Master volume"]')!
 	masterFader.value = "-12"
 	masterFader.dispatchEvent(new Event("input"))
-	expect(Number(volume.value)).toBeCloseTo(100 * 10 ** (-12 / 20))
+	// The slider moves in whole percent, as the range field before it did.
+	expect(volume.value).toBe(Math.round(100 * 10 ** (-12 / 20)))
 	expect(master.gain.value).toBeCloseTo(10 ** (-12 / 20))
 })
 it("releases a replaced source without disconnecting its audible route", () => {

@@ -116,6 +116,24 @@
 	padding: 0.25rem 0.5rem 0;
 	background: var(--col-bg);
 	border-bottom: var(--border);
+	@include readable-text(var(--col-bg));
+	// The session sliders, selects and fields are accessible-gadgets; give them the app's tokens.
+	--ag-surface: var(--col-surface);
+	--ag-surface-muted: var(--col-surface-raised, var(--col-surface));
+	--ag-text: currentColor;
+	--ag-text-muted: var(--col-muted);
+	--ag-border: var(--col-line);
+	--ag-control-border: var(--col-line-strong, var(--col-line));
+	--ag-track: var(--col-surface-sunken, var(--col-surface));
+	--ag-accent: var(--col-accent);
+	--ag-accent-soft: color-mix(in oklch, var(--col-accent) 16%, transparent);
+	--ag-on-accent: var(--col-on-accent);
+	--ag-font-body: var(--font-ui);
+	--ag-font-heading: var(--font-ui);
+	--ag-radius-control: var(--radius-sm);
+	--ag-focus-width: var(--focus-ring-width, 2px);
+	--ag-focus-offset: var(--focus-ring-offset, 2px);
+	--ag-step-size: var(--control-height);
 
 	.btn-transport {
 		flex: none;
@@ -202,21 +220,16 @@
 		font-size: inherit;
 		white-space: nowrap;
 	}
-	input[type="range"] {
-		flex: 1 1 0;
-		width: 0;
-		min-width: 2.5rem;
-		min-height: var(--control-height);
-	}
-	output,
-	.control-value {
+	output {
 		flex: none;
 		white-space: nowrap;
 	}
-	.control-value {
-		display: flex;
-		align-items: baseline;
-		gap: 0.25rem;
+	// Each slider brings its own label, readout and − / + buttons. From 22rem they sit on one row;
+	// narrower, the label and readout move above the track. The slider sizes to its container,
+	// so it needs a basis here.
+	ag-slider {
+		flex: 1 1 22rem;
+		min-inline-size: 14rem;
 	}
 }
 
@@ -225,9 +238,9 @@
 	flex: 2 1 18rem;
 	min-width: min-content;
 	// An external clock owns the tempo, so its status takes the place of the idle controls.
-	&:has(#tempo:disabled) {
+	&:has(#tempo[disabled]) {
 		flex-basis: 25rem;
-		> :is(#tempo, .control-stepper, .gadget-field) {
+		> #tempo {
 			display: none;
 		}
 		#clock-source-status {
@@ -305,92 +318,10 @@
 	}
 }
 #swing-control {
-	flex: 1 1 14rem;
+	flex: 1 1 22rem;
 }
 #volume-control {
-	flex: 1 1 14rem;
-}
-// The session bar draws its controls with accessible-gadgets and gives them the app's tokens.
-#midi-transport-control {
-	--ag-surface: var(--col-surface, var(--col-bg));
-	--ag-surface-muted: var(--col-surface-raised, var(--col-surface, var(--col-bg)));
-	--ag-text: var(--col-fg);
-	--ag-text-muted: var(--col-muted);
-	--ag-border: var(--col-line);
-	--ag-control-border: var(--col-line-strong, var(--col-line));
-	--ag-track: var(--col-surface-sunken, var(--col-surface));
-	--ag-accent: var(--col-accent);
-	--ag-accent-soft: color-mix(in oklch, var(--col-accent) 16%, transparent);
-	--ag-on-accent: var(--col-on-accent);
-	--ag-font-body: var(--font-ui);
-	--ag-font-heading: var(--font-ui);
-	--ag-radius-control: var(--radius-sm);
-	--ag-focus-width: var(--focus-ring-width, 2px);
-	--ag-focus-offset: var(--focus-ring-offset, 2px);
-	--ag-step-size: var(--control-height);
-	@supports (color: color-contrast(white vs black, white)) {
-		--ag-text: color-contrast(var(--col-bg) vs var(--col-fg), white, black to AA);
-	}
-
-	// The native control stays in the page as the model, so it is hidden from sight but not removed.
-	[data-gadget-model],
-	[data-gadget-label]:not([hidden]),
-	:is(#tempo-control, #swing-control, #volume-control):has(> .gadget-field)
-		:is(.control-value, .control-stepper, #swing-output) {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		margin: -1px;
-		padding: 0;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-		border: 0;
-		pointer-events: none;
-	}
-	// A field that code shows or hides through its label follows the label.
-	:is(#clock-midi-label, #clock-dvs-label, #clock-dvs-restart-label)[hidden] + .gadget-field {
-		display: none;
-	}
-	.gadget-field {
-		min-inline-size: 0;
-	}
-	// The sliders carry their own readout and buttons, so they need room for both.
-	:is(#swing-control, #volume-control, #tempo-control) > .gadget-field {
-		flex: 1 1 0;
-		min-inline-size: 12rem;
-	}
-}
-
-#bpm {
-	min-width: 3ch;
-	font-weight: 600;
-	text-align: right;
-}
-#swing-output {
-	min-width: 4ch;
-	text-align: right;
-}
-#volume-output {
-	min-width: 3ch;
-	text-align: right;
-}
-
-.control-stepper {
-	display: flex;
-	flex: none;
-	button {
-		min-width: var(--control-height);
-		padding: 0;
-		border-radius: 0;
-		&:first-child {
-			border-radius: var(--radius-sm) 0 0 var(--radius-sm);
-		}
-		&:last-child {
-			margin-left: -1px;
-			border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-		}
-	}
+	flex: 1 1 22rem;
 }
 .header-secondary {
 	display: flex;
@@ -409,16 +340,14 @@
 #clock-controls {
 	display: contents;
 
-	select {
-		field-sizing: content;
-		max-width: 8.5rem;
-		padding-inline: 0.375rem;
+	ag-select {
+		flex: none;
+		inline-size: 10.5rem;
+		max-inline-size: 100%;
 	}
-	.clock-source-control {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.375rem;
-		min-width: 0;
+	ag-input {
+		flex: none;
+		inline-size: 7rem;
 	}
 	#btn-clock-tick {
 		flex: none;

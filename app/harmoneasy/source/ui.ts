@@ -21,21 +21,15 @@ import { renderVexFlowModal as renderVexFlowScoreModal } from "./services/vexflo
 import type NoteModel from "audiobus/models/note-model.ts"
 import type { IAudioOutput } from "audiobus/io/outputs/output-interface.ts"
 import { convertNoteNumberToColour } from "audiobus/conversion/note-to-colour.ts"
+import type { SliderGadget } from "./libs/gadget-controls"
 
 const DOM_ID_CLOCK = "clock"
 const DOM_ID_SELECTOR_SCALE = "scale-selector"
 const DOM_ID_ROOT_SELECTOR = "root-selector"
 const DOM_ID_SELECTOR_MIDI_CHANNEL = "midi-channel-selector"
 const DOM_ID_RANGE_TEMPO = "tempo"
-const DOM_ID_BPM = "bpm"
 const DOM_ID_RANGE_SWING = "swing"
-const DOM_ID_SWING_OUTPUT = "swing-output"
-const DOM_ID_BUTTON_TEMPO_UP = "btn-tempo-up"
-const DOM_ID_BUTTON_TEMPO_DOWN = "btn-tempo-down"
 const DOM_ID_RANGE_VOLUME = "volume"
-const DOM_ID_VOLUME_OUTPUT = "volume-output"
-const DOM_ID_BUTTON_VOLUME_UP = "btn-volume-up"
-const DOM_ID_BUTTON_VOLUME_DOWN = "btn-volume-down"
 const DOM_ID_BUTTON_CONNECT_BLUETOOTH = "btn-connect-to-ble"
 const DOM_ID_BUTTON_TOGGLE_WEBMIDI = "btn-toggle-webmidi"
 
@@ -78,16 +72,9 @@ export default class UI implements IAudioOutput {
 	elementScaleSelector: HTMLSelectElement | null
 	elementRootSelector: HTMLSelectElement | null
 	elementMIDIChannelSelector: HTMLSelectElement | null
-	elementTempo: HTMLInputElement | null
-	elementBPM: HTMLElement | null
-	elementSwing: HTMLInputElement | null
-	elementSwingOutput: HTMLOutputElement | null
-	elementButtonTempoUp: HTMLElement | null
-	elementButtonTempoDown: HTMLElement | null
-	elementVolume: HTMLInputElement | null
-	elementVolumeOutput: HTMLElement | null
-	elementButtonVolumeUp: HTMLElement | null
-	elementButtonVolumeDown: HTMLElement | null
+	elementTempo: SliderGadget | null
+	elementSwing: SliderGadget | null
+	elementVolume: SliderGadget | null
 	elementButtonBluetoothConnect: HTMLElement | null
 	elementButtonWebMIDI: HTMLElement | null
 	elementBLEManualFields: HTMLElement | null
@@ -147,18 +134,9 @@ export default class UI implements IAudioOutput {
 		this.elementMIDIChannelSelector = document.getElementById(
 			DOM_ID_SELECTOR_MIDI_CHANNEL
 		) as HTMLSelectElement | null
-		this.elementTempo = document.getElementById(DOM_ID_RANGE_TEMPO) as HTMLInputElement | null
-		this.elementBPM = document.getElementById(DOM_ID_BPM)
-		this.elementSwing = document.getElementById(DOM_ID_RANGE_SWING) as HTMLInputElement | null
-		this.elementSwingOutput = document.getElementById(
-			DOM_ID_SWING_OUTPUT
-		) as HTMLOutputElement | null
-		this.elementButtonTempoUp = document.getElementById(DOM_ID_BUTTON_TEMPO_UP)
-		this.elementButtonTempoDown = document.getElementById(DOM_ID_BUTTON_TEMPO_DOWN)
-		this.elementVolume = document.getElementById(DOM_ID_RANGE_VOLUME) as HTMLInputElement | null
-		this.elementVolumeOutput = document.getElementById(DOM_ID_VOLUME_OUTPUT)
-		this.elementButtonVolumeUp = document.getElementById(DOM_ID_BUTTON_VOLUME_UP)
-		this.elementButtonVolumeDown = document.getElementById(DOM_ID_BUTTON_VOLUME_DOWN)
+		this.elementTempo = document.getElementById(DOM_ID_RANGE_TEMPO) as SliderGadget | null
+		this.elementSwing = document.getElementById(DOM_ID_RANGE_SWING) as SliderGadget | null
+		this.elementVolume = document.getElementById(DOM_ID_RANGE_VOLUME) as SliderGadget | null
 
 		this.elementButtonBluetoothConnect = document.getElementById(
 			DOM_ID_BUTTON_CONNECT_BLUETOOTH
@@ -283,27 +261,26 @@ export default class UI implements IAudioOutput {
 	 * @param {Number} tempo
 	 */
 	setTempo(tempo: number) {
-		if (!this.elementTempo) {
-			return
-		}
-		if (!this.elementBPM) {
-			return
-		}
-
-		this.elementTempo!.value = String(tempo)
-		this.elementTempo!.setAttribute("aria-valuetext", `${tempo} BPM`)
-		this.elementBPM!.textContent = String(tempo)
+		this.showSlider(this.elementTempo, tempo)
 	}
 
+	/** @param swing 0 to 1; the slider shows it as a percentage */
 	setSwing(swing: number) {
-		const percent = `${Math.round(swing * 100)}%`
-		if (this.elementSwing) {
-			this.elementSwing.value = String(swing)
-			this.elementSwing.setAttribute("aria-valuetext", percent)
+		this.showSlider(this.elementSwing, swing * 100)
+	}
+
+	/** Show a value on a slider; like a native range, a write from code fires no input. */
+	private showSlider(slider: SliderGadget | null, value: number) {
+		if (slider) {
+			slider.value = value
 		}
-		if (this.elementSwingOutput) {
-			this.elementSwingOutput.value = percent
-		}
+	}
+
+	/** Report each value a person gives a slider as it moves. */
+	private whenSliderChangesRun(slider: SliderGadget | null, callback: (value: number) => void) {
+		slider?.addEventListener(EVENT_INPUT, () => callback(Number(slider.value)), {
+			signal: this.abortController.signal
+		})
 	}
 
 	setPlaying(isPlaying: boolean) {
@@ -358,16 +335,7 @@ export default class UI implements IAudioOutput {
 	}
 
 	setVolume(value: number): void {
-		const volumeInput = document.querySelector<HTMLInputElement>("#volume")
-		const volumeOutput = document.querySelector<HTMLOutputElement>("#volume-output")
-		const rounded = Math.round(value)
-		if (volumeInput) {
-			volumeInput.value = String(value)
-			volumeInput.setAttribute("aria-valuetext", `${rounded}%`)
-		}
-		if (volumeOutput) {
-			volumeOutput.textContent = String(rounded)
-		}
+		this.showSlider(this.elementVolume, value)
 	}
 
 	// Dialogs ----------------------------------------------------------------------
@@ -776,161 +744,25 @@ export default class UI implements IAudioOutput {
 		)
 	}
 
+	/** @param callback receives the swing from 0 to 1 */
 	whenSwingChangesRun(callback: (swing: number) => void) {
-		for (const [id, direction] of [
-			["btn-swing-down", -1],
-			["btn-swing-up", 1]
-		] as const) {
-			document.getElementById(id)?.addEventListener(
-				EVENT_CLICK,
-				() => {
-					if (!this.elementSwing || this.elementSwing.disabled) {
-						return
-					}
-					if (direction > 0) {
-						this.elementSwing.stepUp()
-					} else {
-						this.elementSwing.stepDown()
-					}
-					this.elementSwing.dispatchEvent(new Event(EVENT_INPUT, { bubbles: true }))
-				},
-				{ signal: this.abortController.signal }
-			)
-		}
-		this.elementSwing?.addEventListener(
-			EVENT_INPUT,
-			() => {
-				const swing = this.elementSwing!.valueAsNumber
-				this.setSwing(swing)
-				callback(swing)
-			},
-			{ signal: this.abortController.signal }
-		)
+		this.whenSliderChangesRun(this.elementSwing, (percent) => callback(percent / 100))
 	}
 
 	/**
 	 * Register a callback for when the tempo slider is moved
 	 * @param {Function} callback (tempo: number) => void
 	 */
-	whenTempoChangesRun(callback: Function) {
-		if (!this.elementTempo) {
-			return
-		}
-		if (!this.elementBPM) {
-			return
-		}
-
-		if (this.elementTempo!) {
-			this.elementTempo!.addEventListener(
-				EVENT_INPUT,
-				() => {
-					const tempo = this.elementTempo!.value
-					if (callback) {
-						callback(tempo)
-					}
-					this.elementBPM!.textContent = tempo
-				},
-				{ signal: this.abortController.signal }
-			)
-		}
+	whenTempoChangesRun(callback: (tempo: number) => void) {
+		this.whenSliderChangesRun(this.elementTempo, callback)
 	}
 
 	/**
-	 * Register a callback for when the tempo up button is clicked
-	 * @param {Function} callback () => void
+	 * Register a callback for when the volume slider is moved
+	 * @param {Function} callback (volume: number) => void
 	 */
-	whenTempoUpRequestedRun(callback: Function) {
-		if (this.elementButtonTempoUp) {
-			this.elementButtonTempoUp.addEventListener(
-				EVENT_CLICK,
-				(e) => {
-					if (callback) {
-						callback(e)
-					}
-				},
-				{ signal: this.abortController.signal }
-			)
-		}
-	}
-
-	/**
-	 * Register a callback for when the tempo down button is clicked
-	 * @param {Function} callback () => void
-	 */
-	whenTempoDownRequestedRun(callback: Function) {
-		if (this.elementButtonTempoDown) {
-			this.elementButtonTempoDown.addEventListener(
-				EVENT_CLICK,
-				(e) => {
-					if (callback) {
-						callback(e)
-					}
-				},
-				{ signal: this.abortController.signal }
-			)
-		}
-	}
-
-	/**
-	 *
-	 * @param {Function} callback
-	 */
-	whenVolumeChangesRun(callback: Function) {
-		if (!this.elementVolume) {
-			return
-		}
-
-		if (this.elementVolume!) {
-			this.elementVolume!.addEventListener(
-				EVENT_INPUT,
-				() => {
-					const volume = this.elementVolume!.value
-					if (callback) {
-						callback(volume)
-					}
-					if (this.elementVolumeOutput) {
-						this.elementVolumeOutput.textContent = volume
-					}
-				},
-				{ signal: this.abortController.signal }
-			)
-		}
-	}
-
-	/**
-	 * Register a callback for when the volume up button is clicked
-	 * @param {Function} callback () => void
-	 */
-	whenVolumeUpRequestedRun(callback: Function) {
-		if (this.elementButtonVolumeUp) {
-			this.elementButtonVolumeUp.addEventListener(
-				EVENT_CLICK,
-				(e) => {
-					if (callback) {
-						callback(e)
-					}
-				},
-				{ signal: this.abortController.signal }
-			)
-		}
-	}
-
-	/**
-	 * Register a callback for when the volume down button is clicked
-	 * @param {Function} callback () => void
-	 */
-	whenVolumeDownRequestedRun(callback: Function) {
-		if (this.elementButtonVolumeDown) {
-			this.elementButtonVolumeDown.addEventListener(
-				EVENT_CLICK,
-				(e) => {
-					if (callback) {
-						callback(e)
-					}
-				},
-				{ signal: this.abortController.signal }
-			)
-		}
+	whenVolumeChangesRun(callback: (volume: number) => void) {
+		this.whenSliderChangesRun(this.elementVolume, callback)
 	}
 
 	/**

@@ -180,7 +180,7 @@ describe("Netronome connection links", () => {
 		expect(readSyncBundle(element<HTMLTextAreaElement>("netronome-local-link").value)).toEqual(
 			answer
 		)
-		expect(element<HTMLInputElement>("tempo").disabled).toBe(true)
+		expect(element("tempo").hasAttribute("disabled")).toBe(true)
 		link.tempoChanged()
 		expect(mocks.controllers[0].broadcastTempoUpdate).not.toHaveBeenCalled()
 	})
@@ -288,7 +288,7 @@ describe("Netronome connection links", () => {
 		controller.onRoleChange(true)
 		expect(changed).toHaveBeenCalledWith(true)
 		expect(link.isFollower).toBe(false)
-		expect(element<HTMLInputElement>("tempo").disabled).toBe(false)
+		expect(element("tempo").hasAttribute("disabled")).toBe(false)
 		expect(element<HTMLButtonElement>("netronome-regenerate").disabled).toBe(false)
 		expect(controller.destroy).not.toHaveBeenCalled()
 	})

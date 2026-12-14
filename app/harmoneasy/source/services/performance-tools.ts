@@ -13,6 +13,7 @@ import { macroValue, type MusicToolsState } from "audiobus/io/music-tools"
 import { musicalCommand } from "audiobus/io/event-clip"
 import { CONTROL_CHANGE } from "audiobus/commands/commands"
 import type { MidiControls } from "./midi-controls"
+import { moveSlider, type SliderGadget } from "../libs/gadget-controls"
 import { element, action, field, numberField, selectField, onChange } from "./music-tools-dom"
 
 export interface MacroTarget {
@@ -365,11 +366,9 @@ export function mountDiagnostics(
 		action(
 			"Restore master volume",
 			() => {
-				const input = document.getElementById("volume") as HTMLInputElement | null
+				const input = document.getElementById("volume") as SliderGadget | null
 				if (input) {
-					input.value = "50"
-					input.dispatchEvent(new Event(EVENT_INPUT))
-					input.dispatchEvent(new Event(EVENT_CHANGE))
+					moveSlider(input, 50)
 				}
 				render()
 			},

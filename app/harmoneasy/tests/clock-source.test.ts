@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { readFileSync } from "node:fs"
 import IOChain from "../../../packages/audiobus/io/IO-chain"
 import IOChainManager from "../../../packages/audiobus/io/IO-chain-manager"
@@ -17,6 +17,8 @@ import {
 } from "../source/services/clock-source"
 import { createClockSourceControls } from "../source/services/clock-source-controls"
 import Timer from "../../../packages/netronome/src/timer"
+import { chooseOption, type SelectGadget, type SliderGadget } from "../source/libs/gadget-controls"
+import { defineGadgetStubs } from "./gadget-stubs"
 
 class MidiInput extends AbstractInput {
 	inputDevices = [
@@ -479,6 +481,7 @@ describe("DVS clock source", () => {
 })
 
 describe("Clock source controls", () => {
+	beforeEach(defineGadgetStubs)
 	it("offers DVS control vinyl only while a DVS input is connected, with a reference BPM field", async () => {
 		document.body.innerHTML = readFileSync("index.html", "utf8").replace(
 			/<script\b[^>]*>[\s\S]*?<\/script>/gi,
@@ -498,11 +501,11 @@ describe("Clock source controls", () => {
 			persistRestart
 		)
 		dispose.push(() => clock.destroy())
-		const select = document.getElementById("clock-source") as HTMLSelectElement
+		const select = document.getElementById("clock-source") as SelectGadget
 		const bpm = document.getElementById("clock-dvs-bpm") as HTMLInputElement
-		expect(select.querySelector('option[value="dvs"]')).toBeNull()
+		expect(select.querySelector('ui-select-item[value="dvs"]')).toBeNull()
 		input.setAsConnected()
-		expect(select.querySelector('option[value="dvs"]')).not.toBeNull()
+		expect(select.querySelector('ui-select-item[value="dvs"]')).not.toBeNull()
 		expect(document.getElementById("clock-dvs-label")!.hidden).toBe(true)
 		await clock.setSource("dvs")
 		expect(document.getElementById("clock-dvs-label")!.hidden).toBe(false)
@@ -511,11 +514,12 @@ describe("Clock source controls", () => {
 		expect(clock.dvsReferenceBPM).toBe(98)
 		expect(input.referenceBPM).toBe(98)
 		expect(persistBpm).toHaveBeenCalledWith(98)
-		const restart = document.getElementById("clock-dvs-restart") as HTMLInputElement
+		const restart = document.getElementById("clock-dvs-restart") as HTMLElement & {
+			checked: boolean
+		}
 		expect(document.getElementById("clock-dvs-restart-label")!.hidden).toBe(false)
 		expect(restart.checked).toBe(false)
-		restart.checked = true
-		restart.dispatchEvent(new Event("change"))
+		restart.click()
 		expect(clock.dvsRestartOnStart).toBe(true)
 		expect(persistRestart).toHaveBeenCalledWith(true)
 		window.dispatchEvent(new Event("pagehide"))
@@ -536,11 +540,10 @@ describe("Clock source controls", () => {
 			follow
 		)
 		dispose.push(() => clock.destroy())
-		const select = document.getElementById("clock-source") as HTMLSelectElement
+		const select = document.getElementById("clock-source") as SelectGadget
 		const choose = async (value: string) => {
-			select.value = value
-			select.dispatchEvent(new Event("change"))
-			await vi.waitFor(() => expect(select.disabled).toBe(false))
+			chooseOption(select, value)
+			await vi.waitFor(() => expect(select.hasAttribute("disabled")).toBe(false))
 		}
 		await choose("microphone")
 		expect(follow).toHaveBeenLastCalledWith(true)
@@ -549,7 +552,7 @@ describe("Clock source controls", () => {
 		expect(timer.bypassed).toBe(false)
 		await choose("manual")
 		expect(follow).toHaveBeenLastCalledWith(false)
-		expect((document.getElementById("btn-swing-up") as HTMLButtonElement).disabled).toBe(true)
+		expect(document.getElementById("swing")!.hasAttribute("disabled")).toBe(true)
 		follow.mockImplementation(async (enabled) => {
 			if (enabled) {
 				throw new Error("Microphone denied")
@@ -578,10 +581,19 @@ describe("Clock source controls", () => {
 			vi.fn()
 		)
 		dispose.push(() => clock.destroy())
-		const select = document.getElementById("clock-source") as HTMLSelectElement
-		expect(select.querySelector('option[value="midi"]')).toBeNull()
+		const select = document.getElementById("clock-source") as SelectGadget
+		expect(select.querySelector('ui-select-item[value="midi"]')).toBeNull()
 		input.setAsConnected()
-		expect(select.querySelector('option[value="midi"]')).not.toBeNull()
+		expect(select.querySelector('ui-select-item[value="midi"]')).not.toBeNull()
+		await clock.setSource("midi")
+		const devices = document.querySelector("#clock-midi-device ui-select-content")!
+		expect(
+			[...devices.querySelectorAll("ui-select-item")].map((item) =>
+				item.getAttribute("value")
+			)
+		).toEqual(["clock", "other"])
+		expect((document.getElementById("clock-midi-device") as SelectGadget).value).toBe("clock")
+		expect(document.getElementById("clock-midi-label")!.hidden).toBe(false)
 		await clock.setSource("manual")
 		window.dispatchEvent(
 			new KeyboardEvent("keydown", { code: "Space", bubbles: true, cancelable: true })
@@ -596,7 +608,9 @@ describe("Clock source controls", () => {
 		window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space", repeat: true }))
 		await clock.settled()
 		expect(timer.ticks).toBe(1)
-		expect((document.getElementById("tempo") as HTMLInputElement).disabled).toBe(true)
+		expect((document.getElementById("tempo") as SliderGadget).hasAttribute("disabled")).toBe(
+			true
+		)
 		expect(document.getElementById("btn-clock-tick")!.hidden).toBe(false)
 		expect(persist).toHaveBeenCalledWith("manual", "clock")
 		window.dispatchEvent(new Event("pagehide"))

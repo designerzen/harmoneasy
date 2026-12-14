@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import React, { act } from "react"
 import { EVENT_INPUT, EVENT_CLOSE } from "audiobus/events/event-constants"
 import { createRoot } from "react-dom/client"
@@ -9,6 +9,8 @@ import IOChain from "../../../packages/audiobus/io/IO-chain"
 import IOChainManager from "../../../packages/audiobus/io/IO-chain-manager"
 import AbstractInput from "../../../packages/audiobus/io/inputs/abstract-input"
 import { TransformerHarmoniser } from "../../../packages/audiobus/io/transformers/transformer-harmoniser"
+import type { SelectGadget, SliderGadget } from "../source/libs/gadget-controls"
+import { defineGadgetStubs } from "./gadget-stubs"
 
 const cc = (value: number, options = {}) =>
 	({
@@ -19,6 +21,7 @@ const cc = (value: number, options = {}) =>
 		value,
 		...options
 	}) as any
+beforeEach(defineGadgetStubs)
 afterEach(() => {
 	document.body.replaceChildren()
 	vi.unstubAllGlobals()
@@ -76,7 +79,7 @@ describe("MIDI CC mappings", () => {
 		expect(scaleMidiValue(64, 0, 1, 0.01)).toBe(0.5)
 	})
 	it("drives ranges, checkboxes, selects and actions through existing UI events", () => {
-		document.body.innerHTML = `<input id="volume" type="range" min="0" max="100"><select id="instrument"><option disabled>Choose</option><option value="piano">Piano</option><option value="organ">Organ</option></select><input id="enabled" type="checkbox"><button id="panic">Panic</button>`
+		document.body.innerHTML = `<ag-slider id="volume" label="Volume" min="0" max="100"></ag-slider><select id="instrument"><option disabled>Choose</option><option value="piano">Piano</option><option value="organ">Organ</option></select><input id="enabled" type="checkbox"><button id="panic">Panic</button>`
 		const targets = domMidiTargets(document)
 		expect(targets.map((t) => t.id)).toEqual([
 			"app:volume",
@@ -97,12 +100,70 @@ describe("MIDI CC mappings", () => {
 		apply("enabled", 127)
 		apply("enabled", 100)
 		apply("panic", 127)
-		expect((document.getElementById("volume") as HTMLInputElement).value).toBe("100")
+		expect((document.getElementById("volume") as SliderGadget).value).toBe(100)
 		expect((document.getElementById("instrument") as HTMLSelectElement).value).toBe("organ")
 		expect((document.getElementById("enabled") as HTMLInputElement).checked).toBe(true)
 		expect(input).toHaveBeenCalledTimes(1)
 		expect(change).toHaveBeenCalledTimes(1)
 		expect(click).toHaveBeenCalledTimes(1)
+	})
+	it("drives gadget sliders, selects and checkboxes, and never offers their inner buttons", () => {
+		document.body.innerHTML = `<ag-slider id="tempo" label="Tempo" min="20" max="300" step="5" value="120"></ag-slider>
+			<ag-select><ui-select id="source" default-value="internal">
+				<ui-select-label as-child><label>Clock source</label></ui-select-label>
+				<ui-select-trigger><button type="button" class="select-trigger"><ui-select-value></ui-select-value></button></ui-select-trigger>
+				<ui-select-content>
+					<ui-select-item value="internal"><ui-select-item-text>Internal</ui-select-item-text></ui-select-item>
+					<ui-select-item value="midi" disabled><ui-select-item-text>MIDI</ui-select-item-text></ui-select-item>
+					<ui-select-item value="manual"><ui-select-item-text>Manual</ui-select-item-text></ui-select-item>
+				</ui-select-content>
+			</ui-select></ag-select>
+			<ag-checkbox><ui-field><label class="choice-label"><ui-checkbox id="restart"><ui-checkbox-indicator aria-hidden="true">✓</ui-checkbox-indicator></ui-checkbox><span>Restart on start</span></label></ui-field></ag-checkbox>`
+		const targets = domMidiTargets(document)
+		expect(targets.map((target) => [target.id, target.kind, target.label])).toEqual([
+			["app:tempo", "value", "app / Tempo"],
+			["app:source", "value", "app / Clock source"],
+			["app:restart", "value", "app / Restart on start"]
+		])
+		const apply = (id: string, value: number) =>
+			targets.find((target) => target.id === `app:${id}`)!.apply(value)
+		const tempo = document.getElementById("tempo") as SliderGadget
+		const source = document.getElementById("source") as SelectGadget
+		const restart = document.getElementById("restart") as HTMLElement & { checked: boolean }
+		const moved = vi.fn(),
+			committed = vi.fn(),
+			chosen = vi.fn(),
+			checked = vi.fn()
+		tempo.addEventListener("input", moved)
+		tempo.addEventListener("change", committed)
+		source.addEventListener("valuechange", (event) =>
+			chosen((event as CustomEvent).detail.value)
+		)
+		restart.addEventListener("checkedchange", (event) =>
+			checked((event as CustomEvent).detail.value)
+		)
+		apply("tempo", 127)
+		expect(tempo.value).toBe(300)
+		apply("tempo", 0)
+		expect(tempo.value).toBe(20)
+		apply("tempo", 64)
+		expect(tempo.value).toBe(160)
+		expect(moved).toHaveBeenCalledTimes(3)
+		expect(committed).toHaveBeenCalledTimes(3)
+		apply("source", 127)
+		expect(source.value).toBe("manual")
+		apply("source", 0)
+		expect(source.value).toBe("internal")
+		expect(chosen.mock.calls).toEqual([["manual"], ["internal"]])
+		apply("restart", 127)
+		apply("restart", 100)
+		expect(restart.checked).toBe(true)
+		apply("restart", 0)
+		expect(restart.checked).toBe(false)
+		expect(checked.mock.calls).toEqual([[true], [false]])
+		tempo.setAttribute("disabled", "")
+		apply("tempo", 127)
+		expect(tempo.value).toBe(160)
 	})
 	it("keeps scoped keys stable as titles change and resolves mirrored controls to the expanded view", () => {
 		document.body.innerHTML = `<section data-midi-scope="chain-1"><button class="power" title="Deactivate">Power</button></section>`
@@ -264,8 +325,8 @@ describe("global MIDI assignment editor", () => {
 		<dialog id="midi-dialog"><div id="midi-control-settings"></div>
 		<section data-midi-scope="performance-macro-0" data-midi-label="Global / Group">
 		<label>Grouped parameters<input type="range" data-midi-control="value"></label></section></dialog>
-		<input id="volume" type="range" min="0" max="100" value="50">
-		<input id="tempo" type="range" min="20" max="300" value="120">`
+		<ag-slider id="volume" label="Volume" min="0" max="100" value="50"></ag-slider>
+		<ag-slider id="tempo" label="Tempo" min="20" max="300" value="120"></ag-slider>`
 		const persist = vi.fn()
 		const controls = createMidiControlPanel(manager, JSON.stringify({ bindings: [] }), persist)
 		const get = <T extends HTMLElement>(role: string) =>
@@ -276,9 +337,9 @@ describe("global MIDI assignment editor", () => {
 		const { manager, persist, controls, get } = panel()
 		get<HTMLSelectElement>("target").value = "app:volume"
 		get<HTMLButtonElement>("learn").click()
-		expect(get("status").textContent).toContain("volume")
+		expect(get("status").textContent).toContain("Volume")
 		controls.handle(cc(127, { channel: 3, from: "keyboard" }))
-		expect((document.getElementById("volume") as HTMLInputElement).value).toBe("50")
+		expect((document.getElementById("volume") as SliderGadget).value).toBe(50)
 		get<HTMLSelectElement>("binding-target").value = "app:tempo"
 		get<HTMLButtonElement>("binding-save").click()
 		expect(controls.bindings).toEqual([
@@ -287,8 +348,8 @@ describe("global MIDI assignment editor", () => {
 		expect(JSON.parse(persist.mock.calls.at(-1)![0]).bindings).toEqual(controls.bindings)
 		expect(controls.handle(cc(127, { channel: 3, from: "other" }))).toBe(false)
 		controls.handle(cc(127, { channel: 3, from: "keyboard" }))
-		expect((document.getElementById("tempo") as HTMLInputElement).value).toBe("300")
-		expect((document.getElementById("volume") as HTMLInputElement).value).toBe("50")
+		expect((document.getElementById("tempo") as SliderGadget).value).toBe(300)
+		expect((document.getElementById("volume") as SliderGadget).value).toBe(50)
 		manager.destroy()
 	})
 	it("searches controls, includes grouped controls, and cancels learning on MIDI menu close", () => {

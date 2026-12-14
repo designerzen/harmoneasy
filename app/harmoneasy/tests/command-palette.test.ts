@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import React, { act } from "react"
 import { createRoot } from "react-dom/client"
 import { createCommandPalette } from "../source/services/command-palette"
+import type { SelectGadget, SliderGadget } from "../source/libs/gadget-controls"
+import { defineGadgetStubs } from "./gadget-stubs"
 import {
 	EVENT_BLUR,
 	EVENT_CHANGE,
@@ -46,13 +48,14 @@ const apply = () =>
 		.dispatchEvent(new Event(EVENT_SUBMIT, { bubbles: true, cancelable: true }))
 
 beforeEach(() => {
+	defineGadgetStubs()
 	lifetime = new AbortController()
 	const page = new DOMParser().parseFromString(markup, "text/html")
 	document.body.replaceChildren(page.querySelector("#command-palette")!.cloneNode(true))
 	document.body.insertAdjacentHTML(
 		"beforeend",
 		`<button id="btn-command-palette">Commands</button>
-        <label for="tempo">Tempo</label><input id="tempo" type="range" min="10" max="303" value="120">
+        <ag-slider id="tempo" label="Tempo" min="10" max="303" value="120" units="BPM"></ag-slider>
         <label>Scale <select id="scale"><option value="major">Major</option><option value="minor">Minor</option><option disabled value="none">Disabled</option></select></label>
         <label><input id="enabled" type="checkbox">Enable metronome</label>
         <button id="play" title="Start playback">Play</button>`
@@ -119,7 +122,7 @@ describe("command palette", () => {
 	})
 
 	it("edits numeric values in their original units and preserves validation and native handlers", () => {
-		const input = document.querySelector<HTMLInputElement>("#tempo")!
+		const input = document.querySelector<SliderGadget>("#tempo")!
 		const onInput = vi.fn(),
 			onChange = vi.fn()
 		input.addEventListener(EVENT_INPUT, onInput)
@@ -132,10 +135,15 @@ describe("command palette", () => {
 		expect(editor.value).toBe("120")
 		editor.value = "999"
 		apply()
-		expect(input.value).toBe("120")
+		expect(input.value).toBe(120)
+		expect(editor.min).toBe("10")
+		expect(editor.max).toBe("303")
+		editor.value = "999"
+		apply()
+		expect(input.value).toBe(120)
 		editor.value = "138"
 		apply()
-		expect(input.value).toBe("138")
+		expect(input.value).toBe(138)
 		expect(onInput).toHaveBeenCalledTimes(1)
 		expect(onChange).toHaveBeenCalledTimes(1)
 		expect(status()).toContain("Tempo updated to 138")
@@ -289,6 +297,88 @@ describe("command palette", () => {
 		lifetime.abort()
 		key("k", window, { ctrlKey: true })
 		expect(palette().open).toBe(false)
+	})
+
+	it("lists and drives gadget sliders, selects and checkboxes, but not their inner buttons", () => {
+		document.body.insertAdjacentHTML(
+			"beforeend",
+			`<section aria-label="Session">
+            <ag-select><ui-select id="clock-source" default-value="internal">
+            <ui-select-label as-child><label>Clock source</label></ui-select-label>
+            <ui-select-trigger><button type="button" class="select-trigger" title="Pick a clock"><ui-select-value></ui-select-value></button></ui-select-trigger>
+            <ui-select-content>
+            <ui-select-item value="internal"><ui-select-item-text>Internal</ui-select-item-text></ui-select-item>
+            <ui-select-item value="manual"><ui-select-item-text>Manual</ui-select-item-text></ui-select-item>
+            <ui-select-item value="midi" disabled><ui-select-item-text>MIDI</ui-select-item-text></ui-select-item>
+            </ui-select-content></ui-select></ag-select>
+            <ag-checkbox><ui-field><label class="choice-label"><ui-checkbox id="restart"><ui-checkbox-indicator aria-hidden="true">✓</ui-checkbox-indicator></ui-checkbox><span>Restart on start</span></label></ui-field></ag-checkbox>
+            </section>`
+		)
+		const slider = document.querySelector<SliderGadget>("#tempo")!
+		const select = document.querySelector<SelectGadget>("#clock-source")!
+		const checkbox = document.querySelector<HTMLElement & { checked: boolean }>("#restart")!
+		const chosen = vi.fn(),
+			checked = vi.fn(),
+			moved = vi.fn(),
+			committed = vi.fn()
+		select.addEventListener("valuechange", (event) =>
+			chosen((event as CustomEvent).detail.value)
+		)
+		checkbox.addEventListener("checkedchange", (event) =>
+			checked((event as CustomEvent).detail.value)
+		)
+		slider.addEventListener(EVENT_INPUT, moved)
+		slider.addEventListener(EVENT_CHANGE, committed)
+		createCommandPalette(document, lifetime.signal)()
+		const labels = rows().map((row) => row.querySelector("strong")!.textContent)
+		expect(labels).toEqual(
+			expect.arrayContaining(["Tempo", "Clock source", "Restart on start"])
+		)
+		expect(labels).not.toContain("Pick a clock")
+		expect(rows()).toHaveLength(6)
+
+		find("clock source")
+		expect(rows()[0].querySelector(".command-current-value")!.textContent).toBe("Internal")
+		key("Enter")
+		const choice = value() as HTMLSelectElement
+		expect([...choice.options].map((option) => [option.value, option.disabled])).toEqual([
+			["internal", false],
+			["manual", false],
+			["midi", true]
+		])
+		choice.value = "midi"
+		apply()
+		expect(status()).toContain("no longer available")
+		expect(select.value).toBe("internal")
+		choice.value = "manual"
+		apply()
+		expect(select.value).toBe("manual")
+		expect(chosen).toHaveBeenCalledExactlyOnceWith("manual")
+		expect(status()).toBe("Clock source updated to Manual.")
+
+		find("restart on")
+		expect(rows()[0].querySelector(".command-current-value")!.textContent).toBe("Off")
+		key("Enter")
+		expect(checkbox.checked).toBe(true)
+		expect(checked).toHaveBeenCalledExactlyOnceWith(true)
+		expect(palette().open).toBe(false)
+
+		palette().showModal()
+		find("tempo")
+		key("Enter")
+		const editor = value() as HTMLInputElement
+		editor.value = "150"
+		apply()
+		expect(slider.value).toBe(150)
+		expect(moved).toHaveBeenCalledTimes(1)
+		expect(committed).toHaveBeenCalledTimes(1)
+
+		slider.setAttribute("disabled", "")
+		select.setAttribute("disabled", "")
+		find("tempo")
+		expect(rows()).toHaveLength(0)
+		find("clock source")
+		expect(rows()).toHaveLength(0)
 	})
 
 	it("distinguishes identical actions by chain and device names", () => {

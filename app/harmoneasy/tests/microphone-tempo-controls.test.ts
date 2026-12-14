@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from "vitest"
 import { mountMicrophoneTempoControls } from "../source/services/microphone-tempo-controls"
+import { defineGadgetStubs } from "./gadget-stubs"
 
 afterEach(() => {
 	document.body.replaceChildren()
@@ -34,8 +35,9 @@ it("sets the reference tempo from four taps and resets an abandoned tap sequence
 })
 
 it("changes detection, closes with Escape, and stops through the clock source control", () => {
+	defineGadgetStubs()
 	document.body.innerHTML =
-		'<select id="clock-source"><option value="microphone">Microphone</option><option value="internal">Internal</option></select>'
+		'<ui-select id="clock-source" default-value="microphone"><ui-select-content><ui-select-item value="microphone"></ui-select-item><ui-select-item value="internal"></ui-select-item></ui-select-content></ui-select>'
 	const host = document.createElement("details")
 	document.body.append(host)
 	const threshold = vi.fn()
@@ -50,15 +52,15 @@ it("changes detection, closes with Escape, and stops through the clock source co
 	host.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
 	expect(host.open).toBe(false)
 	expect(document.activeElement).toBe(host.querySelector("summary"))
-	const source = document.getElementById("clock-source") as HTMLSelectElement
+	const source = document.getElementById("clock-source") as HTMLElement & { value: string }
 	const change = vi.fn()
-	source.addEventListener("change", change)
+	source.addEventListener("valuechange", (event) => change((event as CustomEvent).detail.value))
 	const stop = [...host.querySelectorAll("button")].find(
 		(button) => button.textContent === "Stop following microphone"
 	)!
 	stop.click()
 	expect(source.value).toBe("internal")
-	expect(change).toHaveBeenCalledOnce()
+	expect(change).toHaveBeenCalledExactlyOnceWith("internal")
 })
 
 it("offers a retry when reconnecting the microphone fails", async () => {

@@ -1,9 +1,13 @@
 import {
 	EVENT_CHANGE,
+	EVENT_CHECKED_CHANGE,
 	EVENT_CLICK,
 	EVENT_KEY_DOWN,
-	EVENT_PAGE_HIDE
+	EVENT_PAGE_HIDE,
+	EVENT_VALUE_CHANGE
 } from "audiobus/events/event-constants"
+import { gadgetSelectItem } from "audiobus/io/device-controls"
+import type { CheckboxGadget, SelectGadget } from "../libs/gadget-controls"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
 import {
 	ClockSourceController,
@@ -11,6 +15,8 @@ import {
 	clockMidiPorts,
 	type ClockSource
 } from "./clock-source"
+
+const chosen = (event: Event) => (event as CustomEvent<{ value: string }>).detail?.value
 
 export function createClockSourceControls(
 	timer: ConstructorParameters<typeof ClockSourceController>[0],
@@ -22,13 +28,14 @@ export function createClockSourceControls(
 	persistReferenceBPM: (bpm: number) => void = () => {},
 	persistRestartOnStart: (enabled: boolean) => void = () => {}
 ) {
-	const select = document.getElementById("clock-source") as HTMLSelectElement
-	const device = document.getElementById("clock-midi-device") as HTMLSelectElement
+	const select = document.getElementById("clock-source") as SelectGadget
+	const device = document.getElementById("clock-midi-device") as SelectGadget
+	const deviceItems = device.querySelector("ui-select-content")!
 	const deviceLabel = document.getElementById("clock-midi-label")!
 	const dvsLabel = document.getElementById("clock-dvs-label")!
 	const dvsBpm = document.getElementById("clock-dvs-bpm") as HTMLInputElement
 	const dvsRestartLabel = document.getElementById("clock-dvs-restart-label")!
-	const dvsRestart = document.getElementById("clock-dvs-restart") as HTMLInputElement
+	const dvsRestart = document.getElementById("clock-dvs-restart") as CheckboxGadget
 	const tick = document.getElementById("btn-clock-tick") as HTMLButtonElement
 	const status = document.getElementById("clock-source-status")!
 	let ready = false
@@ -38,63 +45,41 @@ export function createClockSourceControls(
 	}
 	const render = (source: ClockSource, selectedDevice: string) => {
 		const ports = clockMidiPorts(manager)
-		let midi = select.querySelector<HTMLOptionElement>('option[value="midi"]')
-		if (ports.length && !midi) {
-			midi = document.createElement("option")
-			midi.value = "midi"
-			midi.textContent = "MIDI transport / clock"
-			select.insertBefore(midi, select.querySelector('option[value="manual"]'))
-		}
-		if (!ports.length && midi) {
-			if (source === "midi") {
-				midi.disabled = true
-				midi.textContent = "MIDI transport / clock (disconnected)"
-			} else {
-				midi.remove()
+		// An optional source is listed while its hardware is connected; the chosen one stays, disabled.
+		const optionalSource = (value: string, name: string, connected: boolean) => {
+			let item = select.querySelector<HTMLElement>(`ui-select-item[value="${value}"]`)
+			if (connected && !item) {
+				item = gadgetSelectItem(value, name)
+				select
+					.querySelector("ui-select-content")!
+					.insertBefore(item, select.querySelector('ui-select-item[value="manual"]'))
 			}
-		} else if (midi) {
-			midi.disabled = false
-			midi.textContent = "MIDI transport / clock"
+			if (!item) {
+				return
+			}
+			if (!connected && source !== value) {
+				item.remove()
+				return
+			}
+			item.toggleAttribute("disabled", !connected)
+			item.querySelector("ui-select-item-text")!.textContent = connected
+				? name
+				: `${name} (disconnected)`
 		}
+		optionalSource("midi", "MIDI transport / clock", ports.length > 0)
 		const dvsConnected = clockDvsInputs(manager).length > 0
-		let dvs = select.querySelector<HTMLOptionElement>('option[value="dvs"]')
-		if (dvsConnected && !dvs) {
-			dvs = document.createElement("option")
-			dvs.value = "dvs"
-			dvs.textContent = "DVS control vinyl"
-			select.insertBefore(dvs, select.querySelector('option[value="manual"]'))
-		}
-		if (!dvsConnected && dvs) {
-			if (source === "dvs") {
-				dvs.disabled = true
-				dvs.textContent = "DVS control vinyl (disconnected)"
-			} else {
-				dvs.remove()
-			}
-		} else if (dvs) {
-			dvs.disabled = false
-			dvs.textContent = "DVS control vinyl"
-		}
+		optionalSource("dvs", "DVS control vinyl", dvsConnected)
 		if (source !== "internal" && microphone) {
 			microphone = false
 			void followMicrophone(false).catch(error)
 		}
 		select.value = microphone ? "microphone" : source
-		device.replaceChildren(
-			...ports.map((port) => {
-				const option = document.createElement("option")
-				option.value = port.id
-				option.textContent = port.name
-				return option
-			})
-		)
+		deviceItems.replaceChildren(...ports.map((port) => gadgetSelectItem(port.id, port.name)))
 		const available = ports.some((port) => port.id === selectedDevice)
 		if (selectedDevice && !available) {
-			const unavailable = document.createElement("option")
-			unavailable.value = selectedDevice
-			unavailable.textContent = `${selectedDevice} (disconnected)`
-			unavailable.disabled = true
-			device.append(unavailable)
+			const unavailable = gadgetSelectItem(selectedDevice, `${selectedDevice} (disconnected)`)
+			unavailable.setAttribute("disabled", "")
+			deviceItems.append(unavailable)
 		}
 		device.value = selectedDevice
 		deviceLabel.hidden = source !== "midi"
@@ -113,22 +98,8 @@ export function createClockSourceControls(
 			source === "dvs"
 				? "Make the next platter tick the first beat of bar 1"
 				: "Advance one clock tick (24 ticks per beat); keyboard shortcut: Space"
-		for (const id of [
-			"tempo",
-			"swing",
-			"btn-tempo-up",
-			"btn-tempo-down",
-			"btn-swing-up",
-			"btn-swing-down",
-			"timer-type-select"
-		]) {
-			const control = document.getElementById(id) as
-				| HTMLInputElement
-				| HTMLSelectElement
-				| null
-			if (control) {
-				control.disabled = source !== "internal"
-			}
+		for (const id of ["tempo", "swing", "timer-type-select"]) {
+			document.getElementById(id)?.toggleAttribute("disabled", source !== "internal")
 		}
 		for (const id of ["btn-transport-start", "btn-transport-stop", "btn-transport-reset"]) {
 			const control = document.getElementById(id) as HTMLButtonElement | null
@@ -157,11 +128,12 @@ export function createClockSourceControls(
 	}
 	const controller = new ClockSourceController(timer, manager, link, render, error)
 	ready = true
-	select.disabled = false
-	select.addEventListener(EVENT_CHANGE, async () => {
-		const requestedMicrophone = select.value === "microphone"
-		const source = requestedMicrophone ? "internal" : (select.value as ClockSource)
-		select.disabled = true
+	select.removeAttribute("disabled")
+	select.addEventListener(EVENT_VALUE_CHANGE, async (event) => {
+		const choice = chosen(event)
+		const requestedMicrophone = choice === "microphone"
+		const source = requestedMicrophone ? "internal" : (choice as ClockSource)
+		select.setAttribute("disabled", "")
 		try {
 			microphone = false
 			await followMicrophone(false)
@@ -176,11 +148,11 @@ export function createClockSourceControls(
 			render(controller.source, controller.midiDevice)
 			error(value)
 		} finally {
-			select.disabled = false
+			select.removeAttribute("disabled")
 		}
 	})
-	device.addEventListener(EVENT_CHANGE, () => {
-		void controller.setMidiDevice(device.value).catch(error)
+	device.addEventListener(EVENT_VALUE_CHANGE, (event) => {
+		void controller.setMidiDevice(chosen(event)).catch(error)
 	})
 	dvsBpm.addEventListener(EVENT_CHANGE, () => {
 		try {
@@ -191,9 +163,10 @@ export function createClockSourceControls(
 		}
 		dvsBpm.value = String(controller.dvsReferenceBPM)
 	})
-	dvsRestart.addEventListener(EVENT_CHANGE, () => {
-		controller.dvsRestartOnStart = dvsRestart.checked
-		persistRestartOnStart(dvsRestart.checked)
+	dvsRestart.addEventListener(EVENT_CHECKED_CHANGE, (event) => {
+		const enabled = (event as CustomEvent<{ value: boolean | string }>).detail?.value === true
+		controller.dvsRestartOnStart = enabled
+		persistRestartOnStart(enabled)
 	})
 	tick.addEventListener(EVENT_CLICK, () => {
 		void controller.manualTick().catch(error)
@@ -214,7 +187,7 @@ export function createClockSourceControls(
 		if (
 			target instanceof Element &&
 			target.closest(
-				'input, textarea, select, button, [contenteditable]:not([contenteditable="false"])'
+				'input, textarea, select, button, ag-slider, ui-select, ui-checkbox, [contenteditable]:not([contenteditable="false"])'
 			)
 		) {
 			return

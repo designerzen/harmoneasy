@@ -1,4 +1,5 @@
 import { EVENT_CHANGE, EVENT_CLICK, EVENT_KEY_DOWN } from "audiobus/events/event-constants"
+import { chooseOption, type SelectGadget } from "../libs/gadget-controls"
 import { element, selectField } from "./music-tools-dom"
 
 export function mountMicrophoneTempoControls(
@@ -86,10 +87,9 @@ export function mountMicrophoneTempoControls(
 	const stop = element("button", "Stop following microphone")
 	stop.type = "button"
 	stop.addEventListener(EVENT_CLICK, () => {
-		const source = document.getElementById("clock-source") as HTMLSelectElement | null
-		if (source && !source.disabled) {
-			source.value = "internal"
-			source.dispatchEvent(new Event(EVENT_CHANGE, { bubbles: true }))
+		const source = document.getElementById("clock-source") as SelectGadget | null
+		if (source && !source.hasAttribute("disabled")) {
+			chooseOption(source, "internal")
 			source.focus()
 		}
 	})

@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest"
 import register from "../../../packages/audiobus/instruments/guitar/processor.js"
 import {
+	GUITAR_CABINETS,
 	GUITAR_MODELS,
 	GUITAR_PLUCKS,
 	GUITAR_TUNINGS,
@@ -23,6 +24,7 @@ import {
 const RATE = 48000
 const outputs: OutputGuitar[] = []
 afterEach(() => {
+	vi.restoreAllMocks()
 	outputs.splice(0).forEach((output) => output.destroy())
 	vi.unstubAllGlobals()
 })
@@ -37,6 +39,7 @@ function settings(patch: Record<string, unknown> = {}) {
 		strum: 0,
 		strumDirection: "down",
 		handPosition: -1,
+		legato: "off",
 		palmMute: 0,
 		letRing: false,
 		brightness: 0.5,
@@ -45,6 +48,7 @@ function settings(patch: Record<string, unknown> = {}) {
 		sympathetic: 0.6,
 		fretNoise: 0.4,
 		drive: findGuitarModel(patch.model ?? "dreadnought").drive,
+		reverb: 0,
 		width: 0.6,
 		...patch,
 		...(patch.model ? { model: findGuitarModel(patch.model) } : {}),
@@ -261,7 +265,7 @@ it("strums chords across the strings in the chosen direction with alternating st
 	const down = node.events.filter((event: any) => event.time < 1.5)
 	expect(down.map((event: any) => event.note)).toEqual([43, 47, 55, 59])
 	const times = down.map((event: any) => event.time)
-	expect(times[3] - times[0]).toBeGreaterThan(0.05)
+	expect(times[3] - times[0]).toBeCloseTo(0.03, 6)
 	chord(2)
 	const up = node.events.filter((event: any) => event.time >= 2)
 	expect(up.map((event: any) => event.note)).toEqual([59, 55, 47, 43])
@@ -270,6 +274,82 @@ it("strums chords across the strings in the chosen direction with alternating st
 	const off = node.events.find((event: any) => event.type === "off")
 	const on = up.at(-1)
 	expect(off.time).toBeGreaterThan(on.time)
+})
+
+it("uses the whole sweep duration, with dynamic accents and optional partial upstrokes", () => {
+	const chord = [40, 47, 52, 55, 59, 64]
+	const g = processor({
+		strum: 0.022,
+		strumFeel: 1,
+		strumDirection: "alternate",
+		upstrokeStrings: 3
+	})
+	for (const n of chord) {
+		g.play(n, 0.7)
+	}
+	const down = g.node.events
+	expect(down.at(-1).time - down[0].time).toBeCloseTo(0.022, 6)
+	expect(down[0].accent).toBeGreaterThan(down.at(-1).accent)
+	g.render(4800)
+	for (const n of chord) {
+		g.play(n, 0.9)
+	}
+	const up = g.node.events.filter((event: any) => !event.skip)
+	expect(up.map((event: any) => event.note)).toEqual([64, 59, 55])
+	expect(up[2].time - up[0].time).toBeLessThan(0.009)
+	g.render(4800)
+	expect(g.node.strings.map((s: any) => s.plucked >= 0.1)).toEqual([
+		false,
+		false,
+		false,
+		true,
+		true,
+		true
+	])
+	for (const n of chord) {
+		g.play(n, 1)
+	}
+	expect(g.node.events.at(-1).time - g.node.events[0].time).toBeLessThan(0.022)
+})
+
+it("moves an early release with its note and isolates simultaneous MIDI channels", () => {
+	const g = processor({ strum: 0.09 })
+	g.play(64)
+	g.release(64)
+	g.play(60, 0.8, 1)
+	g.play(40)
+	const events = g.node.events
+	expect(events.find((e: any) => e.note === 60).time).toBe(0)
+	expect(events.at(-1)).toMatchObject({ type: "off", note: 64 })
+	expect(events.at(-1).time).toBeCloseTo(0.1)
+	g.render(RATE / 5)
+	expect(g.node.strings.some((s: any) => s.held && s.source === 64)).toBe(false)
+})
+
+it("plans open shapes and a full barre in either direction, tying only changed chords", () => {
+	const g = processor({ strum: 0.02, strumDirection: "alternate", letRing: true })
+	const stroke = (notes: number[]) => {
+		for (const n of notes) {
+			g.play(n)
+		}
+		g.render(4800)
+		for (const n of notes) {
+			g.release(n)
+		}
+		g.render(256)
+	}
+	const c = [48, 52, 55, 60, 64]
+	const am = [45, 52, 57, 60, 64]
+	stroke(c)
+	expect(g.node.strings.map((s: any) => s.note)).toEqual([-1, ...c])
+	const shared = g.node.strings[2].plucked
+	stroke(am)
+	expect(g.node.strings.map((s: any) => s.note)).toEqual([-1, ...am])
+	expect(g.node.strings[2].plucked).toBe(shared)
+	stroke(am)
+	expect(g.node.strings[2].plucked).toBeGreaterThan(shared)
+	stroke([65, 41, 53, 57, 60, 48])
+	expect(g.node.strings.map((s: any) => s.fret)).toEqual([1, 3, 3, 2, 1, 1])
 })
 
 it("lets open strings ring in sympathy only when coupling is enabled", () => {
@@ -336,6 +416,127 @@ it("bends, mutes and drives the sound", () => {
 	const b = driven.render(4096)
 	expect(bounded(b)).toBe(true)
 	expect(a).not.toEqual(b)
+})
+
+it("sounds the second, third and fourth partials and releases by the original key", () => {
+	for (const [articulation, ratio] of [
+		["octave", 2],
+		["fifth", 3],
+		["double-octave", 4]
+	] as const) {
+		const g = processor({ articulation, sympathetic: 0 })
+		g.play(45)
+		g.render(9600)
+		const note = g.render(8192)
+		expect(peak(note)).toBeGreaterThan(0.005)
+		expect(Math.abs(1200 * Math.log2(pitch(note) / (110 * ratio)))).toBeLessThan(5)
+		g.release(45)
+		g.render(12000)
+		expect(g.node.strings[1].partial).toBe(1)
+		expect(g.node.awake).toBe(false)
+	}
+})
+
+it("chokes percussive strokes even with let-ring enabled and restores pitched playing", () => {
+	const g = processor({
+		strumDirection: "alternate",
+		articulation: "muted-up",
+		letRing: true,
+		sympathetic: 0
+	})
+	const hit = () => {
+		for (const n of [40, 47, 52]) {
+			g.play(n)
+		}
+		return g.render(9600)
+	}
+	expect(peak(hit().subarray(4800))).toBeGreaterThan(0.01)
+	const dead = hit()
+	expect(peak(dead.subarray(0, 1200))).toBeGreaterThan(0.02)
+	expect(peak(dead.subarray(7200))).toBeLessThan(0.001)
+	expect(peak(hit().subarray(4800))).toBeGreaterThan(0.01)
+})
+
+it("ages the strings and excites the fret wire only on hard attacks", () => {
+	vi.spyOn(Math, "random").mockReturnValue(0.5)
+	const pluck = (stringAge: number, fretRattle: number, velocity: number) => {
+		const g = processor({ stringAge, fretRattle, sympathetic: 0, model: "flamenco" })
+		g.play(45, velocity)
+		return g.render(24000)
+	}
+	const fresh = pluck(0, 0, 1)
+	const worn = pluck(1, 0, 1)
+	expect(peak(worn.subarray(20000))).toBeLessThan(peak(fresh.subarray(20000)) * 0.75)
+	expect(peak(pluck(0, 2, 1).map((v, i) => v - fresh[i]))).toBeGreaterThan(0.005)
+	expect(pluck(0, 2, 0.4)).toEqual(pluck(0, 0, 0.4))
+})
+
+it("changes the recorded spectrum with mic placement, distance and cabinet", () => {
+	vi.spyOn(Math, "random").mockReturnValue(0.5)
+	const take = (patch: Record<string, unknown>) => {
+		const g = processor({ ...patch, sympathetic: 0 })
+		g.play(52)
+		const sound = g.render(8192)
+		expect(bounded(sound)).toBe(true)
+		return sound
+	}
+	const brightness = (signal: Float32Array) =>
+		signal.reduce((sum, v, i) => sum + Math.abs(v - (signal[i - 1] ?? 0)), 0) /
+		signal.reduce((sum, v) => sum + Math.abs(v), 0)
+	const neck = take({ micPosition: 0 })
+	expect(brightness(neck)).toBeGreaterThan(brightness(take({ micPosition: 1 })))
+	const distant = take({ micPosition: 0, micDistance: 100 })
+	expect(peak(distant.map((v, i) => v - neck[i]))).toBeGreaterThan(0.005)
+	const electric = { model: "electric-clean" }
+	expect(brightness(take({ ...electric, micPosition: 0 }))).toBeGreaterThan(
+		brightness(take({ ...electric, micPosition: 1 }))
+	)
+	const combo = take(electric)
+	const stack = take({
+		...electric,
+		cabinet: GUITAR_CABINETS.find((c) => c.id === "stack")?.cabinet
+	})
+	expect(peak(stack.map((v, i) => v - combo[i]))).toBeGreaterThan(0.01)
+})
+
+it("plays hammer-ons and slides on the same string without re-picking", () => {
+	const hammer = processor({ legato: "hammer", sympathetic: 0 })
+	hammer.render(128)
+	hammer.play(57, 0.8)
+	hammer.render(RATE * 0.25)
+	const firstString = hammer.node.strings.findIndex((s: any) => s.held)
+	hammer.play(59, 0.7)
+	hammer.render(RATE * 0.25)
+	expect(hammer.node.strings[firstString].note).toBe(59)
+	expect(Math.abs(cents(pitch(hammer.render(8192)), 59))).toBeLessThan(5)
+
+	const slide = processor({ legato: "slide", sympathetic: 0 })
+	slide.render(128)
+	slide.play(57, 0.8)
+	slide.render(RATE * 0.2)
+	const slideString = slide.node.strings.findIndex((s: any) => s.held)
+	slide.play(62, 0.8)
+	slide.render(RATE * 0.4)
+	expect(slide.node.strings[slideString].note).toBe(62)
+	expect(Math.abs(cents(pitch(slide.render(8192)), 62))).toBeLessThan(5)
+})
+
+it("adds stereo room and spring reverb that decays back to idle silence", () => {
+	const dry = processor({ model: "electric-clean", reverb: 0, sympathetic: 0 })
+	const wet = processor({ model: "electric-clean", reverb: 0.5, sympathetic: 0 })
+	for (const g of [dry, wet]) {
+		g.render(128)
+		g.play(57, 0.8)
+		g.render(RATE * 0.15)
+		g.release(57)
+	}
+	const dryTail = dry.render(RATE * 0.4)
+	const wetTail = wet.render(RATE * 0.4)
+	expect(bounded(wetTail)).toBe(true)
+	expect(wetTail).not.toEqual(wetTail.right)
+	expect(peak(wetTail.subarray(RATE * 0.25))).toBeGreaterThan(peak(dryTail.subarray(RATE * 0.25)))
+	wet.render(RATE * 4)
+	expect(wet.node.awake).toBe(false)
 })
 
 it("ignores releases while strings are let ring and honours panic and destroy", () => {
@@ -457,8 +658,11 @@ it("sanitises and serialises options, follows the instrument's amp and builds a 
 	expect(output.options.handPosition).toBe(-1)
 	output.configure({ model: "electric-lead" })
 	expect(output.options.drive).toBe(findGuitarModel("electric-lead").drive)
-	output.configure({ model: "classical", drive: 0.2 })
+	expect(output.options.reverb).toBe(findGuitarModel("electric-lead").reverb)
+	output.configure({ model: "classical", drive: 0.2, reverb: 0.4, legato: "slide" })
 	expect(output.options.drive).toBe(0.2)
+	expect(output.options.reverb).toBe(0.4)
+	expect(output.options.legato).toBe("slide")
 	expect(JSON.parse(JSON.stringify(output.options))).toEqual(output.options)
 	expect(changed).toHaveBeenCalledTimes(3)
 
@@ -466,8 +670,30 @@ it("sanitises and serialises options, follows the instrument's amp and builds a 
 	expect(messages()[0].value.model.id).toBe("classical")
 	const gui = await output.createGui()
 	expect(await output.createGui()).toBe(gui)
-	expect(gui.querySelectorAll("fieldset")).toHaveLength(4)
-	expect(gui.querySelectorAll("ag-select")).toHaveLength(5)
+	expect(gui.querySelectorAll("fieldset")).toHaveLength(6)
+	expect(gui.querySelectorAll("ag-select")).toHaveLength(8)
+	expect(gui.querySelector('ag-slider[label="Full sweep (ms)"]')).toBeTruthy()
+	output.configure({
+		articulation: "fifth",
+		cabinet: "stack",
+		micDistance: 220,
+		upstrokeStrings: 3,
+		stringAge: 2,
+		fretRattle: -1,
+		strumFeel: 0.6,
+		micPosition: 0.1
+	})
+	expect(messages().at(-1).value).toMatchObject({
+		articulation: "fifth",
+		cabinet: { highCut: 4300 },
+		micDistance: 100,
+		upstrokeStrings: 3,
+		stringAge: 1,
+		fretRattle: 0,
+		strumFeel: 0.6,
+		micPosition: 0.1
+	})
+	expect(gui.textContent).toContain("speaker centre")
 	const capo = gui.querySelectorAll<HTMLInputElement>("input[type=number]")[0]
 	capo.value = "3"
 	capo.dispatchEvent(new Event("change"))

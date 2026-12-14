@@ -15,6 +15,7 @@ import {
 	EVENT_CHANGE,
 	EVENT_WORKSPACE_RESTORED
 } from "../../../packages/audiobus/events/event-constants"
+import { defineGadgetStubs } from "./gadget-stubs"
 import { EVENT_PROCESSOR_ACTIVITY } from "../../../packages/audiobus/events/event-constants"
 import { NOTE_ON, NOTE_OFF, INPUT_EVENT } from "../../../packages/audiobus/commands/commands"
 import { musicalCommand } from "../../../packages/audiobus/io/event-clip"
@@ -42,8 +43,9 @@ class Input extends AbstractInput {
 	destroy() {}
 }
 function setup() {
+	defineGadgetStubs()
 	document.body.innerHTML =
-		'<nav><button id="btn-settings">Settings</button><button id="btn-midi">MIDI</button></nav><dialog id="settings-dialog"><form id="settings-form"></form></dialog><dialog id="midi-dialog"><div id="midi-control-settings"></div><div id="midi-macro-controls"></div></dialog><div id="clock-controls"><select id="clock-source"></select></div><dialog id="export-dialog"></dialog><input id="volume" type="range" min="0" max="100" value="50"><input id="tempo" type="range" min="20" max="303" value="120"><input id="swing" type="range" min="0" max="1" step="0.01" value="0">'
+		'<nav><button id="btn-settings">Settings</button><button id="btn-midi">MIDI</button></nav><dialog id="settings-dialog"><form id="settings-form"></form></dialog><dialog id="midi-dialog"><div id="midi-control-settings"></div><div id="midi-macro-controls"></div></dialog><div id="clock-controls"><ui-select id="clock-source"></ui-select></div><dialog id="export-dialog"></dialog><ag-slider id="volume" label="Volume" min="0" max="100" value="50"></ag-slider><ag-slider id="tempo" label="Tempo" min="20" max="303" value="120"></ag-slider><ag-slider id="swing" label="Swing" min="0" max="100" value="0"></ag-slider>'
 	const timer = {
 		now: 0,
 		BPM: 120,

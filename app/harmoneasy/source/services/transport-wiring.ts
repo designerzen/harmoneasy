@@ -70,24 +70,6 @@ export function wireFrontEndControls({
 		state.set("swing", swing)
 	})
 
-	frontEnd.whenTempoUpRequestedRun(() => {
-		const newTempo = Math.min(303, timer.BPM + 1)
-		timer.BPM = newTempo
-		getIOManager()?.notifyTempoChanged()
-		getNetronomeLink()?.tempoChanged()
-		frontEnd.setTempo(newTempo)
-		state.set("tempo", newTempo)
-	})
-
-	frontEnd.whenTempoDownRequestedRun(() => {
-		const newTempo = Math.max(10, timer.BPM - 1)
-		timer.BPM = newTempo
-		getIOManager()?.notifyTempoChanged()
-		getNetronomeLink()?.tempoChanged()
-		frontEnd.setTempo(newTempo)
-		state.set("tempo", newTempo)
-	})
-
 	// Settings - Timer Type Selection.
 	frontEnd.whenSettingsRequestedRun(() => {
 		const currentTimerType = state.get("timerType") || TIMER_TYPES.AUDIO_CONTEXT
@@ -117,29 +99,5 @@ export function wireFrontEndControls({
 	frontEnd.whenVolumeChangesRun((volume: number) => {
 		audioBus.volume = volume / 100
 		state.set("volume", volume)
-	})
-
-	frontEnd.whenVolumeUpRequestedRun(() => {
-		const volumeElement = frontEnd.elementVolume as HTMLInputElement
-		const currentVolume = parseInt(volumeElement.value, 10)
-		const newVolume = Math.min(100, currentVolume + 5)
-		volumeElement.value = String(newVolume)
-		audioBus.volume = newVolume / 100
-		if (frontEnd.elementVolumeOutput) {
-			frontEnd.elementVolumeOutput.textContent = String(newVolume)
-		}
-		state.set("volume", newVolume)
-	})
-
-	frontEnd.whenVolumeDownRequestedRun(() => {
-		const volumeElement = frontEnd.elementVolume as HTMLInputElement
-		const currentVolume = parseInt(volumeElement.value, 10)
-		const newVolume = Math.max(0, currentVolume - 5)
-		volumeElement.value = String(newVolume)
-		audioBus.volume = newVolume / 100
-		if (frontEnd.elementVolumeOutput) {
-			frontEnd.elementVolumeOutput.textContent = String(newVolume)
-		}
-		state.set("volume", newVolume)
 	})
 }

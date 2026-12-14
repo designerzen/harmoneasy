@@ -9,6 +9,15 @@ import {
 	EVENT_CONFIGURATION_CHANGED
 } from "audiobus/events/event-constants"
 import { element, field } from "./music-tools-dom"
+import { gadgetLabel } from "./command-palette"
+import {
+	chooseOption,
+	isCheckboxGadget,
+	isSelectGadget,
+	isSliderGadget,
+	moveSlider,
+	selectOptions
+} from "../libs/gadget-controls"
 import { isConfigurationUpdate } from "audiobus/io/configuration-events"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
 import type { Transformer } from "audiobus/io/transformers/abstract-transformer"
@@ -22,7 +31,11 @@ import {
 
 type Control = HTMLElement
 const selector =
-	'button, summary, a[href], select, input[type="range"], input[type="number"], input[type="checkbox"], input[type="radio"]'
+	'button, summary, a[href], select, input[type="range"], input[type="number"], input[type="checkbox"], input[type="radio"], ag-slider, ui-select, ui-checkbox'
+// A gadget's own trigger and field parts are driven through the gadget, never offered beside it.
+const GADGET_PART_SELECTOR = "ag-select, ag-checkbox, ag-switch"
+const isGadget = (element: Element) =>
+	isSliderGadget(element) || isSelectGadget(element) || isCheckboxGadget(element)
 
 function controlName(element: Control): string {
 	const label =
@@ -39,6 +52,7 @@ function controlName(element: Control): string {
 		: ""
 	return (
 		labelText ||
+		gadgetLabel(element) ||
 		element.getAttribute("aria-label") ||
 		element.getAttribute("data-midi-control") ||
 		element.getAttribute("name") ||
@@ -54,7 +68,10 @@ export function domMidiTargets(root: Document): MidiTarget[] {
 	const occurrences = new Map<object, Map<string, number>>()
 	const targets = new Map<string, MidiTarget>()
 	for (const element of root.querySelectorAll<Control>(selector)) {
-		if (element.closest("[data-midi-ignore]")) {
+		if (
+			element.closest("[data-midi-ignore]") ||
+			(!isGadget(element) && element.closest(GADGET_PART_SELECTOR))
+		) {
 			continue
 		}
 		const stableId =
@@ -68,7 +85,9 @@ export function domMidiTargets(root: Document): MidiTarget[] {
 		const name = controlName(element)
 		// React useId IDs change on remount; use semantic names within explicit scopes.
 		const action = !(
-			element instanceof HTMLInputElement || element instanceof HTMLSelectElement
+			element instanceof HTMLInputElement ||
+			element instanceof HTMLSelectElement ||
+			isGadget(element)
 		)
 		const semanticId =
 			element.dataset.midiControl ||
@@ -95,8 +114,32 @@ export function domMidiTargets(root: Document): MidiTarget[] {
 			apply(value) {
 				if (
 					element.matches(":disabled") ||
+					element.hasAttribute("disabled") ||
 					(element instanceof HTMLInputElement && element.readOnly)
 				) {
+					return
+				}
+				if (isSliderGadget(element)) {
+					moveSlider(
+						element,
+						scaleMidiValue(value, element.min, element.max, element.step)
+					)
+					return
+				}
+				if (isSelectGadget(element)) {
+					const options = selectOptions(element).filter((option) => !option.disabled)
+					if (options.length) {
+						chooseOption(
+							element,
+							options[scaleMidiValue(value, 0, options.length - 1)].value
+						)
+					}
+					return
+				}
+				if (isCheckboxGadget(element)) {
+					if (element.checked !== value >= 64) {
+						element.click()
+					}
 					return
 				}
 				if (!(

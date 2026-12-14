@@ -1,9 +1,12 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it } from "vitest"
+import { afterEach, beforeEach, expect, it } from "vitest"
 import { CommandRegistry } from "audiobus/io/protocol-registry"
 import { registerInterfaceCommands } from "../source/services/interface-commands"
-import { EVENT_CHANGE, EVENT_CLICK } from "audiobus/events/event-constants"
+import { EVENT_CHANGE, EVENT_CLICK, EVENT_INPUT } from "audiobus/events/event-constants"
+import type { SliderGadget } from "../source/libs/gadget-controls"
+import { defineGadgetStubs } from "./gadget-stubs"
 
+beforeEach(defineGadgetStubs)
 afterEach(() => document.body.replaceChildren())
 
 function setup() {
@@ -11,7 +14,7 @@ function setup() {
 		<section data-midi-label="Transport">
 			<button id="play" type="button">Play</button>
 			<label><input id="metronome" type="checkbox"> Metronome</label>
-			<label>Tempo <input id="tempo" type="range" min="10" max="303" value="120"></label>
+			<ag-slider id="tempo" label="Tempo" min="10" max="303" value="120" units="BPM"></ag-slider>
 			<label>Scale <select id="scale"><option value="major">Major</option><option value="minor">Minor</option><option value="locked" disabled>Locked</option></select></label>
 			<button type="button" hidden>Hidden action</button>
 		</section>
@@ -60,8 +63,69 @@ it("presses buttons and toggles, and sets values with the original UI's events",
 		await registry.call("ui.setValue", { id: "transport/scale", value: "Minor" })
 	).toMatchObject({ value: "Minor" })
 	expect(changes).toEqual(["minor"])
+	const moves: number[] = []
+	const tempo = document.getElementById("tempo") as SliderGadget
+	tempo.addEventListener(EVENT_INPUT, () => moves.push(tempo.value))
 	await registry.call("ui.setValue", { id: "transport/tempo", value: "128" })
-	expect((document.getElementById("tempo") as HTMLInputElement).value).toBe("128")
+	expect(tempo.value).toBe(128)
+	// The palette announces the move itself; the slider may echo it once more as it settles.
+	expect(moves[0]).toBe(128)
+	expect(new Set(moves)).toEqual(new Set([128]))
+})
+
+it("lists and sets gadget selects and toggles gadget checkboxes", async () => {
+	document.body.innerHTML = `
+		<section data-midi-label="Clock">
+			<ag-select><ui-select id="source" default-value="internal">
+				<ui-select-label as-child><label>Clock source</label></ui-select-label>
+				<ui-select-trigger><button type="button" class="select-trigger"><ui-select-value></ui-select-value></button></ui-select-trigger>
+				<ui-select-content>
+					<ui-select-item value="internal"><ui-select-item-text>Internal</ui-select-item-text></ui-select-item>
+					<ui-select-item value="manual"><ui-select-item-text>Manual</ui-select-item-text></ui-select-item>
+					<ui-select-item value="midi" disabled><ui-select-item-text>MIDI</ui-select-item-text></ui-select-item>
+				</ui-select-content>
+			</ui-select></ag-select>
+			<ag-checkbox><ui-field><label class="choice-label"><ui-checkbox id="restart"><ui-checkbox-indicator aria-hidden="true">✓</ui-checkbox-indicator></ui-checkbox><span>Restart on start</span></label></ui-field></ag-checkbox>
+		</section>`
+	const registry = new CommandRegistry()
+	registerInterfaceCommands(document, registry)
+	const controls = (await registry.call("ui.list")) as any[]
+	expect(controls).toEqual([
+		{
+			id: "clock/clock-source",
+			label: "Clock source",
+			context: "Clock",
+			kind: "choice",
+			value: "Internal",
+			options: ["Internal", "Manual"]
+		},
+		{
+			id: "clock/restart-on-start",
+			label: "Restart on start",
+			context: "Clock",
+			kind: "toggle",
+			value: "Off"
+		}
+	])
+	const chosen: string[] = []
+	document
+		.getElementById("source")!
+		.addEventListener("valuechange", (event) =>
+			chosen.push((event as CustomEvent).detail.value)
+		)
+	expect(
+		await registry.call("ui.setValue", { id: "clock/clock-source", value: "Manual" })
+	).toMatchObject({ value: "Manual" })
+	expect(chosen).toEqual(["manual"])
+	await expect(
+		registry.call("ui.setValue", { id: "clock/clock-source", value: "MIDI" })
+	).rejects.toMatchObject({ code: "invalid_params" })
+	expect(await registry.call("ui.activate", { id: "clock/restart-on-start" })).toMatchObject({
+		value: "On"
+	})
+	await expect(
+		registry.call("ui.setValue", { id: "clock/restart-on-start", value: "x" })
+	).rejects.toMatchObject({ code: "invalid_params" })
 })
 
 it("rejects unknown controls, wrong operations, disabled choices and out-of-range numbers", async () => {
@@ -123,20 +187,20 @@ it("never moves an ID to another control, and lists fields with step any", async
 })
 it("rejects off-step and non-decimal numbers and finds controls by ID without rescanning", async () => {
 	const { registry } = setup()
-	const tempo = document.getElementById("tempo") as HTMLInputElement
-	tempo.step = "0.5"
+	const tempo = document.getElementById("tempo") as SliderGadget
+	tempo.setAttribute("step", "0.5")
 	await registry.call("ui.list")
 	const set = (value: string) => registry.call("ui.setValue", { id: "transport/tempo", value })
 	for (const value of ["0x10", "Infinity", "1e400", "120.25", "", " "]) {
 		await expect(set(value)).rejects.toMatchObject({ code: "invalid_params" })
 	}
 	expect(await set(" 120.5 ")).toMatchObject({ value: "120.5" })
-	tempo.step = "any"
+	tempo.setAttribute("step", "0.25")
 	expect(await set("120.25")).toMatchObject({ value: "120.25" })
 	// A control hidden since the last listing is unavailable until it is shown again.
-	tempo.closest("label")!.hidden = true
+	tempo.hidden = true
 	await expect(set("100")).rejects.toMatchObject({ code: "unavailable" })
-	tempo.closest("label")!.hidden = false
+	tempo.hidden = false
 	expect(await set("100")).toMatchObject({ id: "transport/tempo", value: "100" })
 	await expect(registry.call("ui.activate", { id: "never/listed" })).rejects.toMatchObject({
 		code: "unavailable"
