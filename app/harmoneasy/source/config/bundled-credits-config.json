@@ -10,6 +10,8 @@
 	"webclap/plugins/open-webclap-sc-dark-LICENSE.txt",
 	"webclap/plugins/open-webclap-six-sines-LICENSE.txt",
 	"webclap/plugins/open-webclap-surge-xt-LICENSE.txt",
+	"webclap/plugins/pms-LICENSE-APACHE.txt",
+	"webclap/plugins/pms-LICENSE-MIT.txt",
 	"webclap/plugins/signalsmith-basics-LICENSE.txt",
 	"webclap/plugins/signalsmith-clap-cpp-LICENSE.txt",
 	"webclap/wasi.wasm-LICENSE.txt"
