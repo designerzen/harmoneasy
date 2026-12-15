@@ -164,6 +164,7 @@
 	"output:webclap:org.rust-audio.clack.polysynth": "/previews/devices/output--webclap--org.rust-audio.clack.polysynth.jpg",
 	"output:webclap:org.surge-synth-team.OB-Xf": "/previews/devices/output--webclap--org.surge-synth-team.OB-Xf.jpg",
 	"output:webclap:org.surge-synth-team.surge-xt": "/previews/devices/output--webclap--org.surge-synth-team.surge-xt.jpg",
+	"output:webclap:org.xirtus.pms.suite": "/previews/devices/output--webclap--org.xirtus.pms.suite.jpg",
 	"output:webclap:uk.co.signalsmith-audio.plugins.example-synth": "/previews/devices/output--webclap--uk.co.signalsmith-audio.plugins.example-synth.jpg",
 	"output:webmidi": "/previews/devices/output--webmidi.jpg",
 	"output:xr-daw": "/previews/devices/output--xr-daw.jpg",
