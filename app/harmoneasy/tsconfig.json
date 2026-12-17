@@ -31,6 +31,8 @@
 			"audiobus-input-composer/component": ["../../packages/audiobus-input-composer/src/component/index.ts"],
 			"audiobus-output-aquarium": ["../../packages/audiobus-output-aquarium"],
 			"audiobus-output-aquarium/*": ["../../packages/audiobus-output-aquarium/*"],
+			"audiobus-output-chimera": ["../../packages/audiobus-output-chimera"],
+			"audiobus-output-chimera/*": ["../../packages/audiobus-output-chimera/*"],
 			"audiobus-output-opendaw-vaporisateur": [
 				"../../packages/audiobus-output-opendaw-vaporisateur"
 			],

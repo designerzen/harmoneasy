@@ -74,6 +74,13 @@ export const PACKAGES: PackageInfo[] = [
 		repo: "https://github.com/designerzen/audiobus-output-voice-workshop.git"
 	},
 	{
+		name: "audiobus-output-chimera",
+		version: "0.1.0",
+		description:
+			"Chimera's physically modelled singing voice (Rust, wasm) as a playable audiobus output",
+		repo: "https://github.com/designerzen/audiobus-output-chimera.git"
+	},
+	{
 		name: "audiobus-output-aquarium",
 		version: "0.1.0",
 		description:

@@ -2,6 +2,7 @@ import type { InputId } from "audiobus/io/inputs/input-types"
 import { effectOutputId, type OutputId } from "audiobus/io/outputs/output-types"
 import { EFFECT_REGISTRY } from "audiobus/effects/effect-registry"
 import type { AQUARIUM_OUTPUT_ID } from "audiobus-output-aquarium"
+import type { CHIMERA_OUTPUT_ID } from "audiobus-output-chimera"
 import type { PINK_TROMBONE_OUTPUT_ID } from "audiobus-output-pink-trombone"
 import type { VOICE_WORKSHOP_OUTPUT_ID } from "audiobus-output-voice-workshop"
 import type { KLATTSCH_OUTPUT_ID } from "../../libs/klattsch-output"
@@ -288,6 +289,7 @@ export const OUTPUT_GUIDANCE: Record<
 	| typeof AQUARIUM_OUTPUT_ID
 	| typeof PINK_TROMBONE_OUTPUT_ID
 	| typeof VOICE_WORKSHOP_OUTPUT_ID
+	| typeof CHIMERA_OUTPUT_ID
 	| typeof KLATTSCH_OUTPUT_ID,
 	Guidance
 > = {
@@ -533,6 +535,12 @@ export const OUTPUT_GUIDANCE: Record<
 		"Sing notes with a physically modelled human voice.",
 		"Expressive vocal lines, choir pads and vowel sweeps; drag the vowel pad while playing.",
 		audio + " One note at a time."
+	),
+	chimera: guide(
+		"🗣",
+		"Sing your own lyrics with a physically modelled human voice, one syllable per note.",
+		"Sung melodies and vocal lines; type words, play notes, overlap them for legato and use - in the lyrics to hold a vowel across pitches.",
+		audio + " One note at a time. A browser with AudioWorklet and WebAssembly support."
 	),
 	klattsch: guide(
 		"Speech",

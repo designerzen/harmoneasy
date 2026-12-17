@@ -5,6 +5,7 @@ import { getTransformerDefinition, getTransformerIcon } from "audiobus/io/transf
 import type { InputId } from "audiobus/io/inputs/input-types"
 import type { OutputId } from "audiobus/io/outputs/output-types"
 import type { AQUARIUM_OUTPUT_ID } from "audiobus-output-aquarium"
+import type { CHIMERA_OUTPUT_ID } from "audiobus-output-chimera"
 import type { PINK_TROMBONE_OUTPUT_ID } from "audiobus-output-pink-trombone"
 import type { VOICE_WORKSHOP_OUTPUT_ID } from "audiobus-output-voice-workshop"
 import type { KLATTSCH_OUTPUT_ID } from "../../libs/klattsch-output"
@@ -90,6 +91,7 @@ const OUTPUT_ICONS: Record<
 	| typeof AQUARIUM_OUTPUT_ID
 	| typeof PINK_TROMBONE_OUTPUT_ID
 	| typeof VOICE_WORKSHOP_OUTPUT_ID
+	| typeof CHIMERA_OUTPUT_ID
 	| typeof KLATTSCH_OUTPUT_ID,
 	string
 > = {
@@ -126,6 +128,7 @@ const OUTPUT_ICONS: Record<
 	console: "console",
 	"pink-trombone": "speech",
 	"voice-workshop": "speech",
+	chimera: "speech",
 	klattsch: "speech",
 	notation: "notation",
 	"spectrum-analyser": "spectrum",

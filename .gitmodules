@@ -46,3 +46,7 @@
 	path = packages/audiobus-output-aquarium
 	url = https://github.com/designerzen/audiobus-output-aquarium.git
 	branch = main
+[submodule "packages/audiobus-output-chimera"]
+	path = packages/audiobus-output-chimera
+	url = https://github.com/designerzen/audiobus-output-chimera.git
+	branch = main

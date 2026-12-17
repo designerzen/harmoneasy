@@ -330,7 +330,7 @@ export async function agentDocumentationAssets(base = "/") {
 			if (kind === "output" && id.startsWith("webclap:")) {
 				path = resolve(repository, audioBus + "instruments/clap/clap-instrument.ts")
 			}
-			if (kind === "output" && ["pink-trombone", "voice-workshop"].includes(id)) {
+			if (kind === "output" && ["pink-trombone", "voice-workshop", "chimera"].includes(id)) {
 				path = resolve(repository, `packages/audiobus-output-${id}/output-${id}.ts`)
 			}
 			if (kind === "output" && id === "aquarium") {

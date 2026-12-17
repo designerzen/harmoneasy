@@ -159,6 +159,9 @@ importers:
       audiobus-output-aquarium:
         specifier: workspace:^
         version: link:../../packages/audiobus-output-aquarium
+      audiobus-output-chimera:
+        specifier: workspace:^
+        version: link:../../packages/audiobus-output-chimera
       audiobus-output-opendaw-vaporisateur:
         specifier: workspace:^
         version: link:../../packages/audiobus-output-opendaw-vaporisateur
@@ -419,6 +422,18 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/audiobus-output-chimera:
+    devDependencies:
+      audiobus:
+        specifier: workspace:^
+        version: link:../audiobus
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      typescript:
+        specifier: ~7.0.2
+        version: 7.0.2
 
   packages/audiobus-output-opendaw-vaporisateur:
     dependencies:
