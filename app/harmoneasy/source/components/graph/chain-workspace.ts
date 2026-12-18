@@ -27,6 +27,13 @@ import {
 import { controlComponents } from "./control-surfaces"
 import { createWorkspaceWindows } from "./workspace-windows"
 import { playerMode } from "../../services/player-mode"
+import {
+	createVisualiserPane,
+	isVisualiserPaneId,
+	onShowVisualiser,
+	visualiserDevices,
+	visualiserPaneId
+} from "./visualiser-panes"
 
 export interface GraphView {
 	update(isFront: boolean, focusRequest: number): void
@@ -172,6 +179,12 @@ export function createChainWorkspace(
 		scrollFrame: number | null = null,
 		overflow: string | null = null
 	const views = new Map<string, ReturnType<typeof createPanel>>()
+	// Canvas visualisers are too costly for graph nodes, so each gets a tab and pane of its own.
+	const visualisers = new Map<
+		string,
+		{ device: unknown; pane: ReturnType<typeof createVisualiserPane> }
+	>()
+	const visualiserEntries = () => (windowTab ? [] : visualiserDevices(manager))
 	const chainEntries = () => manager.entries.filter(([id]) => !windowTab || windowTab === id)
 	const windows = windowTab
 		? null
@@ -204,7 +217,11 @@ export function createChainWorkspace(
 				}
 			})
 	const paneIds = () => {
-		const ids = [...chainEntries().map(([id]) => id), ...(timeline ? [TIMELINE] : [])]
+		const ids = [
+			...chainEntries().map(([id]) => id),
+			...visualiserEntries().map(({ id }) => id),
+			...(timeline ? [TIMELINE] : [])
+		]
 		return tabOrder
 			? [
 					...tabOrder.filter((id) => ids.includes(id)),
@@ -259,7 +276,11 @@ export function createChainWorkspace(
 		}
 		scrollFrame = requestAnimationFrame(() => {
 			scrollFrame = null
-			const panel = pinned.size ? host : id === TIMELINE ? timeline : views.get(id)?.element
+			const panel = pinned.size
+				? host
+				: id === TIMELINE
+					? timeline
+					: (views.get(id)?.element ?? visualisers.get(id)?.pane.element)
 			panel?.scrollIntoView?.({ block: "start", inline: "nearest" })
 		})
 	}
@@ -523,7 +544,7 @@ export function createChainWorkspace(
 		panel.dataset.pane = !solo && panes.length > 1 && index >= 0 ? String(index) : ""
 		panel.style.setProperty("--pane-position", String(index + 1))
 	}
-	function createTab(id: string, label: string, controls: string, ids: string[]) {
+	function createTab(id: string, label: string, controls: string, ids: string[], popOut = true) {
 		const tab = element("span", "chain-tab")
 		tab.setAttribute("role", "presentation")
 		const dropAfter = (event: DragEvent) => {
@@ -619,7 +640,7 @@ export function createChainWorkspace(
 			document.getElementById(`chain-tab-${ids[next]}`)?.focus({ preventScroll: true })
 		}
 		tab.append(pin, select)
-		if (windows) {
+		if (windows && popOut) {
 			const floating = windows.has(id)
 			tab.toggleAttribute("data-window", floating)
 			const open = button(
@@ -720,9 +741,44 @@ export function createChainWorkspace(
 			tab.classList.add("chain-tab-timeline")
 			tabElements.set(TIMELINE, tab)
 		}
+		const found = visualiserEntries()
+		for (const [id, view] of visualisers) {
+			if (!found.some((entry) => entry.id === id && entry.device === view.device)) {
+				view.pane.destroy()
+				visualisers.delete(id)
+			}
+		}
+		const seen = new Map<string, number>()
+		const visualiserNames = found.map(({ device }) => String(device.name ?? "Visualiser"))
+		for (const [index, { id, device }] of found.entries()) {
+			let view = visualisers.get(id)
+			if (!view) {
+				view = { device, pane: createVisualiserPane(device, id) }
+				visualisers.set(id, view)
+				host.append(view.pane.element)
+			}
+			const pane = view.pane.element
+			// Only a pane on screen mounts its GUI; hidden visualisers stop rendering.
+			const shown = solo === null && panes.includes(id)
+			pane.hidden = !shown
+			pane.inert = !shown
+			pane.classList.toggle("chain-front", shown && panes[focused] === id)
+			pane.setAttribute("aria-labelledby", `chain-tab-${id}`)
+			placePane(pane, id)
+			view.pane.setVisible(shown)
+			// Two visualisers of one kind share a name, so number them to tell the tabs apart.
+			const name = visualiserNames[index]
+			const count = (seen.get(name) ?? 0) + 1
+			seen.set(name, count)
+			const shared = visualiserNames.filter((other) => other === name).length > 1
+			const label = shared ? `${name} (${count})` : name
+			const tab = createTab(id, label, pane.id, ids, false)
+			tab.classList.add("chain-tab-visualiser")
+			tabElements.set(id, tab)
+		}
 		tabs.replaceChildren(...ids.map((id) => tabElements.get(id)!))
 		// New adds a chain, so it follows the last chain tab rather than the note timeline.
-		const lastChain = ids.filter((id) => id !== TIMELINE).at(-1)
+		const lastChain = ids.filter((id) => id !== TIMELINE && !isVisualiserPaneId(id)).at(-1)
 		if (navigation && !windowTab) {
 			if (lastChain) {
 				tabElements.get(lastChain)!.after(newChain.element)
@@ -811,6 +867,15 @@ export function createChainWorkspace(
 		stage
 	)
 	const removeSurfaceTriggers = installSurfaceTriggers(manager, !windowTab)
+	const removeShowVisualiser = windowTab
+		? undefined
+		: onShowVisualiser((device) => {
+				const id = visualiserPaneId(device)
+				if (paneIds().includes(id)) {
+					solo = null
+					focus(id)
+				}
+			})
 	let destroyed = false
 	return {
 		destroy() {
@@ -821,6 +886,7 @@ export function createChainWorkspace(
 			windows?.destroy()
 			surfaceViewport.destroy()
 			removeSurfaceTriggers()
+			removeShowVisualiser?.()
 			if (scrollFrame !== null) {
 				cancelAnimationFrame(scrollFrame)
 			}
@@ -836,6 +902,10 @@ export function createChainWorkspace(
 			for (const view of views.values()) {
 				view.destroy()
 			}
+			for (const { pane } of visualisers.values()) {
+				pane.destroy()
+			}
+			visualisers.clear()
 			if (timeline && timelineHome) {
 				timeline.classList.remove("timeline-pane", "chain-front")
 				timeline.removeAttribute("role")

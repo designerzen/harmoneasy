@@ -551,6 +551,50 @@ main > #recordings {
 	}
 }
 
+/* A canvas visualiser fills its pane; the canvas follows the pane's size. */
+.chains-stacked > :where(.visualiser-pane) {
+	grid-area: 1 / 1;
+}
+.chains-stacked > .visualiser-pane {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	height: var(--chain-pane-height);
+	min-height: 0;
+	min-width: 0;
+	background: var(--col-surface-sunken);
+
+	&[hidden] {
+		display: none;
+	}
+	.visualiser-pane-host {
+		flex: 1;
+		min-height: 0;
+		min-width: 0;
+		position: relative;
+		overflow: hidden;
+
+		> canvas,
+		> * {
+			display: block;
+			width: 100%;
+			height: 100%;
+		}
+	}
+}
+.visualiser-settings {
+	display: grid;
+	gap: 0.5rem;
+	padding: 0.5rem;
+	min-width: 0;
+
+	.visualiser-settings-note {
+		margin: 0;
+		font-size: var(--text-sm);
+		color: var(--col-muted);
+	}
+}
+
 #graph > .chains-stacked {
 	padding: 0;
 	gap: 0;

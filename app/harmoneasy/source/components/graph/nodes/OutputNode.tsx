@@ -1,4 +1,7 @@
 import { DeviceGui } from "../DeviceGui"
+import { VisualiserSettings } from "../VisualiserSettings"
+import { opensInTab } from "audiobus/io/output-definitions"
+import { subscribeVisualiserDisplay } from "../visualiser-panes"
 import { NodeCornerResizer } from "../NodeCornerResizer"
 import { deviceDescription } from "../element-icons"
 import { DeviceTitleBar } from "../DeviceTitleBar"
@@ -69,6 +72,7 @@ export function OutputNode(props: any) {
 		}
 	}, [output, chain])
 
+	const inTab = useSyncExternalStore(subscribeVisualiserDisplay, () => opensInTab(output))
 	const [isDynamicGui, setIsDynamicGui] = useState(false)
 	const isVertical = props.data?.layoutMode === "vertical"
 	const isFullscreen = props.data?.isFullscreen || false
@@ -120,12 +124,16 @@ export function OutputNode(props: any) {
 			<p className="sr-only">{props.data.label}</p>
 
 			{/* Injected content from the nodes */}
-			<DeviceGui
-				device={output}
-				expanded={isFullscreen}
-				disabled={hasControls && !isConnected}
-				onDynamicChange={setIsDynamicGui}
-			/>
+			{inTab ? (
+				<VisualiserSettings device={output} />
+			) : (
+				<DeviceGui
+					device={output}
+					expanded={isFullscreen}
+					disabled={hasControls && !isConnected}
+					onDynamicChange={setIsDynamicGui}
+				/>
+			)}
 
 			{!isFullscreen && (
 				<Handle

@@ -17,6 +17,9 @@ import {
 } from "../source/components/graph/chain-workspace"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
 import { readPresets } from "../source/components/graph/saved-presets"
+import { defineDevice, deviceId } from "audiobus/io/device-definition"
+import { isCanvasVisualiser } from "audiobus/io/output-definitions"
+import { mountVisualiserSettings } from "../source/components/graph/visualiser-panes"
 
 let workspace: ReturnType<typeof createChainWorkspace> | undefined
 let frames: (() => void)[]
@@ -601,4 +604,86 @@ it("clears insertion markers after leaving or cancelling a drag and ignores exte
 	target.dispatchEvent(new MouseEvent(EVENT_DROP, { bubbles: true }))
 	expect(tabIds()).toEqual(["one", "two", "timeline"])
 	expect(save).not.toHaveBeenCalled()
+})
+const destroyGui = vi.fn(async () => {})
+function visualiserDevice(createGui = vi.fn(async () => document.createElement("canvas"))) {
+	const device = Object.assign(new EventTarget(), {
+		name: "Butterchurn",
+		isConnected: true,
+		createGui,
+		destroyGui,
+		noteOn() {},
+		noteOff() {}
+	})
+	defineDevice(device, { factory: "output", type: "butterchurn" }, "viz-1")
+	return device
+}
+const addDevice = (manager: any, device: object) => {
+	manager.devices.push({ id: deviceId(device), device, direction: "output", chains: new Set() })
+	manager.dispatchEvent(new Event(EVENT_CHAINS_UPDATED))
+}
+
+it("flags only definitions that are canvas visualisers", () => {
+	expect(isCanvasVisualiser(visualiserDevice())).toBe(true)
+	const monitor = Object.assign(new EventTarget(), { name: "Monitor", noteOn() {}, noteOff() {} })
+	defineDevice(monitor, { factory: "output", type: "note-monitor" })
+	expect(isCanvasVisualiser(monitor)).toBe(false)
+	expect(isCanvasVisualiser({})).toBe(false)
+})
+
+it("adds a pinnable visualiser tab that mounts only while shown and goes when the device is removed", async () => {
+	const { manager } = mount()
+	const createGui = vi.fn(async () => document.createElement("canvas"))
+	const device = visualiserDevice(createGui)
+	addDevice(manager, device)
+	const id = `visualiser:${deviceId(device)}`
+	expect(tabIds()).toEqual(["one", "two", id, "timeline"])
+	const tab = document.getElementById(`chain-tab-${id}`)!
+	expect(tab.textContent).toBe("Butterchurn")
+	expect(tab.parentElement!.classList.contains("chain-tab-visualiser")).toBe(true)
+	expect(tab.parentElement!.querySelector(".chain-tab-remove, .chain-tab-window")).toBeNull()
+	const pane = document.getElementById(`visualiser-pane-${id}`)!
+	expect(pane.hidden).toBe(true)
+	expect(createGui).not.toHaveBeenCalled()
+	tab.click()
+	await vi.waitFor(() => expect(pane.querySelector("canvas")).not.toBeNull())
+	expect(pane.hidden).toBe(false)
+	document.getElementById("chain-tab-one")!.click()
+	expect(pane.hidden).toBe(true)
+	await vi.waitFor(() => expect(destroyGui).toHaveBeenCalledOnce())
+	expect(pane.querySelector("canvas")).toBeNull()
+	// Pinned, it stays on screen beside the chain.
+	document.getElementById(`chain-pin-${id}`)!.click()
+	expect(pane.hidden).toBe(false)
+	expect(document.getElementById("iochain-one")!.hidden).toBe(false)
+	manager.devices.length = 0
+	manager.dispatchEvent(new Event(EVENT_CHAINS_UPDATED))
+	expect(tabIds()).toEqual(["one", "two", "timeline"])
+	expect(document.getElementById(`visualiser-pane-${id}`)).toBeNull()
+})
+
+it("ignores a saved layout that names a visualiser that no longer exists", () => {
+	mount({ saved: { panes: ["visualiser:gone", "two"], focused: 0, split: "row", solo: null } })
+	expect(document.getElementById("iochain-two")!.hidden).toBe(false)
+	expect(document.querySelector(".visualiser-pane")).toBeNull()
+})
+
+it("shows settings in the node without building the visualiser, and its button focuses the tab", async () => {
+	const { manager } = mount()
+	const createGui = vi.fn(async () => document.createElement("canvas"))
+	const device = visualiserDevice(createGui)
+	addDevice(manager, device)
+	const host = document.createElement("div")
+	const release = mountVisualiserSettings(device, host)
+	expect(host.querySelector("canvas")).toBeNull()
+	host.querySelector("button")!.click()
+	expect(
+		document
+			.getElementById(`chain-tab-visualiser:${deviceId(device)}`)!
+			.getAttribute("aria-selected")
+	).toBe("true")
+	release()
+	await Promise.resolve()
+	expect(createGui).toHaveBeenCalledTimes(1)
+	expect(host.childElementCount).toBe(0)
 })

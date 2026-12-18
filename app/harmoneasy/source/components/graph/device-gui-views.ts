@@ -15,7 +15,9 @@ export const GUI_PRIORITY = {
 	/** A panel on a control surface inside the graph. */
 	surface: 1,
 	/** A view the performer opened over the graph: an expanded node or surface, an audition. */
-	focused: 2
+	focused: 2,
+	/** A workspace tab of its own, where a canvas visualiser is shown instead of its graph node. */
+	tab: 3
 } as const
 
 const FIXED_GUI_SELECTOR = ".webclap-gui, [data-fixed-size], iframe"

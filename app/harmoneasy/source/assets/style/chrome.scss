@@ -495,6 +495,15 @@
 	.chain-tab-timeline {
 		--tab-hue: 75;
 	}
+	.chain-tab-visualiser {
+		--tab-hue: 150;
+	}
+	.chain-tab-visualiser [role="tab"] {
+		padding-right: 0.75rem;
+		&::before {
+			content: "◈ " / "";
+		}
+	}
 	.chain-tab-timeline [role="tab"] {
 		padding-right: calc(var(--control-height) + 0.5rem);
 		&::before {

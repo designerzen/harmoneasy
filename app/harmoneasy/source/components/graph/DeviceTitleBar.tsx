@@ -14,6 +14,8 @@ import {
 import { openNodeSettings, type NodeMenuAction } from "./node-menu"
 import { globalMenuAction } from "./global-setting"
 import { surfaceControlsAction } from "./control-surfaces"
+import { subscribeVisualiserDisplay, visualiserMenuAction } from "./visualiser-panes"
+import { visualiserDisplay } from "audiobus/io/output-definitions"
 import { useChain } from "./ChainContext"
 import { deviceDescription, deviceIcon } from "./element-icons"
 import { resolveDeviceInfo } from "./node-info-guide"
@@ -96,12 +98,16 @@ export function DeviceTitleBar({
 		},
 		() => (inputs ? undefined : (device as IAudioOutput).settingsMenuLabel)
 	)
+	const display = useSyncExternalStore(subscribeVisualiserDisplay, () =>
+		inputs ? undefined : visualiserDisplay(device)
+	)
 	const actions = useMemo<NodeMenuAction[]>(
 		() => [
 			globalMenuAction(device.name, global, (next) =>
 				ioManager.setDeviceGlobal(chain, device, direction, next)
 			),
 			surfaceControlsAction(chain, device),
+			...(inputs ? [] : [visualiserMenuAction(chain, device)].filter((action) => action !== undefined)),
 			...(inputs
 				? []
 				: [
@@ -136,7 +142,7 @@ export function DeviceTitleBar({
 						}
 					])
 		],
-		[inputs, device, settingsLabel, channelsLabel, global, ioManager, chain, direction]
+		[inputs, device, settingsLabel, channelsLabel, global, ioManager, chain, direction, display]
 	)
 	return (
 		<>
