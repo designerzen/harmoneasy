@@ -5,6 +5,7 @@ import {
 	COMPOSER_NOTE,
 	COMPOSER_PHRASE,
 	COMPOSER_STATE_CHANGE,
+	FAMILIES,
 	type Phrase
 } from "audiobus-input-composer"
 import type { LyricLine } from "lyrics-generator/src/index.ts"
@@ -301,13 +302,21 @@ describe("Lyrics output on screen", () => {
 describe("Lyrics as the voices' input", () => {
 	function voice(own = "Hello there") {
 		let live: string | undefined
+		let feeling: { emotion?: string; intensity?: number } | undefined
 		return {
 			uuid: "voice",
-			singLyrics: (text: string | undefined) => {
+			singLyrics: (
+				text: string | undefined,
+				felt?: { emotion?: string; intensity?: number }
+			) => {
 				live = text
+				feeling = felt
 			},
 			get lyrics() {
 				return live ?? own
+			},
+			get feeling() {
+				return feeling
 			},
 			get own() {
 				return own
@@ -355,6 +364,9 @@ describe("Lyrics as the voices' input", () => {
 		await settle()
 		expect(singer.lyrics).not.toBe("Hello there")
 		expect(singer.lyrics.length).toBeGreaterThan(0)
+		// with the feeling of its section, so a voice can sing it in that mood
+		expect(FAMILIES).toContain(singer.feeling?.emotion)
+		expect(singer.feeling?.intensity).toBeGreaterThanOrEqual(0)
 		unlink()
 		expect(singer.lyrics).toBe("Hello there")
 		output.destroy()

@@ -9,6 +9,9 @@ export interface LyricsLineDetail {
 	source: IAudioOutput
 	/** The line as a voice reads lyrics: words, with a lone "-" for each extra melisma note. */
 	text: string
+	/** The feeling of the line's section (one of Plutchik's families) and how strongly, 0 to 1. */
+	emotion?: string
+	intensity?: number
 }
 
 export interface LyricsReleaseDetail {

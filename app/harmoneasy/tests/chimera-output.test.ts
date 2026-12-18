@@ -15,8 +15,13 @@ import {
 } from "audiobus-output-chimera/engine"
 import OutputChimera, {
 	EVENT_CONFIGURATION_CHANGED,
+	EVENT_MOOD,
+	EVENT_SINGING,
 	EVENT_SYLLABLES
 } from "audiobus-output-chimera/output"
+import { fitSong, phraseSize } from "audiobus-output-chimera/fit"
+import { MOODS, moodForEmotion } from "audiobus-output-chimera/moods"
+import { tunes } from "audiobus-output-chimera/tunes"
 import {
 	DEFAULT_LYRICS,
 	DEFAULT_LYRICS_OF,
@@ -143,6 +148,52 @@ describe("Chimera settings", () => {
 	it("scales the breath with velocity", () => {
 		expect(breathFor(96)).toBeCloseTo(1.02)
 		expect(breathFor(20)).toBeLessThan(breathFor(127))
+	})
+})
+
+describe("Chimera moods", () => {
+	it("lists the moods, then the demo songs they do not borrow, with their own words", () => {
+		const all = tunes()
+		expect(all.slice(0, MOODS.length).map((t) => t.id)).toEqual(MOODS.map((m) => m.id))
+		const songs = all.slice(MOODS.length)
+		expect(songs.length).toBeGreaterThan(0)
+		for (const song of songs) {
+			expect(song.id.startsWith("song:")).toBe(true)
+			expect(song.lyrics).toBeTruthy()
+		}
+		expect(songs.some((s) => s.name === "Twinkle, twinkle")).toBe(false)
+	})
+
+	it("gives every feeling a mood", () => {
+		for (const emotion of [
+			"joy",
+			"trust",
+			"fear",
+			"surprise",
+			"sadness",
+			"disgust",
+			"anger",
+			"anticipation"
+		]) {
+			expect(moodForEmotion(emotion), emotion).toBeDefined()
+		}
+		expect(moodForEmotion("boredom")).toBeUndefined()
+	})
+
+	it("fits any words to a tune without changing its phrases' lengths", () => {
+		for (const tune of tunes().slice(0, MOODS.length)) {
+			const syllables = lyricsToSyllables(
+				"Hello there, I am a voice made of air.\nAnd I sing all day long, and I sing all night through",
+				"en"
+			)
+			const { notes, from } = fitSong(tune, syllables, 0)
+			expect(notes.length, tune.id).toBe(from.length)
+			// every syllable is sung, in order
+			expect(new Set(from).size).toBe(syllables.length)
+			expect(from).toEqual([...from].sort((a, b) => a - b))
+			expect(notes.at(-1)!.syl.phraseEnd).toBe(true)
+			expect(phraseSize(tune)).toBeGreaterThan(0)
+		}
 	})
 })
 
@@ -358,6 +409,95 @@ describe("Chimera output", () => {
 		expect(device.getControlValue("lyrics")).toBe("hey")
 	})
 
+	it("colours the voice with the mood's delivery, and follows a lyric input's feeling", async () => {
+		const { device, posted } = output({ tension: 0.5, roughness: 0.1 })
+		await device.connect()
+		const source = () => posted.filter((m) => m.type === "source").at(-1).values
+		device.configure({ mood: "fierce" })
+		expect(source().tension).toBeCloseTo(0.75)
+		expect(source().roughness).toBeCloseTo(0.35)
+		// the sliders keep their own values
+		expect(device.options.tension).toBe(0.5)
+		const configured = vi.fn()
+		const moods = vi.fn()
+		device.addEventListener(EVENT_CONFIGURATION_CHANGED, configured)
+		device.addEventListener(EVENT_MOOD, moods)
+		device.singLyrics("so blue tonight", { emotion: "sadness", intensity: 0.5 })
+		expect(device.mood).toBe("somber")
+		expect(device.liveMood).toBe("somber")
+		expect(source().tension).toBeCloseTo(0.4)
+		device.singLyrics("so blue tonight", { emotion: "sadness", intensity: 1 })
+		expect(source().tension).toBeCloseTo(0.3)
+		device.singLyrics(undefined)
+		expect(device.mood).toBe("fierce")
+		expect(source().tension).toBeCloseTo(0.75)
+		expect(moods).toHaveBeenCalledTimes(3)
+		expect(configured).not.toHaveBeenCalled()
+		expect(device.options.mood).toBe("fierce")
+	})
+
+	it("puts a demo song's words in the lyrics and gives the typed ones back for a mood", async () => {
+		const { device } = output({ lyrics: "my own words", lang: "fi" })
+		await device.connect()
+		const song = tunes().find((t) => t.lyrics)!
+		device.configure({ mood: song.id })
+		expect(device.options.lyrics).toBe(song.lyrics)
+		expect(device.options.lang).toBe("en")
+		expect(device.syllables.length).toBeGreaterThan(0)
+		device.configure({ mood: "joyful" })
+		expect(device.options).toMatchObject({ lyrics: "my own words", lang: "fi", mood: "joyful" })
+		device.configure({ mood: "song:nothing like it" })
+		expect(device.options.lyrics).toBe("my own words")
+		device.configure({ mood: "nonsense" })
+		expect(device.options.mood).toBe("song:nothing like it")
+	})
+
+	it("reads Spanish in the accent chosen", async () => {
+		const { device } = output({ lang: "es", lyrics: "mismo" })
+		await device.connect()
+		const before = device.syllables.map((s) => s.text).join("")
+		device.configure({ dialect: "rioplatense" })
+		expect(device.options.dialect).toBe("rioplatense")
+		expect(device.syllables.map((s) => s.text).join("")).toBe(before)
+		device.configure({ dialect: "nowhere" as never })
+		expect(device.options.dialect).toBe("rioplatense")
+	})
+
+	it("sings the lyrics to the mood's tune until stopped or a note is played", async () => {
+		vi.useFakeTimers()
+		try {
+			const { device, posted } = output({ lyrics: "one two three four", mood: "joyful" })
+			await device.connect()
+			const singing = vi.fn()
+			device.addEventListener(EVENT_SINGING, singing)
+			await device.sing()
+			expect(device.singing).toBe(true)
+			expect(device.cursor).toBe(0)
+			const onsets = () => gestures(posted).length
+			const first = onsets()
+			expect(first).toBeGreaterThan(0)
+			await vi.advanceTimersByTimeAsync(2000)
+			expect(onsets()).toBeGreaterThan(first)
+			expect(device.cursor).toBeGreaterThan(0)
+			// the whole phrase, its breath out, and done
+			await vi.advanceTimersByTimeAsync(10_000)
+			expect(device.singing).toBe(false)
+			expect(singing).toHaveBeenCalledTimes(2)
+			await device.sing()
+			expect(device.singing).toBe(true)
+			await device.noteOn(60)
+			expect(device.singing).toBe(false)
+			device.noteOff(60)
+			await device.sing()
+			device.stopSinging()
+			expect(device.singing).toBe(false)
+			await vi.advanceTimersByTimeAsync(10_000)
+			expect(device.singing).toBe(false)
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
 	it("draws a GUI whose controls configure the voice and show the next syllable", async () => {
 		const { device } = output({ lyrics: "one two three" })
 		await device.connect()
@@ -374,8 +514,21 @@ describe("Chimera output", () => {
 		expect(device.options.lyrics).toBe("one two")
 		expect(strip.children.length).toBe(2)
 		expect(strip.children.length).toBe(device.syllables.length)
-		expect(element.querySelectorAll("ag-slider").length).toBe(7)
-		expect(element.querySelectorAll("ag-select").length).toBe(2)
+		expect(element.querySelectorAll("ag-slider").length).toBe(8)
+		// voice, language, Spanish accent (shown for Spanish only) and mood
+		expect(element.querySelectorAll("ag-select").length).toBe(4)
+		const accent = [...element.querySelectorAll<HTMLElement>("ag-select")].find((field) =>
+			field.textContent?.includes("Spanish accent")
+		)!
+		expect(accent.hidden).toBe(true)
+		device.configure({ lang: "es" })
+		expect(accent.hidden).toBe(false)
+		const sing = element.querySelector<HTMLButtonElement>(".chimera-sing")!
+		expect(sing.textContent).toBe("Sing")
+		sing.click()
+		expect(sing.getAttribute("aria-pressed")).toBe("true")
+		sing.click()
+		expect(sing.textContent).toBe("Sing")
 		await device.destroyGui()
 		expect(element.isConnected).toBe(false)
 	})

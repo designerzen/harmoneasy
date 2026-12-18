@@ -1083,7 +1083,11 @@
 	{
 		"name": "audiobus-output-chimera",
 		"version": "0.1.0",
-		"authors": ["Jameson Hodge (Chimera)", "Carnegie Mellon University (CMUdict)"],
+		"authors": [
+			"Jameson Hodge (Chimera)",
+			"Carnegie Mellon University (CMUdict)",
+			"mozillazg (pinyin-data, phrase-pinyin-data)"
+		],
 		"license": "MIT",
 		"url": "https://github.com/designerzen/audiobus-output-chimera.git"
 	},

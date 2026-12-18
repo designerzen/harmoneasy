@@ -299,7 +299,12 @@ export default class OutputLyrics extends EventTarget implements IAudioOutput {
 		}
 		lyricsBus.dispatchEvent(
 			new CustomEvent<LyricsLineDetail>(EVENT_LYRICS_LINE, {
-				detail: { source: this, text: singableText(line.line) }
+				detail: {
+					source: this,
+					text: singableText(line.line),
+					emotion: line.section.emotion,
+					intensity: line.section.intensity
+				}
 			})
 		)
 	}

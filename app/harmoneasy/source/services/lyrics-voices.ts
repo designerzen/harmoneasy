@@ -10,10 +10,10 @@ import {
 
 /**
  * A voice that can sing words handed to it by a lyric input without saving them as its own
- * (Chimera, for one). Undefined gives it its own words back.
+ * (Chimera, for one), in the mood of their feeling. Undefined gives it its own words back.
  */
 export interface LyricsSink {
-	singLyrics(text: string | undefined): void
+	singLyrics(text: string | undefined, feeling?: { emotion?: string; intensity?: number }): void
 }
 
 export const singsLyrics = (output: unknown): output is IAudioOutput & LyricsSink =>
@@ -21,7 +21,8 @@ export const singsLyrics = (output: unknown): output is IAudioOutput & LyricsSin
 
 /**
  * A lyrics output is the lyric input of the voices it shares a chain with: they hear the same
- * notes, so each line it writes is handed to them just before it is sung. When the lyrics output
+ * notes, so each line it writes is handed to them just before it is sung, with its section's
+ * feeling (Chimera sings it in the matching mood). When the lyrics output
  * leaves, stops feeding, or the voice leaves its chains, the voice sings its own words again.
  * Nothing is saved: the voices' settings never change.
  */
@@ -52,7 +53,8 @@ export function linkLyricsToVoices(manager: IOChainManager): () => void {
 	lyricsBus.addEventListener(
 		EVENT_LYRICS_LINE,
 		(event) => {
-			const { source, text } = (event as CustomEvent<LyricsLineDetail>).detail
+			const { source, text, emotion, intensity } = (event as CustomEvent<LyricsLineDetail>)
+				.detail
 			const voices = voicesWith(source)
 			for (const [voice, feeder] of fed) {
 				if (feeder === source && !voices.has(voice)) {
@@ -66,7 +68,7 @@ export function linkLyricsToVoices(manager: IOChainManager): () => void {
 					continue
 				}
 				fed.set(voice, source)
-				voice.singLyrics(text)
+				voice.singLyrics(text, { emotion, intensity })
 			}
 		},
 		{ signal: listeners.signal }
