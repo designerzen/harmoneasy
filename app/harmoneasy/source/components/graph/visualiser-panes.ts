@@ -71,10 +71,16 @@ export function visualiserMenuAction(chain: EventTarget, device: any): NodeMenuA
 		label: `Visualiser: ${inTab ? "In tab" : "In graph"}`,
 		icon: "Visualiser",
 		run() {
-			const setting = gadgetSwitch("Show in its own tab", visualiserDisplay(device) === "tab", (next) => {
-				chooseVisualiserDisplay(chain, device, next ? "tab" : "graph")
-				announceLive(`${device.name} now shows in ${next ? "its own tab" : "the graph"}.`)
-			})
+			const setting = gadgetSwitch(
+				"Show in its own tab",
+				visualiserDisplay(device) === "tab",
+				(next) => {
+					chooseVisualiserDisplay(chain, device, next ? "tab" : "graph")
+					announceLive(
+						`${device.name} now shows in ${next ? "its own tab" : "the graph"}.`
+					)
+				}
+			)
 			openNodeSettings(`${device.name}: display`, setting.host)
 		}
 	}

@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest"
 import {
 	EVENT_CHAINS_UPDATED,
+	EVENT_CONFIGURATION_CHANGED,
 	EVENT_CHAIN_ACTIVE_CHANGED,
 	EVENT_KEY_DOWN,
 	EVENT_CHANGE,
@@ -17,9 +18,12 @@ import {
 } from "../source/components/graph/chain-workspace"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
 import { readPresets } from "../source/components/graph/saved-presets"
-import { defineDevice, deviceId } from "audiobus/io/device-definition"
-import { isCanvasVisualiser } from "audiobus/io/output-definitions"
-import { mountVisualiserSettings } from "../source/components/graph/visualiser-panes"
+import { defineDevice, deviceDefinition, deviceId } from "audiobus/io/device-definition"
+import { isVisualiser, opensInTab, setVisualiserDisplay } from "audiobus/io/output-definitions"
+import {
+	chooseVisualiserDisplay,
+	mountVisualiserSettings
+} from "../source/components/graph/visualiser-panes"
 
 let workspace: ReturnType<typeof createChainWorkspace> | undefined
 let frames: (() => void)[]
@@ -623,12 +627,45 @@ const addDevice = (manager: any, device: object) => {
 	manager.dispatchEvent(new Event(EVENT_CHAINS_UPDATED))
 }
 
-it("flags only definitions that are canvas visualisers", () => {
-	expect(isCanvasVisualiser(visualiserDevice())).toBe(true)
+it("opens heavy visualisers in a tab by default and honours a per-device choice both ways", () => {
+	const heavy = visualiserDevice()
+	expect(isVisualiser(heavy)).toBe(true)
+	expect(opensInTab(heavy)).toBe(true)
+	setVisualiserDisplay(heavy, "graph")
+	expect(opensInTab(heavy)).toBe(false)
+	expect(deviceDefinition(heavy).options?.displayIn).toBe("graph")
+	setVisualiserDisplay(heavy, "tab")
+	expect(opensInTab(heavy)).toBe(true)
 	const monitor = Object.assign(new EventTarget(), { name: "Monitor", noteOn() {}, noteOff() {} })
 	defineDevice(monitor, { factory: "output", type: "note-monitor" })
-	expect(isCanvasVisualiser(monitor)).toBe(false)
-	expect(isCanvasVisualiser({})).toBe(false)
+	expect(isVisualiser(monitor)).toBe(true)
+	expect(opensInTab(monitor)).toBe(false)
+	setVisualiserDisplay(monitor, "tab")
+	expect(opensInTab(monitor)).toBe(true)
+	const other = Object.assign(new EventTarget(), { name: "Drone", noteOn() {}, noteOff() {} })
+	defineDevice(other, { factory: "output", type: "recorder" })
+	expect(isVisualiser(other)).toBe(false)
+	expect(opensInTab(other)).toBe(false)
+	expect(opensInTab({})).toBe(false)
+})
+
+it("moves a visualiser between its tab and its node when the setting changes", async () => {
+	const { manager } = mount()
+	const device = visualiserDevice()
+	addDevice(manager, device)
+	const id = `visualiser:${deviceId(device)}`
+	expect(document.getElementById(`chain-tab-${id}`)).not.toBeNull()
+	document.getElementById(`chain-tab-${id}`)!.click()
+	const chain = manager.entries[0][1]
+	chain.addEventListener(EVENT_CONFIGURATION_CHANGED, () =>
+		manager.dispatchEvent(new Event(EVENT_CHAINS_UPDATED))
+	)
+	chooseVisualiserDisplay(chain, device, "graph")
+	expect(tabIds()).toEqual(["one", "two", "timeline"])
+	expect(document.getElementById(`visualiser-pane-${id}`)).toBeNull()
+	await vi.waitFor(() => expect(destroyGui).toHaveBeenCalled())
+	chooseVisualiserDisplay(chain, device, "tab")
+	expect(tabIds()).toEqual(["one", "two", id, "timeline"])
 })
 
 it("adds a pinnable visualiser tab that mounts only while shown and goes when the device is removed", async () => {
@@ -683,7 +720,7 @@ it("shows settings in the node without building the visualiser, and its button f
 			.getAttribute("aria-selected")
 	).toBe("true")
 	release()
-	await Promise.resolve()
-	expect(createGui).toHaveBeenCalledTimes(1)
+	// Only the tab's pane builds the GUI, never the node's settings.
+	await vi.waitFor(() => expect(createGui).toHaveBeenCalledTimes(1))
 	expect(host.childElementCount).toBe(0)
 })

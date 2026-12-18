@@ -107,7 +107,9 @@ export function DeviceTitleBar({
 				ioManager.setDeviceGlobal(chain, device, direction, next)
 			),
 			surfaceControlsAction(chain, device),
-			...(inputs ? [] : [visualiserMenuAction(chain, device)].filter((action) => action !== undefined)),
+			...(inputs
+				? []
+				: [visualiserMenuAction(chain, device)].filter((action) => action !== undefined)),
 			...(inputs
 				? []
 				: [

@@ -23,6 +23,7 @@ it("restricts React imports to graph rendering and its node integration", () => 
 		"components/graph/AudioSignalEdge.tsx",
 		"components/graph/SectionDividers.tsx",
 		"components/graph/DeviceGui.tsx",
+		"components/graph/VisualiserSettings.tsx",
 		"components/graph/DeviceTitleBar.tsx",
 		"components/graph/ElementIcon.tsx",
 		"components/graph/MinimiseButton.tsx",
