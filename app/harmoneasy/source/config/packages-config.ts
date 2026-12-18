@@ -26,7 +26,7 @@ export const PACKAGES: PackageInfo[] = [
 	},
 	{
 		name: "audiobus-input-composer",
-		version: "0.6.0",
+		version: "0.7.0",
 		description:
 			"A theory-guided symbolic music composer and Plutchik web component for AudioBus",
 		repo: "https://github.com/designerzen/audiobus-input-composer.git"
@@ -91,8 +91,8 @@ export const PACKAGES: PackageInfo[] = [
 		name: "lyrics-generator",
 		version: "0.1.0",
 		description:
-			"Procedural, genre-aware lyrics steered by Plutchik's emotion star and fitted to composer songs",
-		repo: "https://github.com/designerzen/lyrics-generator.git"
+			"Procedural, genre-aware lyrics steered by Plutchik's emotion star and fitted to audiobus-input-composer songs",
+		repo: "https://github.com/designerzen/harmoneasy"
 	},
 	{
 		name: "pitfalls",
