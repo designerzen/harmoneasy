@@ -8,6 +8,7 @@ import { pinkTromboneOutput } from "audiobus-output-pink-trombone"
 import { voiceWorkshopOutput } from "audiobus-output-voice-workshop"
 import { vaporisateurInstrument } from "audiobus-output-opendaw-vaporisateur"
 import { klattschOutput } from "./libs/klattsch-output"
+import { lyricsOutput } from "./libs/lyrics-output"
 import { registerXrDaw } from "./libs/xr-daw"
 
 /** Supply audiobus with what it leaves to the host: a control renderer and optional engines. */
@@ -29,5 +30,6 @@ export function configureAudiobus(): void {
 		}
 	})
 	registerOutput(klattschOutput)
+	registerOutput(lyricsOutput)
 	registerInstrument(vaporisateurInstrument)
 }

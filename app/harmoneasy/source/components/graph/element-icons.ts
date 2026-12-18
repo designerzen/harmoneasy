@@ -9,6 +9,7 @@ import type { CHIMERA_OUTPUT_ID } from "audiobus-output-chimera"
 import type { PINK_TROMBONE_OUTPUT_ID } from "audiobus-output-pink-trombone"
 import type { VOICE_WORKSHOP_OUTPUT_ID } from "audiobus-output-voice-workshop"
 import type { KLATTSCH_OUTPUT_ID } from "../../libs/klattsch-output"
+import type { LYRICS_OUTPUT_ID } from "../../libs/lyrics-output"
 import { MIDI_DEVICE_PROFILES } from "audiobus/hardware/midi-devices/device-profiles"
 import { INSTRUMENTS } from "audiobus/instruments/instrument-types"
 
@@ -92,7 +93,8 @@ const OUTPUT_ICONS: Record<
 	| typeof PINK_TROMBONE_OUTPUT_ID
 	| typeof VOICE_WORKSHOP_OUTPUT_ID
 	| typeof CHIMERA_OUTPUT_ID
-	| typeof KLATTSCH_OUTPUT_ID,
+	| typeof KLATTSCH_OUTPUT_ID
+	| typeof LYRICS_OUTPUT_ID,
 	string
 > = {
 	"fretboard-guide": "keyboard",
@@ -130,6 +132,7 @@ const OUTPUT_ICONS: Record<
 	"voice-workshop": "speech",
 	chimera: "speech",
 	klattsch: "speech",
+	lyrics: "speech",
 	notation: "notation",
 	"spectrum-analyser": "spectrum",
 	"speech-synthesis": "speech",

@@ -1081,6 +1081,13 @@
 		"url": "https://github.com/designerzen/audiobus-output-chimera.git"
 	},
 	{
+		"name": "lyrics-generator",
+		"version": "0.1.0",
+		"authors": ["designerzen"],
+		"license": "",
+		"url": "https://github.com/designerzen/lyrics-generator.git"
+	},
+	{
 		"name": "audiobus-output-opendaw-vaporisateur",
 		"version": "0.1.0",
 		"authors": [],

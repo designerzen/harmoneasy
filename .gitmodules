@@ -50,3 +50,7 @@
 	path = packages/audiobus-output-chimera
 	url = https://github.com/designerzen/audiobus-output-chimera.git
 	branch = main
+[submodule "packages/lyrics-generator"]
+	path = packages/lyrics-generator
+	url = https://github.com/designerzen/lyrics-generator.git
+	branch = main

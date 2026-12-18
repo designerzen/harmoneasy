@@ -72,6 +72,7 @@
 		"audiobus-output-opendaw-vaporisateur": "workspace:^",
 		"audiobus-output-pink-trombone": "workspace:^",
 		"audiobus-output-voice-workshop": "workspace:^",
+		"lyrics-generator": "workspace:^",
 		"audiotool": "workspace:^",
 		"control-surface": "workspace:^",
 		"electron-updater": "^6.8.11",

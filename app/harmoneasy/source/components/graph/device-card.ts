@@ -6,6 +6,7 @@ import type { CHIMERA_OUTPUT_ID } from "audiobus-output-chimera"
 import type { PINK_TROMBONE_OUTPUT_ID } from "audiobus-output-pink-trombone"
 import type { VOICE_WORKSHOP_OUTPUT_ID } from "audiobus-output-voice-workshop"
 import type { KLATTSCH_OUTPUT_ID } from "../../libs/klattsch-output"
+import type { LYRICS_OUTPUT_ID } from "../../libs/lyrics-output"
 import { elementDescription, elementIcon } from "./element-icons"
 import type { ClassifiedChoice } from "./device-filters"
 import { OUTPUT_DEFINITIONS } from "audiobus/io/output-definitions"
@@ -290,7 +291,8 @@ export const OUTPUT_GUIDANCE: Record<
 	| typeof PINK_TROMBONE_OUTPUT_ID
 	| typeof VOICE_WORKSHOP_OUTPUT_ID
 	| typeof CHIMERA_OUTPUT_ID
-	| typeof KLATTSCH_OUTPUT_ID,
+	| typeof KLATTSCH_OUTPUT_ID
+	| typeof LYRICS_OUTPUT_ID,
 	Guidance
 > = {
 	protocol: guide(
@@ -547,6 +549,12 @@ export const OUTPUT_GUIDANCE: Record<
 		"Speak editable phoneme sequences at the pitch of incoming MIDI notes.",
 		"Retro robot voices, singing chords and phoneme experiments; use Speak to audition.",
 		audio + " A browser with AudioWorklet support."
+	),
+	lyrics: guide(
+		"♪",
+		"Write lyrics to the music and show them as karaoke subtitles, syllable by syllable.",
+		"Sing-alongs and vocal lines: with a Composer in the chain the words fit its melody and follow its phrases; with other inputs each note sings the next syllable. Voice outputs such as Chimera in the same chain sing the words.",
+		"Incoming note events, best from a Composer. Does not produce sound by itself."
 	),
 	notation: guide(
 		"♫",

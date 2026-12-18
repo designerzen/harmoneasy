@@ -225,6 +225,24 @@ describe("Chimera output", () => {
 		expect(device.cursor).toBe(0)
 	})
 
+	it("sings words from a lyric input without changing or saving its own", async () => {
+		const { device } = output({ lyrics: "la la" })
+		await device.connect()
+		const configured = vi.fn()
+		device.addEventListener(EVENT_CONFIGURATION_CHANGED, configured)
+		await device.noteOn(60, 100)
+		device.noteOff(60)
+		device.singLyrics("golden harbour lights")
+		expect(device.liveLyrics).toBe("golden harbour lights")
+		expect(device.cursor).toBe(0)
+		expect(device.syllables.map((s) => s.text).join("")).toMatch(/gold/i)
+		expect(device.options.lyrics).toBe("la la")
+		expect(configured).not.toHaveBeenCalled()
+		device.singLyrics(undefined)
+		expect(device.liveLyrics).toBeUndefined()
+		expect(device.syllables.length).toBe(2)
+	})
+
 	it("sings legato over a held note and glides back when the sounding one lets go", async () => {
 		const { device, posted } = output({ lyrics: "la la la" })
 		await device.connect()

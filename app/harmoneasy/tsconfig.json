@@ -44,6 +44,7 @@
 			"audiobus-output-voice-workshop": ["../../packages/audiobus-output-voice-workshop"],
 			"audiobus-output-voice-workshop/*": ["../../packages/audiobus-output-voice-workshop/*"],
 			"audiotool": ["../../packages/audiotool"],
+			"lyrics-generator/*": ["../../packages/lyrics-generator/*"],
 			"audiotool/*": ["../../packages/audiotool/*"],
 			"netronome": ["../../packages/netronome"],
 			"netronome/*": ["../../packages/netronome/*"],

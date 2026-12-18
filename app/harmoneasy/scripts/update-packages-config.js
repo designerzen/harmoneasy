@@ -29,6 +29,7 @@ const PACKAGES = [
 	{ name: "audiobus-output-voice-workshop", dir: "audiobus-output-voice-workshop" },
 	{ name: "audiobus-output-chimera", dir: "audiobus-output-chimera" },
 	{ name: "audiobus-output-aquarium", dir: "audiobus-output-aquarium" },
+	{ name: "lyrics-generator", dir: "lyrics-generator" },
 	{ name: "pitfalls", dir: "pitfalls" }
 ]
 

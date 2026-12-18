@@ -1,0 +1,266 @@
+@use "./contrast" as *;
+
+/**
+ * Lyrics: karaoke subtitles over the app and in the Lyrics node.
+ *
+ * Each syllable is written twice: in the waiting colour, and over it (::after) in the sung
+ * colour, clipped from the right. The sounding syllable unclips over its sung length, so the
+ * colour wipes through it in time with the note. Subtitles sit on the cue backdrop, dark in
+ * every theme, and both colours are chosen to reach AA on it.
+ */
+
+.lyrics-karaoke {
+	--lyrics-emotion: var(--col-cue-fg);
+	--lyrics-wipe: 0.16s;
+
+	display: grid;
+	gap: 0.25em;
+	box-sizing: border-box;
+	padding: 0.45em 0.9em 0.55em;
+	border-radius: var(--radius-lg);
+	background: var(--col-cue-bg);
+	text-align: center;
+	font-family: var(--font-ui);
+	font-weight: 650;
+	line-height: 1.3;
+	@include readable-text(var(--col-cue-bg), var(--col-cue-fg));
+
+	[hidden] {
+		display: none;
+	}
+
+	&[data-empty] {
+		display: none;
+	}
+}
+
+.lyrics-karaoke-label {
+	display: inline-flex;
+	align-items: center;
+	justify-self: center;
+	gap: 0.45em;
+	margin: 0;
+	font-size: max(0.5em, var(--text-xs, 0.75rem));
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	@include readable-text(
+		var(--col-cue-bg),
+		color-mix(in oklch, var(--col-cue-fg) 80%, var(--col-cue-bg))
+	);
+}
+
+.lyrics-emotion-dot {
+	inline-size: 0.7em;
+	block-size: 0.7em;
+	border-radius: 50%;
+	background: var(--lyrics-emotion);
+	box-shadow: 0 0 0 1px color-mix(in oklch, var(--col-cue-fg) 40%, transparent);
+}
+
+.lyrics-karaoke-rows {
+	display: grid;
+	gap: 0.15em;
+	margin: 0;
+}
+
+.lyrics-row {
+	display: block;
+	min-block-size: 1.3em;
+	text-wrap: balance;
+}
+
+.lyrics-line {
+	&[data-spoken] {
+		font-style: italic;
+	}
+
+	// the line to come reads a step back from the one being sung
+	&[data-state="next"] .lyrics-syl {
+		@include readable-text(
+			var(--col-cue-bg),
+			color-mix(in oklch, var(--col-cue-fg) 72%, var(--col-cue-bg))
+		);
+	}
+}
+
+.lyrics-word {
+	white-space: nowrap;
+}
+
+.lyrics-syl {
+	position: relative;
+
+	&::after {
+		content: attr(data-text);
+		position: absolute;
+		inset: 0;
+		clip-path: inset(0 100% 0 0);
+		white-space: nowrap;
+		pointer-events: none;
+		@include readable-text(var(--col-cue-bg), var(--lyrics-emotion));
+	}
+
+	&[data-state="now"]::after {
+		clip-path: inset(0 0 0 0);
+		transition: clip-path var(--lyrics-wipe) linear;
+	}
+
+	&[data-state="sung"]::after {
+		clip-path: inset(0 0 0 0);
+	}
+}
+
+.lyrics-echo {
+	font-size: 0.8em;
+	font-style: italic;
+	font-weight: 500;
+}
+
+.lyrics-count-in {
+	margin: 0;
+	font-size: 0.6em;
+	letter-spacing: 0.3em;
+	@include readable-text(var(--col-cue-bg), var(--lyrics-emotion));
+}
+
+/* On screen: a layer that never takes the pointer, with a zone at the top and the bottom. */
+.lyrics-subtitles {
+	position: fixed;
+	inset: 0;
+	z-index: 950;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	box-sizing: border-box;
+	padding: max(env(safe-area-inset-top), 4.5rem) max(env(safe-area-inset-right), 1rem)
+		max(env(safe-area-inset-bottom), 1.5rem) max(env(safe-area-inset-left), 1rem);
+	pointer-events: none;
+}
+
+.lyrics-subtitles-zone {
+	display: grid;
+	justify-items: center;
+	gap: 0.5rem;
+}
+
+.lyrics-strip {
+	max-inline-size: min(100%, 48ch);
+	box-shadow: 0 0.4em 1.6em oklch(0% 0 0 / 0.35);
+	font-size: clamp(1.4rem, 2.6vw, 2.4rem);
+
+	&[data-size="small"] {
+		font-size: clamp(1.1rem, 1.8vw, 1.6rem);
+	}
+
+	&[data-size="large"] {
+		font-size: clamp(1.8rem, 3.8vw, 3.4rem);
+	}
+}
+
+/* In the node */
+.lyrics-panel {
+	.lyrics-status {
+		margin: 0;
+		font-size: var(--text-sm, 0.8125rem);
+		color: var(--col-muted);
+	}
+
+	.lyrics-title {
+		margin: 0;
+		font-size: var(--text-lg, 1.125rem);
+	}
+
+	.lyrics-hint {
+		grid-column: 1 / -1;
+		margin: 0;
+		font-size: var(--text-sm, 0.8125rem);
+		color: var(--col-muted);
+	}
+}
+
+.lyrics-karaoke-panel {
+	min-block-size: 4.5em;
+	align-content: center;
+	font-size: clamp(1rem, 4cqi, 1.5rem);
+
+	&[data-empty] {
+		display: grid;
+	}
+}
+
+.lyrics-sheet {
+	max-block-size: 16rem;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--col-line);
+	border-radius: var(--radius-md);
+	@include readable(var(--col-surface-sunken), var(--col-fg));
+}
+
+.lyrics-sheet-section {
+	display: flex;
+	align-items: center;
+	gap: 0.45em;
+	margin: 0.75rem 0 0.25rem;
+	font-size: var(--text-xs, 0.75rem);
+	letter-spacing: 0.04em;
+	color: var(--col-muted);
+
+	&:first-child {
+		margin-top: 0;
+	}
+
+	&::before {
+		content: "";
+		inline-size: 0.6em;
+		block-size: 0.6em;
+		border-radius: 50%;
+		background: var(--lyrics-emotion);
+	}
+}
+
+.lyrics-sheet-line {
+	margin: 0;
+	padding: 0.1rem 0.35rem;
+	border-radius: var(--radius-sm);
+
+	&[aria-current] {
+		@include readable(var(--col-accent-soft), var(--col-fg));
+		font-weight: 650;
+	}
+}
+
+.lyrics-sheet-empty {
+	margin: 0;
+	color: var(--col-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lyrics-syl[data-state="now"]::after {
+		transition: none;
+	}
+}
+
+@media (forced-colors: active) {
+	.lyrics-karaoke {
+		border: 1px solid CanvasText;
+		background: Canvas;
+		color: CanvasText;
+	}
+
+	.lyrics-line[data-state="next"] .lyrics-syl,
+	.lyrics-karaoke-label,
+	.lyrics-count-in {
+		color: CanvasText;
+	}
+
+	.lyrics-syl::after {
+		color: Highlight;
+	}
+
+	.lyrics-emotion-dot,
+	.lyrics-sheet-section::before {
+		background: CanvasText;
+	}
+}

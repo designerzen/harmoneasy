@@ -88,6 +88,13 @@ export const PACKAGES: PackageInfo[] = [
 		repo: "https://github.com/designerzen/audiobus-output-aquarium.git"
 	},
 	{
+		name: "lyrics-generator",
+		version: "0.1.0",
+		description:
+			"Procedural, genre-aware lyrics steered by Plutchik's emotion star and fitted to composer songs",
+		repo: "https://github.com/designerzen/lyrics-generator.git"
+	},
+	{
 		name: "pitfalls",
 		version: "0.1.1",
 		description: "Music theory utilities - scales, intervals, chords, and microtonality (EDO)",

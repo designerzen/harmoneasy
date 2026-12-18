@@ -140,6 +140,7 @@ Common output types are listed here. The generated component reference includes 
 | Pink Trombone | `pink-trombone` | Vocal-tract synthesis with speech-like sounds. |
 | Voice Workshop | `voice-workshop` | Physically modelled singing voice with a vowel pad and live vocal-tract view. |
 | Chimera | `chimera` | Physically modelled voice that sings typed lyrics, one syllable per note, with legato, melisma and a live vocal-tract view. |
+| Lyrics | `lyrics` | Writes lyrics to the music and shows them as karaoke subtitles. With a Composer in the chain the words fit its melody; voice outputs such as Chimera in the same chain sing them. |
 | Aquarium | `aquarium` | Notes become swimming fish in a WebGL 2 tank; visual only. |
 | Yoshimi | `yoshimi` | Software synthesizer with instrument presets. |
 | Supersonic | `supersonic` | SuperCollider-based synthesis engine; requires its runtime assets. |
@@ -387,6 +388,7 @@ Inputs emit unified `AudioCommand` events. `IOChainManager` owns multiple chains
 | [Pink Trombone](packages/audiobus-output-pink-trombone/README.md) | Standalone vocal-tract synthesis output. |
 | [Voice Workshop](packages/audiobus-output-voice-workshop/README.md) | Physically modelled singing-voice output and worklet. |
 | [Chimera](packages/audiobus-output-chimera/README.md) | Lyric-singing physical voice output (Rust/wasm engine and worklet). |
+| [lyrics-generator](packages/lyrics-generator/README.md) | Procedural, genre-aware lyrics fitted to composer songs; drives the Lyrics output. |
 | [Aquarium](packages/audiobus-output-aquarium/README.md) | Three.js note visualiser output and web component. |
 | [Vaporisateur](packages/audiobus-output-opendaw-vaporisateur/README.md) | Live openDAW synth instrument and processor asset hosting. |
 | [sion](packages/sion/README.md) | SiON engine and Web Audio sessions. |

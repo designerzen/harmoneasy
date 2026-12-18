@@ -56,6 +56,7 @@ import { showMidiDeviceDisconnected } from "./services/midi-device-errors"
 import { chooseChainsForMidiDevice } from "./services/midi-device-connected-dialog"
 import { createMidiDevicesDialog } from "./services/midi-devices-dialog"
 import { createMidiDeviceChains } from "./services/midi-device-chains"
+import { linkLyricsToVoices } from "./services/lyrics-voices"
 import { createMixer } from "./services/mixer"
 import { createWorkspacePersistence } from "./services/workspace-persistence"
 import { configureAudiobus } from "./audiobus-host"
@@ -153,6 +154,7 @@ let state: State
 let ui: UI
 let ioManager: IOChainManager
 let permissionPrompt: PermissionPrompt | undefined
+let unlinkLyricsVoices: (() => void) | undefined
 let metronome: OutputMetronome | null = null
 let metronomeEnabled = false
 let netronomeLink: ReturnType<typeof createNetronomeLink> | undefined
@@ -299,7 +301,9 @@ const initialiseApplication = async (
 		!startupSetup && !roomSetup && (!hasSavedWorkspace || playerMode().player)
 			? pageResult.preset
 			: undefined
-	if (pageSetup && playOnScreen) {pageSetup = screenPlayerPreset(pageSetup)}
+	if (pageSetup && playOnScreen) {
+		pageSetup = screenPlayerPreset(pageSetup)
+	}
 	const presetClock = startupSetup?.clock ?? pageSetup?.clock
 	if (presetClock) {
 		state.set("tempo", presetClock.bpm)
@@ -348,6 +352,8 @@ const initialiseApplication = async (
 	createMixer(ioManager, bus.output)
 	permissionPrompt?.destroy()
 	permissionPrompt = createPermissionPrompt(ioManager)
+	unlinkLyricsVoices?.()
+	unlinkLyricsVoices = linkLyricsToVoices(ioManager)
 	installMotorStabilizer(ioManager, () => {
 		const prefs = accessibilityControls.getPreferences()
 		return {
@@ -424,7 +430,9 @@ const initialiseApplication = async (
 		state.set("io", ioManager.exportWorkspace())
 	} else if (pageSetup) {
 		await ioManager.restoreWorkspace(presetWorkspace(pageSetup))
-		if (pageSetup.catalogue?.id) {recordPresetPlay(pageSetup.catalogue.id)}
+		if (pageSetup.catalogue?.id) {
+			recordPresetPlay(pageSetup.catalogue.id)
+		}
 		state.set("io", ioManager.exportWorkspace())
 	} else if (savedIOState) {
 		try {
@@ -953,7 +961,9 @@ async function startApplication(button: HTMLButtonElement, setup?: PresetSetup) 
 	}
 	startDialog.inert = true
 	// Start the audio context in the tap gesture, before loading or painting.
-	if (playerMode().player) {bus ??= new AudioBus(0)}
+	if (playerMode().player) {
+		bus ??= new AudioBus(0)
+	}
 	const buttons = startDialog.querySelectorAll<HTMLButtonElement>(
 		'button[type="submit"], .preset-apply-button'
 	)
@@ -969,8 +979,9 @@ async function startApplication(button: HTMLButtonElement, setup?: PresetSetup) 
 	const veil = await showLoadingVeil("Starting Harmoneasy…")
 	try {
 		await initialiseApplication(onTick, false, setup)
-		if (playerMode().player && clockSource?.source === "internal")
-			{await ioManager.transport("start")}
+		if (playerMode().player && clockSource?.source === "internal") {
+			await ioManager.transport("start")
+		}
 		startDialog.close()
 		startContexts?.destroy()
 		presetsButton.removeEventListener(EVENT_CLICK, loadStartContexts)
@@ -987,7 +998,9 @@ async function startApplication(button: HTMLButtonElement, setup?: PresetSetup) 
 			focusStage.applyProfile(pendingAccessProfile)
 			focusStage.open("pads")
 		}
-		if (playerMode().player) {focusStage?.open(playOnScreen ? "pads" : playerMode().view)}
+		if (playerMode().player) {
+			focusStage?.open(playOnScreen ? "pads" : playerMode().view)
+		}
 	} catch (error) {
 		veil.hide()
 		setButtonBusy(button, false)
