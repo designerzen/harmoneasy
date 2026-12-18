@@ -21,6 +21,7 @@ allowBuilds:
 # Packages that audiobus installs from GitHub; use the submodule checkouts here instead.
 overrides:
     audiobus-input-composer: "workspace:*"
+    audiobus-output-chimera: "workspace:*"
     control-surface: "workspace:*"
     netronome: "workspace:*"
     pitfalls: "workspace:*"
