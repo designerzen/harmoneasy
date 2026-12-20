@@ -141,6 +141,57 @@ describe("interactive QWERTY display", () => {
 		expect(command.mock.lastCall!.slice(0, 3)).toEqual([NOTE_OFF, "q", 41])
 	})
 
+	it.each([
+		["AZERTY", "a", "KeyQ", "q", 41],
+		["Dvorak", "'", "KeyQ", "q", 41],
+		["Russian", "й", "KeyQ", "q", 41],
+		["AZERTY digit row", "é", "Digit2", "2", 42]
+	])("plays notes by physical position on %s layouts", (_, typed, code, note, value) => {
+		const { command } = setup()
+		window.dispatchEvent(new KeyboardEvent(EVENT_KEY_DOWN, { key: typed, code }))
+		window.dispatchEvent(new KeyboardEvent(EVENT_KEY_UP, { key: typed, code }))
+		expect(command.mock.calls.map((call) => call.slice(0, 3))).toEqual([
+			[NOTE_ON, note, value],
+			[NOTE_OFF, note, value]
+		])
+	})
+
+	it("ignores Safari's trailing keydown after IME composition", () => {
+		const { command } = setup()
+		window.dispatchEvent(
+			new KeyboardEvent(EVENT_KEY_DOWN, { key: "Enter", code: "Enter", keyCode: 229 })
+		)
+		expect(command).not.toHaveBeenCalled()
+	})
+
+	it.each([
+		["role=textbox", (el: HTMLElement) => el.setAttribute("role", "textbox")],
+		["popover", (el: HTMLElement) => el.setAttribute("popover", "")]
+	])("protects focus inside a %s", (_, mark) => {
+		const { command } = setup()
+		const host = document.body.appendChild(document.createElement("div"))
+		mark(host)
+		const button = host.appendChild(document.createElement("button"))
+		button.tabIndex = 0
+		button.focus()
+		window.dispatchEvent(new KeyboardEvent(EVENT_KEY_DOWN, { key: "q", code: "KeyQ" }))
+		expect(command).not.toHaveBeenCalled()
+	})
+
+	it("protects text entry inside a shadow root within a dialog", () => {
+		const { command } = setup()
+		const dialog = document.body.appendChild(document.createElement("dialog"))
+		dialog.setAttribute("open", "")
+		const host = dialog.appendChild(document.createElement("div"))
+		const input = host
+			.attachShadow({ mode: "open" })
+			.appendChild(document.createElement("span"))
+		input.tabIndex = 0
+		input.focus()
+		window.dispatchEvent(new KeyboardEvent(EVENT_KEY_DOWN, { key: "q", code: "KeyQ" }))
+		expect(command).not.toHaveBeenCalled()
+	})
+
 	it("does not emit a note-off for a note that was never started", () => {
 		const { command } = setup()
 		const input = document.body.appendChild(document.createElement("input"))
