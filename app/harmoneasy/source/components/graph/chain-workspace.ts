@@ -2,11 +2,9 @@ import { createDropdown } from "control-surface/dropdown"
 import "control-surface/dropdown.css"
 import type IOChain from "audiobus/io/IO-chain"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
-import {
-	EVENT_CHAINS_UPDATED,
-	EVENT_CHAIN_ACTIVE_CHANGED,
-	EVENT_KEY_DOWN
-} from "audiobus/events/event-constants"
+import { EVENT_CHAINS_UPDATED, EVENT_CHAIN_ACTIVE_CHANGED } from "audiobus/events/event-constants"
+import { registerShortcut } from "audiobus/hardware/keyboard/shortcut-registry"
+import { EXIT_SOLO_SHORTCUT } from "../../services/shortcuts"
 import { isConfigurationUpdate } from "audiobus/io/configuration-events"
 import { DEFAULT_LAYOUT_MODE } from "./options"
 import { createLazyChainPresets } from "./lazy-chain-presets"
@@ -104,7 +102,9 @@ function openSharedSurface(manager: IOChainManager): boolean {
 	const url = new URL(window.location.href)
 	const fragment = new URLSearchParams(url.hash.slice(1))
 	// Player reloads restore the preset first, so retain its portable surface override.
-	if (!playerMode().player) {fragment.delete(SURFACE_FRAGMENT_KEY)}
+	if (!playerMode().player) {
+		fragment.delete(SURFACE_FRAGMENT_KEY)
+	}
 	url.hash = fragment.toString()
 	history.replaceState(history.state, "", url)
 	return Boolean(importSharedSurface(chain, shared, portableComponents(controlComponents(chain))))
@@ -821,12 +821,14 @@ export function createChainWorkspace(
 		focusRequest++
 		render()
 	}
-	const keydown = (event: KeyboardEvent) => {
-		if (event.key === "Escape" && solo && !document.querySelector("dialog[open]")) {
+	const removeSoloShortcut = registerShortcut({
+		...EXIT_SOLO_SHORTCUT,
+		when: () => solo !== null,
+		handler: () => {
 			solo = null
 			render()
 		}
-	}
+	})
 	const onChainsUpdated = (event?: Event) => {
 		if (!isConfigurationUpdate(event)) {
 			render()
@@ -834,7 +836,6 @@ export function createChainWorkspace(
 	}
 	manager.addEventListener(EVENT_CHAINS_UPDATED, onChainsUpdated)
 	manager.addEventListener(EVENT_CHAIN_ACTIVE_CHANGED, activeChanged)
-	document.addEventListener(EVENT_KEY_DOWN, keydown)
 	const transport = document.getElementById("midi-transport-control"),
 		actionBar = document.getElementById("action-bar")
 	const updateOffset = () => {
@@ -892,7 +893,7 @@ export function createChainWorkspace(
 			}
 			manager.removeEventListener(EVENT_CHAINS_UPDATED, onChainsUpdated)
 			manager.removeEventListener(EVENT_CHAIN_ACTIVE_CHANGED, activeChanged)
-			document.removeEventListener(EVENT_KEY_DOWN, keydown)
+			removeSoloShortcut()
 			observer?.disconnect()
 			document.documentElement.style.removeProperty("--transport-height")
 			document.documentElement.style.removeProperty("--action-bar-height")

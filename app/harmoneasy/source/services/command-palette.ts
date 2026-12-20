@@ -1,4 +1,10 @@
 import {
+	formatForAria,
+	formatForDisplay,
+	registerShortcut
+} from "audiobus/hardware/keyboard/shortcut-registry"
+import { PALETTE_SHORTCUT } from "./shortcuts"
+import {
 	EVENT_BLUR,
 	EVENT_CANCEL,
 	EVENT_CHANGE,
@@ -657,25 +663,19 @@ export function createCommandPalette(
 		search.focus()
 	}
 
-	root.defaultView?.addEventListener(
-		EVENT_KEY_DOWN,
-		(event) => {
-			if (
-				(event.ctrlKey || event.metaKey) &&
-				!event.altKey &&
-				!event.shiftKey &&
-				event.key.toLowerCase() === "k" &&
-				!event.isComposing
-			) {
-				event.preventDefault()
-				event.stopImmediatePropagation()
-				if (!event.repeat) {
-					open()
-				}
-			}
-		},
-		{ ...options, capture: true }
-	)
+	const removeShortcut = registerShortcut({
+		...PALETTE_SHORTCUT,
+		handler: () => open()
+	})
+	signal?.addEventListener("abort", removeShortcut, { once: true })
+	const trigger = root.getElementById("btn-command-palette")
+	trigger?.setAttribute("aria-keyshortcuts", formatForAria(PALETTE_SHORTCUT.chord))
+	const label = formatForDisplay(PALETTE_SHORTCUT.chord)
+	trigger?.setAttribute("title", `Find and control commands (${label})`)
+	const kbd = trigger?.querySelector("kbd")
+	if (kbd) {
+		kbd.textContent = label
+	}
 	root.getElementById("btn-command-palette")?.addEventListener(EVENT_CLICK, open, options)
 	dialog
 		.querySelector("[data-command-close]")!

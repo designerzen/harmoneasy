@@ -2,10 +2,11 @@ import {
 	EVENT_CHANGE,
 	EVENT_CHECKED_CHANGE,
 	EVENT_CLICK,
-	EVENT_KEY_DOWN,
 	EVENT_PAGE_HIDE,
 	EVENT_VALUE_CHANGE
 } from "audiobus/events/event-constants"
+import { registerShortcut } from "audiobus/hardware/keyboard/shortcut-registry"
+import { CLOCK_TICK_SHORTCUT } from "./shortcuts"
 import { gadgetSelectItem } from "audiobus/io/device-controls"
 import type { CheckboxGadget, SelectGadget } from "../libs/gadget-controls"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
@@ -171,36 +172,15 @@ export function createClockSourceControls(
 	tick.addEventListener(EVENT_CLICK, () => {
 		void controller.manualTick().catch(error)
 	})
-	const keydown = (event: KeyboardEvent) => {
-		if (
-			controller.source !== "manual" ||
-			event.code !== "Space" ||
-			event.repeat ||
-			event.altKey ||
-			event.ctrlKey ||
-			event.metaKey ||
-			event.shiftKey
-		) {
-			return
-		}
-		const target = event.target
-		if (
-			target instanceof Element &&
-			target.closest(
-				'input, textarea, select, button, ag-slider, ui-select, ui-checkbox, [contenteditable]:not([contenteditable="false"])'
-			)
-		) {
-			return
-		}
-		event.preventDefault()
-		event.stopImmediatePropagation()
-		void controller.manualTick().catch(error)
-	}
-	window.addEventListener(EVENT_KEY_DOWN, keydown, { capture: true })
+	const removeShortcut = registerShortcut({
+		...CLOCK_TICK_SHORTCUT,
+		when: () => controller.source === "manual",
+		handler: () => void controller.manualTick().catch(error)
+	})
 	window.addEventListener(
 		EVENT_PAGE_HIDE,
 		() => {
-			window.removeEventListener(EVENT_KEY_DOWN, keydown, { capture: true })
+			removeShortcut()
 			controller.destroy()
 		},
 		{ once: true }

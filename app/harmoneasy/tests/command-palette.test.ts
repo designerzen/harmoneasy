@@ -86,7 +86,7 @@ describe("command palette", () => {
 		expect(palette().open).toBe(false)
 	})
 
-	it("opens with Ctrl+K, Cmd+K and the button, filters and navigates results, and restores focus", () => {
+	it("opens with Mod+K and the button, filters and navigates results, and restores focus", () => {
 		const trigger = document.getElementById("btn-command-palette")!
 		trigger.focus()
 		createCommandPalette(document, lifetime.signal)
@@ -111,11 +111,11 @@ describe("command palette", () => {
 		expect(palette().open).toBe(false)
 		palette().dispatchEvent(new Event(EVENT_CLOSE))
 		expect(document.activeElement).toBe(trigger)
-		key("K", trigger, { metaKey: true })
+		key("K", trigger, { ctrlKey: true })
 		expect(palette().open).toBe(true)
-		key("k", search(), { metaKey: true, repeat: true })
+		key("k", search(), { ctrlKey: true, repeat: true })
 		expect(palette().open).toBe(true)
-		key("k", search(), { metaKey: true })
+		key("k", search(), { ctrlKey: true })
 		expect(palette().open).toBe(false)
 		trigger.click()
 		expect(palette().open).toBe(true)
