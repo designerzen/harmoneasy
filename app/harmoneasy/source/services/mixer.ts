@@ -279,7 +279,15 @@ export function createMixer(manager: IOChainManager, master: GainNode, root: Doc
 				? button
 				: null
 		previousFocus = null
-		target?.focus()
+		// The button lives in the session bar's volume panel, which closes when the mixer opens;
+		// focus then returns to the button that opens that panel.
+		const shown =
+			target?.checkVisibility?.() === false
+				? target
+						.closest("ui-popover")
+						?.querySelector<HTMLElement>("ui-popover-trigger button")
+				: target
+		shown?.focus()
 	}
 	button.addEventListener(
 		EVENT_CLICK,

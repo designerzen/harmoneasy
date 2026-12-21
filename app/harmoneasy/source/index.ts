@@ -16,10 +16,12 @@ import UI from "./ui.ts"
 import {
 	loadCheckboxGadget,
 	loadInputGadget,
+	loadPopoverGadget,
 	loadSelectGadget,
 	loadSliderGadget
 } from "audiobus/io/device-controls"
 import { createAboutDialog } from "./services/about-dialog"
+import { createSessionOverflow } from "./services/session-overflow"
 import { createHelpMenu } from "./services/help-menu"
 import { createPluginGuide } from "./services/plugin-guide"
 import { createCommandPalette } from "./services/command-palette"
@@ -166,18 +168,20 @@ let focusStage: ReturnType<typeof createFocusStage> | undefined
  * Create the UI and front end.
  */
 const initialiseFrontEnd = async (audioBus: AudioBus, initialVolumePercent: number = 100) => {
-	// The session bar's sliders, selects and fields are gadgets in the page, so define them before use.
+	// The session bar's popovers, sliders, selects and fields are gadgets in the page, so define them before use.
 	await Promise.all([
 		loadSliderGadget(),
 		loadSelectGadget(),
 		loadCheckboxGadget(),
-		loadInputGadget()
+		loadInputGadget(),
+		loadPopoverGadget()
 	])
 	const frontEnd = new UI(ALL_KEYBOARD_NOTES)
 	frontEnd.setTempo(timer.BPM)
 	frontEnd.setSwing(timer.swing)
 	frontEnd.setVolume(initialVolumePercent)
 	frontEnd.setMetronomeEnabled(metronomeEnabled)
+	createSessionOverflow()
 
 	wireFrontEndControls({
 		frontEnd,

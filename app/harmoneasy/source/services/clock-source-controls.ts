@@ -19,6 +19,16 @@ import {
 
 const chosen = (event: Event) => (event as CustomEvent<{ value: string }>).detail?.value
 
+/** The short name the session bar's tempo button shows for what sets the tempo. */
+const CLOCK_SOURCE_BADGES: Record<ClockSource | "microphone", string> = {
+	internal: "Internal",
+	microphone: "Mic",
+	shared: "Shared",
+	midi: "MIDI",
+	dvs: "DVS",
+	manual: "Manual"
+}
+
 export function createClockSourceControls(
 	timer: ConstructorParameters<typeof ClockSourceController>[0],
 	manager: IOChainManager,
@@ -75,6 +85,10 @@ export function createClockSourceControls(
 			void followMicrophone(false).catch(error)
 		}
 		select.value = microphone ? "microphone" : source
+		const readout = document.getElementById("clock-source-readout")
+		if (readout) {
+			readout.textContent = CLOCK_SOURCE_BADGES[microphone ? "microphone" : source]
+		}
 		deviceItems.replaceChildren(...ports.map((port) => gadgetSelectItem(port.id, port.name)))
 		const available = ports.some((port) => port.id === selectedDevice)
 		if (selectedDevice && !available) {

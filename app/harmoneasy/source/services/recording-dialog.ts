@@ -81,7 +81,9 @@ export function createRecordingControls(
 		button.disabled = busy || recording.state === "starting" || recording.state === "stopping"
 		button.classList.toggle("is-recording", active)
 		button.setAttribute("aria-pressed", String(active))
-		button.textContent = active
+		// An icon button in the session bar: the dot shows the state, the hidden label names it.
+		const label = button.querySelector(".sr-only") ?? button
+		label.textContent = active
 			? "Stop recording"
 			: recording.state === "stopping"
 				? "Finishing…"

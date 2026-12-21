@@ -160,9 +160,6 @@
 			background: var(--col-hover);
 		}
 	}
-	#btn-record::before {
-		margin-right: 0.125rem;
-	}
 }
 
 #transport {
@@ -171,40 +168,106 @@
 	align-items: center;
 }
 
-// Each control joins the bar's own wrapping, so a narrow window moves only what no longer fits.
+// The bar shows readouts; the controls that change them open in popovers, so it stays one row.
 .header-controls {
 	display: contents;
 	font-size: var(--text-sm);
 
-	> .header-secondary {
-		margin-left: auto;
+	> :is(#session-secondary, #session-more) {
+		margin-inline-start: auto;
 	}
-	// Too narrow for one row: buttons stay beside tempo and the two sliders share the next row.
-	@media (min-width: 721px) and (max-width: 1159px) {
-		> .header-secondary {
-			order: 1;
-		}
-		> :is(#swing-control, #volume-control) {
-			flex-basis: calc(50% - 0.25rem);
-			order: 2;
+	// Popover panels carry the bar's tokens with them.
+	ui-popover-content {
+		--ag-popover-layer: 920;
+		font-size: var(--text-sm);
+		@include readable-text(var(--col-surface));
+	}
+}
+
+// Icon-only transport buttons: square, with the state in the icon and the name for assistive tech.
+#midi-transport-control .btn-icon {
+	flex: none;
+	inline-size: var(--control-height);
+	padding: 0;
+	svg {
+		width: 1.25rem;
+		height: 1.25rem;
+	}
+	&#btn-record::before {
+		margin: 0;
+		width: 0.875rem;
+		height: 0.875rem;
+	}
+}
+
+// Tempo readout and clock source: the button that opens the tempo, swing and clock panel.
+#btn-tempo-settings {
+	flex: none;
+	gap: 0.5rem;
+	padding-inline: 0.625rem 0.75rem;
+	white-space: nowrap;
+	.session-readout {
+		font-size: var(--text-md);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		abbr {
+			font-size: var(--text-xs);
+			font-weight: 500;
+			text-decoration: none;
+			color: var(--col-muted);
 		}
 	}
-	// Small screens wrap controls vertically so narrow 320px viewports reflow without horizontal scrolling.
-	@media (max-width: 720px) {
-		display: flex;
-		flex-wrap: wrap;
-		flex: 1 1 100%;
-		order: 3;
-		align-items: center;
-		gap: 0.5rem 0.75rem;
-		min-width: 0;
-		padding-bottom: 0.25rem;
-		> :is(#swing-control, #volume-control) {
-			flex: 1 1 12rem;
+}
+.session-badge {
+	padding: 0.125rem 0.375rem;
+	border: 1px solid var(--col-line);
+	border-radius: var(--radius-sm);
+	font-size: var(--text-xs);
+	color: var(--col-muted);
+}
+// Phone widths: the tempo alone; its panel still names the clock source.
+@media (max-width: 480px) {
+	#btn-tempo-settings .session-badge {
+		display: none;
+	}
+}
+// An external clock drives the tempo: the badge says so in the accent colour.
+#tempo-popover:has(#tempo[disabled]) .session-badge {
+	border-color: var(--col-accent);
+	color: var(--col-fg);
+}
+
+#btn-clock-tick {
+	flex: none;
+	white-space: nowrap;
+}
+
+// Speaker icon and level; the waves follow the level, a cross marks mute.
+#btn-volume {
+	flex: none;
+	gap: 0.375rem;
+	padding-inline: 0.5rem 0.625rem;
+	font-variant-numeric: tabular-nums;
+	svg {
+		width: 1.25rem;
+		height: 1.25rem;
+		flex: none;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		> path:first-child {
+			fill: currentColor;
 		}
-		> #tempo-control {
-			flex: 1 1 16rem;
-		}
+	}
+	.volume-mute,
+	&[data-level="mute"] .volume-wave,
+	&[data-level="low"] .volume-wave-high {
+		display: none;
+	}
+	&[data-level="mute"] .volume-mute {
+		display: inline;
 	}
 }
 
@@ -224,142 +287,53 @@
 		flex: none;
 		white-space: nowrap;
 	}
-	// Each slider brings its own label, readout and − / + buttons. From 22rem they sit on one row;
-	// narrower, the label and readout move above the track. The slider sizes to its container,
-	// so it needs a basis here.
+	// Each slider brings its own label, readout and − / + buttons, on one row from 22rem wide.
 	ag-slider {
-		flex: 1 1 22rem;
-		min-inline-size: 14rem;
-		max-inline-size: 32rem;
+		flex: 1 1 auto;
+		inline-size: 100%;
+		min-inline-size: 0;
 	}
-	// Beside the bar's other sliders, keep the one-row layout so labels, buttons and readouts line up;
-	// the bar wraps instead of stacking one slider.
-	@media (min-width: 721px) {
-		ag-slider {
-			min-inline-size: 22rem;
-		}
+}
+
+#tempo-panel {
+	--ag-popover-width: min(28rem, calc(100vw - 1rem));
+}
+#volume-panel {
+	--ag-popover-width: min(26rem, calc(100vw - 1rem));
+	// The mixer sets each output's level beside this master volume.
+	> #btn-mixer {
+		align-self: stretch;
+	}
+}
+#session-more-panel {
+	--ag-popover-width: max-content;
+	> button {
+		justify-content: flex-start;
 	}
 }
 
 #tempo-control {
-	position: relative;
-	flex: 2 1 18rem;
-	min-width: min-content;
-	// An external clock owns the tempo, so its status takes the place of the idle controls.
-	&:has(#tempo[disabled]) {
-		flex-basis: 25rem;
-		> #tempo {
-			display: none;
-		}
-		#clock-source-status {
-			min-width: 9rem;
-		}
-	}
-	&:has(.microphone-tempo-controls:not([hidden])) {
-		flex-wrap: wrap;
-		min-width: 0;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0.75rem;
+	// An external clock owns the tempo, so its status takes the place of the slider.
+	&:has(#tempo[disabled]) > #tempo {
+		display: none;
 	}
 }
 
-#clock-controls .microphone-tempo-controls {
-	flex: 1 1 100%;
-	order: 1;
-	min-width: 0;
-
-	> summary {
-		cursor: pointer;
-		padding-block: 0.25rem;
-		font-size: var(--text-xs);
-		output {
-			margin-inline-start: 0.75rem;
-			white-space: normal;
-			color: var(--col-muted);
-		}
-	}
-	.microphone-tempo-panel {
-		position: absolute;
-		inset-inline-start: 0;
-		top: calc(100% + 0.375rem);
-		z-index: 30;
-		box-sizing: border-box;
-		width: min(30rem, 100%);
-		max-height: 65vh;
-		overflow-y: auto;
-		display: grid;
-		gap: 0.75rem;
-		padding: 1rem;
-		background: var(--col-bg);
-		border: var(--border);
-		border-radius: var(--radius-md);
-		box-shadow: var(--shadow-md);
-		font-size: var(--text-sm);
-		line-height: 1.45;
-		:is(p, ol) {
-			margin: 0;
-		}
-		ol {
-			padding-inline-start: 1.25rem;
-		}
-		li + li {
-			margin-top: 0.5rem;
-		}
-		label {
-			display: grid;
-			gap: 0.375rem;
-			white-space: normal;
-		}
-		select {
-			max-width: 100%;
-			width: 100%;
-		}
-		output {
-			white-space: normal;
-		}
-		button {
-			white-space: normal;
-		}
-		.microphone-tempo-actions {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 0.5rem;
-		}
-	}
-}
-#swing-control {
-	flex: 1 1 22rem;
-}
-#volume-control {
-	flex: 1 1 22rem;
-}
-.header-secondary {
-	display: flex;
-	flex: none;
-	align-items: center;
-	gap: 0.25rem;
-	min-width: 0;
-
-	> button {
-		padding-inline: 0.5rem;
-		white-space: nowrap;
-	}
-}
-
-// The clock source sits in the tempo label because it decides whether the slider is live.
 #clock-controls {
-	display: contents;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.5rem 0.75rem;
 
 	ag-select {
-		flex: none;
-		inline-size: 10.5rem;
+		flex: 1 1 12rem;
 		max-inline-size: 100%;
 	}
 	ag-input {
 		flex: none;
 		inline-size: 7rem;
-	}
-	#btn-clock-tick {
-		flex: none;
-		white-space: nowrap;
 	}
 	#clock-midi-label,
 	#clock-dvs-label,
@@ -374,10 +348,9 @@
 		order: 1;
 	}
 	#clock-source-status {
-		flex: 1 1 0;
-		min-width: 6rem;
+		flex: 1 1 100%;
 		white-space: normal;
-		line-height: 1.2;
+		line-height: 1.3;
 		font-size: var(--text-xs);
 		color: var(--col-muted);
 	}
@@ -385,6 +358,72 @@
 		display: none;
 	}
 	[hidden] {
+		display: none;
+	}
+	.microphone-tempo-controls {
+		flex: 1 1 100%;
+		order: 1;
+		min-width: 0;
+
+		> summary {
+			cursor: pointer;
+			padding-block: 0.25rem;
+			font-size: var(--text-xs);
+			output {
+				margin-inline-start: 0.75rem;
+				white-space: normal;
+				color: var(--col-muted);
+			}
+		}
+		// Inside the tempo panel already, so the steps open in place.
+		.microphone-tempo-panel {
+			display: grid;
+			gap: 0.75rem;
+			padding-block: 0.5rem 0;
+			font-size: var(--text-sm);
+			line-height: 1.45;
+			:is(p, ol) {
+				margin: 0;
+			}
+			ol {
+				padding-inline-start: 1.25rem;
+			}
+			li + li {
+				margin-top: 0.5rem;
+			}
+			label {
+				display: grid;
+				gap: 0.375rem;
+				white-space: normal;
+			}
+			select {
+				max-width: 100%;
+				width: 100%;
+			}
+			:is(output, button) {
+				white-space: normal;
+			}
+			.microphone-tempo-actions {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.5rem;
+			}
+		}
+	}
+}
+
+.header-secondary {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 0.25rem;
+	min-width: 0;
+
+	> button {
+		padding-inline: 0.5rem;
+		white-space: nowrap;
+	}
+	&[hidden] {
 		display: none;
 	}
 }

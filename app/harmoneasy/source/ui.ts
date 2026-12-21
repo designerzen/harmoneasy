@@ -137,6 +137,11 @@ export default class UI implements IAudioOutput {
 		this.elementTempo = document.getElementById(DOM_ID_RANGE_TEMPO) as SliderGadget | null
 		this.elementSwing = document.getElementById(DOM_ID_RANGE_SWING) as SliderGadget | null
 		this.elementVolume = document.getElementById(DOM_ID_RANGE_VOLUME) as SliderGadget | null
+		for (const slider of [this.elementTempo, this.elementSwing, this.elementVolume]) {
+			slider?.addEventListener(EVENT_INPUT, () => this.showReadout(slider), {
+				signal: this.abortController.signal
+			})
+		}
 
 		this.elementButtonBluetoothConnect = document.getElementById(
 			DOM_ID_BUTTON_CONNECT_BLUETOOTH
@@ -273,6 +278,22 @@ export default class UI implements IAudioOutput {
 	private showSlider(slider: SliderGadget | null, value: number) {
 		if (slider) {
 			slider.value = value
+			this.showReadout(slider)
+		}
+	}
+
+	/** The session bar shows each slider's value on the button that opens it. */
+	private showReadout(slider: SliderGadget) {
+		for (const readout of document.querySelectorAll<HTMLElement>(
+			`[data-readout-for="${slider.id}"]`
+		)) {
+			readout.textContent = String(Math.round(Number(slider.value)))
+		}
+		if (slider === this.elementVolume) {
+			const level = Number(slider.value)
+			document
+				.getElementById("btn-volume")
+				?.setAttribute("data-level", level <= 0 ? "mute" : level < 50 ? "low" : "high")
 		}
 	}
 

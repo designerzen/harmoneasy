@@ -63,3 +63,17 @@ it("reports a person's moves, swing from 0 to 1, but not values the app writes",
 	expect(tempo).toHaveBeenCalledTimes(1)
 	expect(slider("tempo").value).toBe(120)
 })
+
+it("shows tempo and volume on the buttons that open them, from code and from a person", () => {
+	new UI([]).setTempo(133)
+	const readout = (id: string) =>
+		document.querySelector(`[data-readout-for="${id}"]`)!.textContent
+	const level = () => document.getElementById("btn-volume")!.getAttribute("data-level")
+	expect(readout("tempo")).toBe("133")
+	drag("tempo", 90)
+	expect(readout("tempo")).toBe("90")
+	drag("volume", 30)
+	expect([readout("volume"), level()]).toEqual(["30", "low"])
+	drag("volume", 0)
+	expect(level()).toBe("mute")
+})
