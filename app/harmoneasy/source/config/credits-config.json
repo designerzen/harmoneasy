@@ -1067,13 +1067,6 @@
 		"url": "https://github.com/designerzen/audiobus-input-composer.git"
 	},
 	{
-		"name": "audiobus-input-composer",
-		"version": "0.7.0",
-		"authors": [],
-		"license": "",
-		"url": "https://github.com/designerzen/audiobus-input-composer.git"
-	},
-	{
 		"name": "audiobus-output-aquarium",
 		"version": "0.1.0",
 		"authors": [],
@@ -1088,13 +1081,6 @@
 			"Carnegie Mellon University (CMUdict)",
 			"mozillazg (pinyin-data, phrase-pinyin-data)"
 		],
-		"license": "MIT",
-		"url": "https://github.com/designerzen/audiobus-output-chimera.git"
-	},
-	{
-		"name": "audiobus-output-chimera",
-		"version": "0.1.0",
-		"authors": ["Jameson Hodge (Chimera)", "Carnegie Mellon University (CMUdict)"],
 		"license": "MIT",
 		"url": "https://github.com/designerzen/audiobus-output-chimera.git"
 	},

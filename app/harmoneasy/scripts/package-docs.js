@@ -1,6 +1,12 @@
 import { readdir, readFile, stat } from "node:fs/promises"
 import { execFileSync } from "node:child_process"
 import { dirname, relative, resolve, sep } from "node:path"
+import {
+	canonicalUrl,
+	DEFAULT_SOCIAL_IMAGE_PATH,
+	siteRootUrl,
+	socialMetaTags
+} from "./social-meta.js"
 
 const escape = (value) =>
 	String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;")
@@ -199,9 +205,19 @@ export async function packageDocumentationAssets(repository, base) {
 				`<article id="${escape(pkg.folder.slice(9))}"><h2>${escape(pkg.name)}</h2><p>${escape(pkg.description)}</p><p>Version ${escape(pkg.version)} · ${pkg.submodule ? "Git submodule" : "Workspace package"} · commit <code>${escape(pkg.commit)}</code>${pkg.workingTreeModified ? " · includes local changes" : ""}</p><p><a href="${escape(pkg.readme)}">Read package documentation</a> · <a href="${escape(pkg.manifest)}">Package manifest</a> · <a href="${escape(pkg.repository)}">Repository</a></p><ul>${pkg.documents.map((doc) => `<li><a href="${escape(doc.url)}">${escape(doc.path.slice(pkg.folder.length + 1))}</a></li>`).join("")}</ul></article>`
 		)
 		.join("\n")
+	const siteUrl = siteRootUrl()
+	const packageSocialMeta = socialMetaTags({
+		title: "Harmoneasy package documentation",
+		description:
+			"Browse every Harmoneasy workspace library and Git submodule, including versions, exports, manifests, and READMEs.",
+		url: canonicalUrl("docs/ai/packages/", siteUrl),
+		image: canonicalUrl(DEFAULT_SOCIAL_IMAGE_PATH, siteUrl),
+		imageAlt: "Harmoneasy package and submodule documentation catalog.",
+		includeDescription: true
+	})
 	assets.set(
 		"docs/ai/packages/index.html",
-		`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Harmoneasy package documentation</title><style>body{max-width:70rem;margin:auto;padding:2rem;font:17px/1.6 system-ui}article{border-top:1px solid #8886;padding-block:1rem}code{overflow-wrap:anywhere}</style><a href="${escape(base)}docs/ai/">AI agent documentation</a><h1>Every packaged library and submodule</h1><p>Built from the checked-out package manifests and documentation. Versions, exports, commands and dependency names come from each manifest. A commit identifies provenance; local modifications are included in the served documentation and may not yet exist at the repository URL. Missing or incomplete APIs are described in the package READMEs.</p><p><a href="${escape(base)}docs/ai/packages/index.json">Package catalog JSON</a></p>${links}</html>`
+		`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Harmoneasy package documentation</title>${packageSocialMeta}<style>body{max-width:70rem;margin:auto;padding:2rem;font:17px/1.6 system-ui}article{border-top:1px solid #8886;padding-block:1rem}code{overflow-wrap:anywhere}</style></head><body><a href="${escape(base)}docs/ai/">AI agent documentation</a><h1>Every packaged library and submodule</h1><p>Built from the checked-out package manifests and documentation. Versions, exports, commands and dependency names come from each manifest. A commit identifies provenance; local modifications are included in the served documentation and may not yet exist at the repository URL. Missing or incomplete APIs are described in the package READMEs.</p><p><a href="${escape(base)}docs/ai/packages/index.json">Package catalog JSON</a></p>${links}</body></html>`
 	)
 	return { assets, packages }
 }

@@ -2,6 +2,7 @@ import { readdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { readPresetFiles } from "./preset-files.js"
 import { presetDirectoryEntries, presetDirectoryHtml } from "./preset-directory.js"
+import { applySocialMeta, presetSocialMeta, siteRootUrl } from "./social-meta.js"
 
 async function staticPresetPages(publicDir) {
 	const pages = new Map()
@@ -108,17 +109,36 @@ export function presetPagesPlugin({ presetsDir } = {}) {
 				response.end(JSON.stringify(pages.get(route)))
 			})
 		},
+		transformIndexHtml(html, context) {
+			if (!context?.originalUrl || !pages) {
+				return html
+			}
+			const pathname = new URL(context.originalUrl, "http://localhost").pathname
+			if (!pathname.startsWith(base)) {
+				return html
+			}
+			const route = pathname
+				.slice(base.length)
+				.replace(/\/index\.html$/, "")
+				.replace(/\/+$/, "")
+			const page = pages.get(route)
+			if (!page) {
+				return html
+			}
+			return applySocialMeta(html, presetSocialMeta(page, route, siteRootUrl()))
+		},
 		async generateBundle(_options, bundle) {
 			const entry = bundle["index.html"]
 			if (!entry || entry.type !== "asset") {
 				throw new Error("Missing Harmoneasy HTML entry point")
 			}
+			const siteUrl = siteRootUrl()
 			const staticPages = await staticPresetPages(publicDir)
-			for (const route of staticPages.keys()) {
+			for (const [route, page] of staticPages) {
 				this.emitFile({
 					type: "asset",
 					fileName: `${route}/index.html`,
-					source: entry.source
+					source: applySocialMeta(entry.source, presetSocialMeta(page, route, siteUrl))
 				})
 			}
 			for (const [route, page] of pages) {
@@ -133,7 +153,7 @@ export function presetPagesPlugin({ presetsDir } = {}) {
 				this.emitFile({
 					type: "asset",
 					fileName: `${route}/index.html`,
-					source: entry.source
+					source: applySocialMeta(entry.source, presetSocialMeta(page, route, siteUrl))
 				})
 			}
 			const directory = await directoryAssets(staticPages)

@@ -1,5 +1,11 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
+import {
+	canonicalUrl,
+	DEFAULT_SOCIAL_IMAGE_PATH,
+	siteRootUrl,
+	socialMetaTags
+} from "./social-meta.js"
 
 const escapeHtml = (value) =>
 	String(value).replace(
@@ -288,7 +294,20 @@ export function playDirectoryHtml(songs, base, catalogueUrl = `${base}play/catal
 <a class="card-action" href="${escapeHtml(`${base}${song.route}/`)}"><span class="tag">${song.count} tracks</span><h2>${escapeHtml(song.name)}</h2><p>${escapeHtml(song.artist)}</p><span class="open">Browse songs →</span></a></article>`
 		)
 		.join("\n")
+	const siteUrl = siteRootUrl()
+	const playDescription =
+		"Browse artists and songs, then play melodies one note at a time in Harmoneasy."
+	const playSocialMeta = socialMetaTags({
+		title: "Play a melody · Harmoneasy",
+		description: playDescription,
+		url: canonicalUrl("play/", siteUrl),
+		image: canonicalUrl(DEFAULT_SOCIAL_IMAGE_PATH, siteUrl),
+		imageAlt:
+			"Harmoneasy song catalogue for browsing artists and playing melodies one note at a time.",
+		includeDescription: true
+	})
 	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Play a melody · Harmoneasy</title>
+${playSocialMeta}
 <script>try{const t=JSON.parse(localStorage.getItem("harmoneasy.theme"));if(typeof t?.hue==="number")document.documentElement.style.setProperty("--theme-hue",t.hue);if(t?.mode)document.documentElement.dataset.themeMode=t.mode}catch{}try{const a=JSON.parse(localStorage.getItem("harmoneasy.accessibility"));if(a?.contrast==="high")document.documentElement.dataset.contrast="high";if(a?.palette==="colorblind-safe")document.documentElement.dataset.palette="colorblind-safe";if(a?.targetSize==="large"||a?.targetSize==="xlarge")document.documentElement.dataset.targetSize=a.targetSize;if(a?.fontScale==="large"||a?.fontScale==="xlarge"||a?.fontScale==="xxlarge")document.documentElement.dataset.fontScale=a.fontScale;if(a?.textSpacing==="comfortable"||a?.textSpacing==="wide")document.documentElement.dataset.textSpacing=a.textSpacing;if(a?.readableFont==="sans"||a?.readableFont==="mono")document.documentElement.dataset.readableFont=a.readableFont;if(a?.focusIndicator==="enhanced"||a?.focusIndicator==="maximum")document.documentElement.dataset.focusIndicator=a.focusIndicator;if(a?.underlineLinks===true)document.documentElement.dataset.underlineLinks="on";if(a?.reducedMotion==="reduce"||a?.reducedMotion==="allow")document.documentElement.dataset.reducedMotion=a.reducedMotion;if(a?.announcements==="minimal")document.documentElement.dataset.announcements="minimal"}catch{}const requestedPlay = new URLSearchParams(location.search).get("play");if(requestedPlay && requestedPlay.split("/").filter(Boolean).length > 1){location.replace(${JSON.stringify(base)}+location.search+location.hash)}</script>
 <style>${tokens}
 *{box-sizing:border-box}[hidden]{display:none!important}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}body{margin:0;background:var(--col-bg);color:var(--col-fg);font:1rem/1.5 system-ui,sans-serif}.skip-link{position:fixed;top:-4rem;left:1rem;z-index:10;padding:.5rem 1rem;background:var(--col-surface);color:var(--col-fg);border:2px solid var(--focus-ring);border-radius:6px;text-decoration:none;font-weight:600}.skip-link:focus-visible{top:.75rem}main,header{max-width:1100px;margin:auto;padding:.75rem 1.25rem}header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem;border-bottom:1px solid var(--col-line-strong)}header nav{display:flex;flex-wrap:wrap;gap:1rem}a{color:var(--col-accent);text-underline-offset:4px}h1{font-size:clamp(1.5rem,3.5vw,2.25rem);line-height:1.15;margin:.5rem 0 .25rem}h2{font-size:1.25rem;line-height:1.3}h2 a{color:var(--col-fg);text-decoration:none}p,.tag{color:var(--col-muted)}form{display:grid;grid-template-columns:2fr repeat(3,minmax(7.5rem,1fr));gap:.45rem;margin:.75rem 0 .5rem;padding:.45rem;background:var(--col-surface);border:1px solid var(--col-line);border-radius:8px}label{display:block;min-width:0}input,select,button{font:inherit;font-size:.875rem;min-height:2rem;background:var(--col-surface);color:var(--col-fg);border:1px solid var(--col-line-strong);border-radius:6px;padding:.25rem .5rem;min-width:0;width:100%}button{cursor:pointer;width:auto}.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;font-size:.875rem}.tracks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}article{display:flex;flex-direction:column;border:1px solid var(--col-line-strong);background:var(--col-surface);border-radius:10px;overflow:hidden}.card-action{display:flex;flex-direction:column;flex:1;padding:1rem;color:var(--col-fg);text-decoration:none}.card-action:hover{background:var(--col-surface-raised)}.card-action:focus-visible{outline-offset:-4px}.card-action .open{color:var(--col-accent)}article p{margin-top:0}.open{margin-top:auto;padding-top:.75rem}.tag{font-size:.8125rem}.empty{padding:2rem 0}:focus-visible{outline:var(--focus-ring-width) solid var(--focus-ring);outline-offset:4px}.artist-alphabet{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.75rem}.artist-alphabet a{min-width:1.75rem;min-height:1.75rem;display:inline-flex;align-items:center;justify-content:center;padding:.2rem .45rem;border:1px solid var(--col-line-strong);border-radius:6px;text-decoration:none;font-size:.8125rem}.artist-alphabet [aria-current]{background:var(--col-accent);color:var(--col-bg)}.more{display:inline-block;margin-top:1rem}@media(max-width:760px){form{grid-template-columns:1fr 1fr}.tracks{grid-template-columns:1fr 1fr}label:first-child{grid-column:1/-1}}@media(max-width:480px){.tracks{grid-template-columns:1fr}main,header{padding:.75rem}}

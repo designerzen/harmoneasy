@@ -5,6 +5,15 @@ export function roomFallbackHtml(roomPath, playPath) {
 		resolve(import.meta.dirname, "../source/assets/style/tokens.css"),
 		"utf8"
 	)
+	const siteUrl = siteRootUrl()
+	const fallbackSocialMeta = socialMetaTags({
+		title: "Harmoneasy",
+		description: DEFAULT_DESCRIPTION,
+		url: canonicalUrl("", siteUrl),
+		image: canonicalUrl(DEFAULT_SOCIAL_IMAGE_PATH, siteUrl),
+		imageAlt: DEFAULT_SOCIAL_IMAGE_ALT,
+		includeDescription: true
+	})
 	return `<!doctype html>
 <html lang="en">
 <head>
@@ -12,6 +21,7 @@ export function roomFallbackHtml(roomPath, playPath) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Loading Harmoneasy</title>
+  ${fallbackSocialMeta}
   <style>
     ${tokens}
     * { box-sizing: border-box; }
@@ -180,8 +190,33 @@ export function roomPagesPlugin() {
 			if (!entry || entry.type !== "asset") {
 				throw new Error("Missing Harmoneasy HTML entry point")
 			}
-			this.emitFile({ type: "asset", fileName: "room/index.html", source: entry.source })
-			this.emitFile({ type: "asset", fileName: "parts/v1/index.html", source: entry.source })
+			const siteUrl = siteRootUrl()
+			this.emitFile({
+				type: "asset",
+				fileName: "room/index.html",
+				source: applySocialMeta(entry.source, {
+					title: "Shared room · Harmoneasy",
+					description:
+						"Join a shared Harmoneasy room to play music together in real time with synced tempo, notes, and instruments.",
+					url: canonicalUrl("room/", siteUrl),
+					image: canonicalUrl(DEFAULT_SOCIAL_IMAGE_PATH, siteUrl),
+					imageAlt:
+						"Shared Harmoneasy room for making music together in real time with synced tempo, notes, and instruments."
+				})
+			})
+			this.emitFile({
+				type: "asset",
+				fileName: "parts/v1/index.html",
+				source: applySocialMeta(entry.source, {
+					title: "Custom setup · Harmoneasy",
+					description:
+						"Open a custom Harmoneasy music setup with live MIDI inputs, transformers, and instruments.",
+					url: canonicalUrl("parts/v1/", siteUrl),
+					image: canonicalUrl(DEFAULT_SOCIAL_IMAGE_PATH, siteUrl),
+					imageAlt:
+						"Custom Harmoneasy setup with connected MIDI inputs, transformations, and instruments."
+				})
+			})
 			const assets = directory()
 			this.emitFile({ type: "asset", fileName: "play/index.html", source: assets.html })
 			this.emitFile({ type: "asset", fileName: assets.fileName, source: assets.json })
@@ -197,3 +232,12 @@ import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { createHash } from "node:crypto"
 import { playDirectoryHtml, playDirectoryCatalogue } from "./play-directory.js"
+import {
+	applySocialMeta,
+	canonicalUrl,
+	DEFAULT_DESCRIPTION,
+	DEFAULT_SOCIAL_IMAGE_ALT,
+	DEFAULT_SOCIAL_IMAGE_PATH,
+	siteRootUrl,
+	socialMetaTags
+} from "./social-meta.js"

@@ -1,5 +1,11 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
+import {
+	canonicalUrl,
+	DEFAULT_SOCIAL_IMAGE_PATH,
+	siteRootUrl,
+	socialMetaTags
+} from "./social-meta.js"
 const escapeHtml = (value) =>
 	String(value).replace(
 		/[&<>"']/g,
@@ -147,12 +153,24 @@ export function presetDirectoryHtml(entries, base, client) {
 		</article>`
 		})
 		.join("\n")
+	const siteUrl = siteRootUrl()
+	const directoryDescription =
+		"Find Harmoneasy instruments, hardware setups and performance presets. Filter by input, output or category, then open a complete setup."
+	const socialMeta = socialMetaTags({
+		title: "Preset directory · Harmoneasy",
+		description: directoryDescription,
+		url: canonicalUrl("presets/", siteUrl),
+		image: canonicalUrl(DEFAULT_SOCIAL_IMAGE_PATH, siteUrl),
+		imageAlt:
+			"Harmoneasy preset directory with instruments, hardware setups, and performance presets."
+	})
 	return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light"><title>Preset directory · Harmoneasy</title>
-<meta name="description" content="Find Harmoneasy instruments, hardware setups and performance presets. Filter by input, output or category, then open a complete setup.">
+<meta name="description" content="${directoryDescription}">
+${socialMeta}
 <link rel="icon" type="image/svg+xml" href="${href("favicon.svg")}">
 <script>try{const t=JSON.parse(localStorage.getItem("harmoneasy.theme"));if(typeof t?.hue==="number")document.documentElement.style.setProperty("--theme-hue",t.hue);if(t?.mode)document.documentElement.dataset.themeMode=t.mode}catch{}try{const a=JSON.parse(localStorage.getItem("harmoneasy.accessibility"));if(a?.contrast==="high")document.documentElement.dataset.contrast="high";if(a?.palette==="colorblind-safe")document.documentElement.dataset.palette="colorblind-safe";if(a?.targetSize==="large"||a?.targetSize==="xlarge")document.documentElement.dataset.targetSize=a.targetSize;if(a?.fontScale==="large"||a?.fontScale==="xlarge"||a?.fontScale==="xxlarge")document.documentElement.dataset.fontScale=a.fontScale;if(a?.textSpacing==="comfortable"||a?.textSpacing==="wide")document.documentElement.dataset.textSpacing=a.textSpacing;if(a?.readableFont==="sans"||a?.readableFont==="mono")document.documentElement.dataset.readableFont=a.readableFont;if(a?.focusIndicator==="enhanced"||a?.focusIndicator==="maximum")document.documentElement.dataset.focusIndicator=a.focusIndicator;if(a?.underlineLinks===true)document.documentElement.dataset.underlineLinks="on";if(a?.reducedMotion==="reduce"||a?.reducedMotion==="allow")document.documentElement.dataset.reducedMotion=a.reducedMotion;if(a?.announcements==="minimal")document.documentElement.dataset.announcements="minimal"}catch{}</script>
 <style>

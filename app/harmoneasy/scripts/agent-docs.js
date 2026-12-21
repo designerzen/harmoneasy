@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises"
 import { dirname, resolve, relative } from "node:path"
 import { createServer } from "vite"
 import { packageDocumentationAssets } from "./package-docs.js"
+import { siteRootUrl } from "./social-meta.js"
 
 const repository = resolve(import.meta.dirname, "../../..")
 const audioBus = "packages/audiobus/"
@@ -114,11 +115,7 @@ function readStatementEnd(text, start) {
 			}
 			if (char === "\n") {
 				const rest = text.slice(i + 1).trimStart()
-				if (
-					rest &&
-					!/^[|&?:.]/.test(rest) &&
-					!/^(?:extends|implements)\b/.test(rest)
-				) {
+				if (rest && !/^[|&?:.]/.test(rest) && !/^(?:extends|implements)\b/.test(rest)) {
 					return i
 				}
 			}
@@ -147,8 +144,7 @@ function configurationContract(text) {
 		const end = readStatementEnd(text, match.index + match[0].length)
 		declarations.push(text.slice(match.index, end).trim())
 	}
-	const variable =
-		/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)(?:\s*:\s*[^=]+)?\s*=\s*\{/g
+	const variable = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)(?:\s*:\s*[^=]+)?\s*=\s*\{/g
 	for (const match of text.matchAll(variable)) {
 		if (!/default|options|config/i.test(match[1])) {
 			continue
@@ -175,7 +171,10 @@ async function factorySources(file, constants) {
 			if (!cleaned) {
 				continue
 			}
-			const alias = cleaned.split(/\s+as\s+/).at(-1)?.trim()
+			const alias = cleaned
+				.split(/\s+as\s+/)
+				.at(-1)
+				?.trim()
 			if (alias) {
 				imports.set(alias, specifier)
 			}
@@ -533,9 +532,13 @@ export async function agentDocumentationAssets(base = "/") {
 					`<article id="${escape(`${entry.kind}-${encodeURIComponent(entry.id)}`)}"><h3>${escape(entry.name)} <code>${escape(entry.id)}</code></h3><p>${escape(entry.description)}</p><pre>${escape(json(entry))}</pre><p><a href="${escape(entry.configurationSource)}">Configuration implementation (plain text)</a></p></article>`
 			)
 			.join("\n")
+		const siteUrl = siteRootUrl()
 		assets.set(
 			"docs/ai/index.html",
-			guide.replaceAll("{{BASE}}", base).replace("{{CATALOG}}", reference)
+			guide
+				.replaceAll("{{BASE}}", base)
+				.replaceAll("{{SITE_URL}}", siteUrl)
+				.replace("{{CATALOG}}", reference)
 		)
 		const llms = `# Harmoneasy AI agent documentation\n\nCreate a custom music preset from an intention. All URLs below are relative to this deployment root.\n\n- [Start here](${base}docs/ai/): workflow, routing, shared-room MIDI ensemble recipe and complete component reference.\n- [Component catalog](${base}docs/ai/catalog.json): every input, output, instrument, effect and transformer; exact IDs, requirements, controls, defaults and configuration sources.\n- [Preset URL API](${base}docs/ai/preset-url-api.txt): URL parameters, full setup schema and validation.\n- [Published presets](${base}presets/index.json): routes; fetch a route's preset.json for reusable workspace data.\n- [Full plain-text reference](${base}llms-full.txt).\n\nRead configurationSource for component-specific options. Runtime resources are supplied by the app. The user must start audio and grant permissions. A room name alone does not establish a connection.\n`
 		const discovery = `${llms}\n- [Compact component lookup](${base}docs/ai/index.json): find an ID, then fetch its individual reference.\n- [All package documentation](${base}docs/ai/packages/): workspace packages and Git submodules, with READMEs and source links.\n- [Package catalog JSON](${base}docs/ai/packages/index.json): installed versions, commit provenance, exports, scripts and every package document.\n`
@@ -544,6 +547,7 @@ export async function agentDocumentationAssets(base = "/") {
 			.replace(/<style>[\s\S]*?<\/style>/, "")
 			.replace("{{CATALOG}}", "")
 			.replaceAll("{{BASE}}", base)
+			.replaceAll("{{SITE_URL}}", siteUrl)
 			.replace(/<[^>]+>/g, "")
 			.replaceAll("&gt;", ">")
 			.replaceAll("&lt;", "<")
