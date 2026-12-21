@@ -89,7 +89,13 @@ describe("Playable synthesized drum kit", () => {
 			expect.any(Number)
 		)
 		// Volume belongs on the bus, so full velocity must not be attenuated twice.
-		expect(gains.at(-1)!.gain.linearRampToValueAtTime).toHaveBeenCalledWith(0.9, 10.002)
+		expect(
+			gains.some((gainNode) =>
+				gainNode.gain.linearRampToValueAtTime.mock.calls.some(
+					([value, time]) => value === 0.9 && time === 10.002
+				)
+			)
+		).toBe(true)
 		device.destroy()
 		expect(oscillator.stop).toHaveBeenLastCalledWith()
 		expect(oscillator.disconnect).toHaveBeenCalled()
@@ -178,7 +184,14 @@ describe("Playable synthesized drum kit", () => {
 		expect(hit).toMatchObject({ velocity: 0.8, lengthScale: 2 })
 		expect(440 * 2 ** ((hit.tuningNote - 69) / 12)).toBeCloseTo(84)
 		device.configure({ volume: 5, tuning: -100, decay: 0, channel: 20 })
-		expect(device.options).toEqual({ volume: 1, tuning: -24, decay: 0.1, channel: 16 })
+		expect(device.options).toEqual({
+			volume: 1,
+			tuning: -24,
+			decay: 0.1,
+			channel: 16,
+			snareReverb: 0.18,
+			panningPreset: "modern"
+		})
 		device.configure({ volume: NaN, decay: Infinity })
 		device.options.volume = 0
 		expect(device.options.volume).toBe(1)
@@ -204,7 +217,7 @@ describe("Playable synthesized drum kit", () => {
 		const { device, percussion } = setup()
 		const gui = await device.createGui()
 		document.body.append(gui)
-		const pads = gui.querySelectorAll("button")
+		const pads = gui.querySelectorAll<HTMLButtonElement>('button[title*="(MIDI "]')
 		expect(pads).toHaveLength(12)
 		pads[0].dispatchEvent(
 			new PointerEvent("pointerdown", { button: 0, pointerType: "touch", pressure: 0.5 })

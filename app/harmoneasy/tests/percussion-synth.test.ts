@@ -63,18 +63,21 @@ it("schedules a native kit against audio time and disconnects every finished voi
 	const { synth, sources, mixer } = setup()
 	synth.trigger({ part: "kick", velocity: 0.8, triggerAt: 11 })
 	synth.trigger({ part: "snare", velocity: 0.6, triggerAt: 11.125 })
-	expect(sources).toHaveLength(3)
+	// Dual-oscillator kick (sub + body) + 4-layer snare (wire, crack, body, shell).
+	expect(sources).toHaveLength(6)
 	expect(sources[0].start).toHaveBeenCalledWith(11)
+	expect(sources[1].start).toHaveBeenCalledWith(11)
 	expect(sources[0].frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(
 		42,
 		expect.any(Number)
 	)
-	expect(sources[1].start).toHaveBeenCalledWith(11.125)
+	expect(sources[2].start).toHaveBeenCalledWith(11.125)
+	expect(sources[5].start).toHaveBeenCalledWith(11.125)
 	sources[0].onended!()
 	expect(sources[0].disconnect).toHaveBeenCalled()
 	synth.destroy()
-	expect(sources[1].stop).toHaveBeenLastCalledWith()
-	expect(sources[2].disconnect).toHaveBeenCalled()
+	expect(sources[2].stop).toHaveBeenLastCalledWith()
+	expect(sources[5].disconnect).toHaveBeenCalled()
 	expect(mixer.disconnect).not.toHaveBeenCalled()
 })
 
@@ -130,7 +133,7 @@ it("tunes the kick to the specified MIDI note without altering its scheduled tim
 	)
 	expect(sources[0].start).toHaveBeenCalledWith(11)
 	synth.trigger({ part: "kick", velocity: 0.8, triggerAt: 12, tuningNote: 57 })
-	expect(sources[1].frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(
+	expect(sources[2].frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(
 		220,
 		expect.any(Number)
 	)
@@ -151,4 +154,72 @@ it("restores the branch’s six-oscillator 808 hat and dual-oscillator cowbell",
 	expect(sources[7].frequency.setValueAtTime).toHaveBeenCalledWith(540, 12)
 	synth.destroy()
 	expect(sources.every((source) => source.disconnect.mock.calls.length > 0)).toBe(true)
+})
+
+it("applies stereo panning presets and snare room reverb cleanly", () => {
+	const parameter = () => ({
+		value: 0,
+		setValueAtTime: vi.fn(),
+		linearRampToValueAtTime: vi.fn(),
+		exponentialRampToValueAtTime: vi.fn(),
+		setTargetAtTime: vi.fn()
+	})
+	const node = () => ({ connect: vi.fn(), disconnect: vi.fn() })
+	const panners: Array<ReturnType<typeof node> & { pan: ReturnType<typeof parameter> }> = []
+	const convolvers: Array<ReturnType<typeof node> & { buffer: unknown }> = []
+	const context = {
+		currentTime: 5,
+		sampleRate: 48000,
+		destination: node(),
+		createGain: () => ({ ...node(), gain: parameter() }),
+		createDynamicsCompressor: () => ({
+			...node(),
+			threshold: parameter(),
+			ratio: parameter(),
+			knee: parameter(),
+			attack: parameter(),
+			release: parameter()
+		}),
+		createBuffer: (_c: number, length: number) => ({
+			getChannelData: () => new Float32Array(length)
+		}),
+		createOscillator: () => ({
+			...node(),
+			frequency: parameter(),
+			start: vi.fn(),
+			stop: vi.fn()
+		}),
+		createBufferSource: () => ({ ...node(), buffer: null, start: vi.fn(), stop: vi.fn() }),
+		createBiquadFilter: () => ({
+			...node(),
+			frequency: parameter(),
+			Q: parameter(),
+			type: "highpass"
+		}),
+		createStereoPanner: () => {
+			const panner = { ...node(), pan: parameter() }
+			panners.push(panner)
+			return panner
+		},
+		createDelay: () => ({ ...node(), delayTime: parameter() }),
+		createConvolver: () => {
+			const convolver = { ...node(), buffer: null }
+			convolvers.push(convolver)
+			return convolver
+		}
+	}
+	const synth = new PercussionSynth(context as unknown as AudioContext)
+	expect(panners.length).toBeGreaterThan(0)
+	synth.setPanningPreset("vintage-jazz")
+	expect(panners.some((p) => p.pan.setValueAtTime.mock.calls.some(([v]) => v === -0.82))).toBe(
+		true
+	)
+	synth.setStereoEnabled(false)
+	expect(panners.every((p) => p.pan.setValueAtTime.mock.lastCall?.[0] === 0)).toBe(true)
+	synth.setSnareReverb(0.4)
+	expect(convolvers).toHaveLength(1)
+	expect(convolvers[0].buffer).not.toBeNull()
+	synth.destroy()
+	expect(panners.every((p) => p.disconnect.mock.calls.length > 0)).toBe(true)
+	expect(convolvers[0].disconnect).toHaveBeenCalled()
 })

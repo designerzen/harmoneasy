@@ -1,7 +1,10 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from "vitest"
 import register from "../../../packages/audiobus/instruments/horn/processor.js"
-import OutputHorn, { HORN_MODELS } from "../../../packages/audiobus/io/outputs/output-horn"
+import OutputHorn, {
+	HORN_MODELS,
+	HORN_STYLES
+} from "../../../packages/audiobus/io/outputs/output-horn"
 import { midiToCommand } from "../../../packages/audiobus/midi/midi-command-conversion"
 
 afterEach(() => {
@@ -63,6 +66,52 @@ function fixture(rate = 48000) {
 function rms(samples: Float32Array) {
 	return Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length)
 }
+
+it("keeps playing style independent of the instrument and bell", async () => {
+	const { output, render } = fixture()
+	expect(output.options.style).toBe("Natural")
+	output.configure({ model: "Cornet", mute: "Cup" })
+	for (const style of HORN_STYLES) {
+		output.configure({ style })
+		output.configure({ style: "unknown" })
+		expect(output.options).toMatchObject({ style, model: "Cornet", mute: "Cup" })
+		await output.noteOn(65)
+		const audio = render(0.35)
+		expect(rms(audio)).toBeGreaterThan(0.005)
+		expect(audio.every(Number.isFinite)).toBe(true)
+		output.allNotesOff()
+	}
+	output.destroy()
+})
+
+it("cuts staccato notes short and tongues a new overlapping note", async () => {
+	const { output, render } = fixture()
+	output.configure({ style: "Staccato" })
+	await output.noteOn(60)
+	expect(rms(render(0.1))).toBeGreaterThan(0.05)
+	expect(rms(render(0.4).slice(-2400))).toBeLessThan(0.001)
+	await output.noteOn(64)
+	expect(rms(render(0.1))).toBeGreaterThan(0.05)
+	output.destroy()
+})
+
+it("scoops into pitch and falls only after release", async () => {
+	const { output, render, processor } = fixture()
+	output.configure({ style: "Jazz scoop" })
+	await output.noteOn(65)
+	render(0.025)
+	expect(processor.pitch).toBeLessThan(64.5)
+	render(0.4)
+	expect(processor.pitch).toBeCloseTo(65, 2)
+	output.configure({ style: "Fall-off" })
+	render(0.1)
+	expect(processor.pitch).toBeCloseTo(65, 2)
+	output.noteOff(65)
+	render(0.1)
+	expect(processor.pitch).toBeLessThan(61)
+	expect(rms(render(1).slice(-512))).toBe(0)
+	output.destroy()
+})
 
 it.each([44100, 48000, 96000])("locks onto concert pitch and releases at %i Hz", async (rate) => {
 	const { output, render } = fixture(rate)

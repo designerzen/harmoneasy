@@ -165,7 +165,10 @@ describe("Global-clock drum accompaniment", () => {
 		tuning.dispatchEvent(new Event("change"))
 		expect(device.options).toMatchObject({ genre: "latin", groove: "samba", tuningNote: 69 })
 		const request = vi.spyOn(device, "requestFill")
-		gui.querySelector("button")!.click()
+		const fillButton = Array.from(gui.querySelectorAll("button")).find(
+			(button) => button.textContent === "Request fill"
+		)!
+		fillButton.click()
 		expect(request).toHaveBeenCalledOnce()
 		await device.destroyGui()
 		expect(document.body.contains(gui)).toBe(false)
@@ -203,5 +206,20 @@ describe("Global-clock drum accompaniment", () => {
 		expect(new Set(Object.values(DRUM_GENRES).flatMap((genre) => [...genre.grooves]))).toEqual(
 			new Set(Object.keys(DRUM_GROOVES))
 		)
+	})
+	it("applies PhotoSYNTH groove feel, pocket delays, swing, and world grooves", () => {
+		const { device, percussion, tick } = setup()
+		device.configure({ genre: "breaks", groove: "hip-hop", feel: 1, swing: 0.2 })
+		tick(4, 120)
+		const snareHit = percussion.trigger.mock.calls
+			.map(([hit]) => hit)
+			.find((hit) => hit.part === "snare")!
+		expect(snareHit).toBeDefined()
+		// Hip-hop snare sits 9 ms behind the beat.
+		expect(snareHit.triggerAt).toBeCloseTo(10 + 4 * 0.125 + 0.009, 5)
+		percussion.trigger.mockClear()
+		device.configure({ genre: "percussion", groove: "rachenitsa-7-8" })
+		tick(0, 120)
+		expect(percussion.trigger.mock.calls.some(([hit]) => hit.part === "kick")).toBe(true)
 	})
 })
