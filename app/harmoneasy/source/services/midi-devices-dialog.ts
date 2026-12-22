@@ -1,3 +1,4 @@
+import { isDialogOpen } from "control-surface/dialog"
 import { sharedWebMidi } from "audiobus/midi/shared-webmidi"
 import {
 	loadMidiProfilesForPorts,
@@ -16,9 +17,9 @@ import {
 	EVENT_MIDI_CHANNELS_CHANGED,
 	EVENT_OPENED,
 	EVENT_READY,
-	EVENT_TOGGLE,
 	EVENT_VISIBILITY_CHANGE
 } from "audiobus/events/event-constants"
+import { onDialogToggle } from "../libs/dialog-utils"
 
 interface PortStatusEvents {
 	addListener(event: typeof EVENT_OPENED | typeof EVENT_CLOSED, callback: () => void): unknown
@@ -83,7 +84,7 @@ export function createMidiDevicesDialog(
 	root: Document = document,
 	links: MidiPortLinks = () => []
 ): () => void {
-	const dialog = root.querySelector<HTMLDialogElement>("#midi-dialog")!
+	const dialog = root.querySelector<HTMLElement>("#midi-dialog")!
 	const status = root.querySelector<HTMLElement>("#midi-devices-status")!
 	const list = root.querySelector<HTMLUListElement>("#midi-devices-list")!
 	const lifetime = new AbortController()
@@ -92,7 +93,7 @@ export function createMidiDevicesDialog(
 	let watching: AbortController | undefined
 	let unwatchProfiles: (() => void) | undefined
 	let portListeners: (() => void)[] = []
-	const visible = () => dialog.open && !dialog.hidden && !root.hidden
+	const visible = () => isDialogOpen(dialog) && !root.hidden
 	const ports = () => [...sharedWebMidi.inputs, ...sharedWebMidi.outputs]
 	const remember = () => {
 		const live = new Set<string>()
@@ -368,15 +369,14 @@ export function createMidiDevicesDialog(
 	sharedWebMidi.addEventListener(EVENT_DEVICE_LIST_CHANGED, remember, {
 		signal: lifetime.signal
 	})
-	dialog.addEventListener(EVENT_TOGGLE, syncVisibility, {
-		signal: lifetime.signal
-	})
+	const stopToggle = onDialogToggle(dialog, syncVisibility)
 	root.addEventListener(EVENT_VISIBILITY_CHANGE, syncVisibility, {
 		signal: lifetime.signal
 	})
 	remember()
 	return () => {
 		stop()
+		stopToggle()
 		lifetime.abort()
 	}
 }

@@ -6,16 +6,21 @@ import {
 import { PALETTE_SHORTCUT } from "./shortcuts"
 import {
 	EVENT_BLUR,
-	EVENT_CANCEL,
 	EVENT_CHANGE,
 	EVENT_CLICK,
-	EVENT_CLOSE,
 	EVENT_FOCUS_OUT,
 	EVENT_INPUT,
 	EVENT_KEY_DOWN,
 	EVENT_KEY_UP,
 	EVENT_SUBMIT
 } from "audiobus/events/event-constants"
+import {
+	closeDialog,
+	dialogContent,
+	isDialogOpen,
+	OPEN_DIALOG,
+	openDialog
+} from "control-surface/dialog"
 import {
 	commandSearchField,
 	commandSearchScore,
@@ -213,14 +218,32 @@ function hiddenByStyle(element: HTMLElement, cache?: Map<Element, boolean>): boo
 }
 
 /**
+ * Whether the control sits in inert content. An open modal makes the rest of the page inert, so a
+ * palette over one passes the elements that were inert before it opened: only those count.
+ */
+function inertAncestor(element: Element, inertBefore?: ReadonlySet<Element>): boolean {
+	for (let node: Element | null = element; node; node = node.parentElement) {
+		if (node.hasAttribute("inert") && (!inertBefore || inertBefore.has(node))) {
+			return true
+		}
+	}
+	return false
+}
+
+/**
  * True when a person could use the control now. Pass one `cache` to repeated calls within a scan
  * so shared ancestors are style-checked once.
  */
-export function available(element: HTMLElement, cache?: Map<Element, boolean>): boolean {
+export function available(
+	element: HTMLElement,
+	cache?: Map<Element, boolean>,
+	inertBefore?: ReadonlySet<Element>
+): boolean {
 	if (
 		!element.isConnected ||
 		element.matches(':disabled, [disabled], [aria-disabled="true"]') ||
-		element.closest('[hidden], [aria-hidden="true"], [inert]')
+		element.closest('[hidden], [aria-hidden="true"]') ||
+		inertAncestor(element, inertBefore)
 	) {
 		return false
 	}
@@ -241,7 +264,8 @@ export function available(element: HTMLElement, cache?: Map<Element, boolean>): 
 		return false
 	}
 	// Closed dialogs are reached through their opening commands first.
-	if (element.closest("dialog:not([open])")) {
+	const panel = element.closest("ui-dialog-content")
+	if (panel && !panel.matches(OPEN_DIALOG)) {
 		return false
 	}
 	for (let ancestor: HTMLElement | null = element; ancestor; ancestor = ancestor.parentElement) {
@@ -282,9 +306,10 @@ export function currentValue(element: HTMLElement): string {
 /** One control's label and context, when it is available. */
 export function describeControl(
 	element: HTMLElement,
-	cache?: Map<Element, boolean>
+	cache?: Map<Element, boolean>,
+	inertBefore?: ReadonlySet<Element>
 ): PaletteControl | undefined {
-	if (!available(element, cache)) {
+	if (!available(element, cache, inertBefore)) {
 		return
 	}
 	const label = controlLabel(element)
@@ -292,7 +317,11 @@ export function describeControl(
 }
 
 /** The visible controls the palette offers, in document order. Remote commands use the same list. */
-export function paletteControls(scope: ParentNode, exclude?: Element | null): PaletteControl[] {
+export function paletteControls(
+	scope: ParentNode,
+	exclude?: Element | null,
+	inertBefore?: ReadonlySet<Element>
+): PaletteControl[] {
 	const cache = new Map<Element, boolean>()
 	const controls: PaletteControl[] = []
 	for (const element of scope.querySelectorAll<HTMLElement>(CONTROL_SELECTOR)) {
@@ -303,7 +332,7 @@ export function paletteControls(scope: ParentNode, exclude?: Element | null): Pa
 		) {
 			continue
 		}
-		const control = describeControl(element, cache)
+		const control = describeControl(element, cache, inertBefore)
 		if (control) {
 			controls.push(control)
 		}
@@ -399,7 +428,9 @@ export function createCommandPalette(
 	signal?: AbortSignal,
 	registry = getProtocolRegistry()
 ) {
-	const dialog = root.querySelector<HTMLDialogElement>("#command-palette")!
+	const dialog = root.querySelector<HTMLElement>("#command-palette")!
+	// An open panel can be moved out of its host, so the palette's own controls are excluded by element.
+	const panel = dialogContent(dialog)
 	const search = dialog.querySelector<HTMLInputElement>("#command-search")!
 	const results = dialog.querySelector<HTMLElement>("#command-results")!
 	const editorPanel = dialog.querySelector<HTMLElement>("#command-editor")!
@@ -413,25 +444,28 @@ export function createCommandPalette(
 	let selected: Command | undefined
 	let editor: ValueControl | undefined
 	const argumentEditors = new Map<string, ValueControl>()
-	let previousFocus: HTMLElement | null = null
-	let sourceDialog: HTMLDialogElement | null = null
+	let sourceDialog: HTMLElement | null = null
+	// What was inert before the palette opened; the palette's own modal inerts the rest.
+	let inertBefore: ReadonlySet<Element> | undefined
 
 	const collect = () => {
 		const scope = sourceDialog ?? root
-		commands = paletteControls(scope, dialog).map(({ element, label, context }) => {
-			const choices =
-				availableChoices(element)
-					?.map((option) => option.text)
-					.join(" ") ?? ""
-			return {
-				element,
-				label,
-				context,
-				fields: [label, context, `${element.title} ${element.id} ${choices}`].map(
-					commandSearchField
-				)
-			}
-		})
+		commands = paletteControls(scope, dialog, inertBefore)
+			.filter(({ element }) => !panel.contains(element))
+			.map(({ element, label, context }) => {
+				const choices =
+					availableChoices(element)
+						?.map((option) => option.text)
+						.join(" ") ?? ""
+				return {
+					element,
+					label,
+					context,
+					fields: [label, context, `${element.title} ${element.id} ${choices}`].map(
+						commandSearchField
+					)
+				}
+			})
 		commands.push(
 			...registry
 				.list()
@@ -544,7 +578,7 @@ export function createCommandPalette(
 				status.textContent = `Running ${descriptor.title}…`
 				void registry
 					.call(descriptor.id)
-					.then(() => dialog.close())
+					.then(() => closeDialog(dialog))
 					.catch((error) => {
 						status.textContent = error.message
 					})
@@ -612,14 +646,14 @@ export function createCommandPalette(
 			return
 		}
 		const element = command.element
-		if (!element || !available(element)) {
+		if (!element || !available(element, undefined, inertBefore)) {
 			collect()
 			render()
 			return
 		}
 		if (!isEditableControl(element)) {
 			// Close before running actions so native dialogs and permission prompts can open normally.
-			dialog.close()
+			closeDialog(dialog)
 			element.click()
 			return
 		}
@@ -647,20 +681,20 @@ export function createCommandPalette(
 	}
 
 	const open = () => {
-		if (dialog.open) {
-			dialog.close()
+		if (isDialogOpen(dialog)) {
+			closeDialog(dialog)
 			return
 		}
-		previousFocus = root.activeElement instanceof HTMLElement ? root.activeElement : null
+		const previousFocus = root.activeElement instanceof HTMLElement ? root.activeElement : null
+		inertBefore = new Set(root.querySelectorAll("[inert]"))
 		sourceDialog =
-			previousFocus?.closest<HTMLDialogElement>("dialog[open]") ??
-			root.querySelector<HTMLDialogElement>("dialog[open]")
+			previousFocus?.closest<HTMLElement>(OPEN_DIALOG) ??
+			root.querySelector<HTMLElement>(OPEN_DIALOG)
 		collect()
 		resetEditor()
 		search.value = ""
-		dialog.showModal()
 		render()
-		search.focus()
+		openDialog(dialog, search)
 	}
 
 	const removeShortcut = registerShortcut({
@@ -677,9 +711,6 @@ export function createCommandPalette(
 		kbd.textContent = label
 	}
 	root.getElementById("btn-command-palette")?.addEventListener(EVENT_CLICK, open, options)
-	dialog
-		.querySelector("[data-command-close]")!
-		.addEventListener(EVENT_CLICK, () => dialog.close(), options)
 	dialog.querySelector("[data-command-back]")!.addEventListener(
 		EVENT_CLICK,
 		() => {
@@ -690,41 +721,16 @@ export function createCommandPalette(
 		},
 		options
 	)
-	dialog.addEventListener(
-		EVENT_CLICK,
-		(event) => {
-			if (event.target === dialog) {
-				dialog.close()
-			}
-		},
-		options
-	)
-	dialog.addEventListener(
-		EVENT_CANCEL,
-		(event) => {
-			event.preventDefault()
-
-			dialog.close()
-		},
-		options
-	)
-	dialog.addEventListener(
-		EVENT_CLOSE,
-		() => previousFocus?.isConnected && previousFocus.focus(),
-		options
-	)
 	// Keep typing and navigation away from the musical QWERTY keyboard.
-	dialog.addEventListener(EVENT_KEY_UP, (event) => event.stopPropagation(), options)
-	dialog.addEventListener(
+	panel.addEventListener(EVENT_KEY_UP, (event) => event.stopPropagation(), options)
+	panel.addEventListener(
 		EVENT_KEY_DOWN,
 		(event) => {
-			event.stopPropagation()
-			if (event.isComposing) {
-				return
+			// Escape reaches the dialog, which closes itself and returns focus.
+			if (event.key !== "Escape") {
+				event.stopPropagation()
 			}
-			if (event.key === "Escape") {
-				event.preventDefault()
-				dialog.close()
+			if (event.isComposing) {
 				return
 			}
 			if (event.target !== search) {
@@ -802,7 +808,7 @@ export function createCommandPalette(
 				return
 			}
 			const target = selected.element as EditableControl
-			if (!available(target)) {
+			if (!available(target, undefined, inertBefore)) {
 				status.textContent = "This control is no longer available. Search again."
 				return
 			}

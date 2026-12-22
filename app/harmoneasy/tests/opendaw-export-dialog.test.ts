@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest"
+import { isDialogOpen, loadDialogGadget } from "control-surface/dialog"
 import { createOpenDAWExportDialog } from "../source/services/opendaw-export-dialog"
 
 const markup = readFileSync(resolve("index.html"), "utf8")
@@ -10,6 +11,7 @@ const code = () => document.querySelector<HTMLTextAreaElement>("#opendaw-export-
 const copy = () => document.querySelector<HTMLButtonElement>("#opendaw-copy-code")!
 const status = () => document.querySelector("#opendaw-export-status")!
 
+beforeAll(loadDialogGadget)
 beforeEach(() => {
 	lifetime = new AbortController()
 	const page = new DOMParser().parseFromString(markup, "text/html")
@@ -34,7 +36,7 @@ it("presents code as text and copies the exact script without closing the dialog
 	copy().click()
 	await vi.waitFor(() => expect(copy().textContent).toBe("Copied"))
 	expect(write).toHaveBeenCalledWith(script)
-	expect(document.querySelector<HTMLDialogElement>("#opendaw-export-dialog")!.open).toBe(true)
+	expect(isDialogOpen(document.querySelector<HTMLElement>("#opendaw-export-dialog")!)).toBe(true)
 	expect(status().textContent).toContain("Paste into OpenDAW")
 	show("const next = 1")
 	expect(copy().textContent).toBe("Copy code")

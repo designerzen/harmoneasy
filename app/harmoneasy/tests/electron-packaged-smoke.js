@@ -138,7 +138,7 @@ try {
 		userGesture: true,
 		expression: `(async () => {
 			const deadline = Date.now() + 30000;
-			while (!document.querySelector('#start-dialog')?.matches(':modal')) {
+			while (!document.querySelector('#start-dialog ui-dialog-content[data-open]')) {
 				if (Date.now() > deadline) throw new Error('Application entry module did not initialise');
 				await new Promise(resolve => setTimeout(resolve, 100));
 			}
@@ -166,7 +166,7 @@ try {
 			await context.close();
 			document.querySelector('button[value="empty"]').click();
 			const startupDeadline = Date.now() + 30000;
-			while (document.querySelector('#start-dialog').open) {
+			while (document.querySelector('#start-dialog ui-dialog-content[data-open]')) {
 				const error = document.querySelector('#start-error');
 				if (!error.hidden) throw new Error(error.textContent);
 				if (Date.now() > startupDeadline) throw new Error('Empty workspace did not start');

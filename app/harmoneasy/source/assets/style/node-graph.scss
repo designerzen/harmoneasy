@@ -199,7 +199,7 @@
 }
 
 .node-viewport-editor {
-	// Reset native dialog sizing; the editor fills the viewport.
+	// The editor fills the viewport, whether it is the dialog panel or a plain surface viewport.
 	box-sizing: border-box;
 	width: 100%;
 	height: 100%;
@@ -208,12 +208,20 @@
 	margin: 0;
 	padding: 0;
 	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	transform: none;
 	color: inherit;
 	position: fixed;
 	inset: 0;
 	z-index: 10000;
 	overflow: auto;
 	background: var(--col-bg);
+
+	// The panel's body is the node's page, so it fills the panel.
+	&::part(body) {
+		flex: 1 0 auto;
+	}
 
 	> .graph-node.is-fullscreen {
 		box-sizing: border-box;
@@ -1735,58 +1743,26 @@
 }
 
 // Keep device pickers inside the viewport, with only the results scrolling.
-dialog.add-input-dialog,
-dialog.add-transformer-dialog,
-dialog.add-output-dialog {
-	box-sizing: border-box;
-	width: min(800px, calc(100vw - 24px));
-	min-width: 0;
-	max-width: calc(100vw - 24px);
-	max-height: calc(100dvh - 24px);
-	padding: 0;
-	overflow: hidden;
-
-	&[open] {
-		display: grid;
-		grid-template-rows: auto minmax(0, 1fr);
-	}
-
-	> * {
-		min-width: 0;
-		max-width: none;
-	}
-
-	> header {
-		position: static;
-		padding-right: 3.5rem;
-	}
-
-	.dialog-content {
-		min-height: 0;
-		overflow-y: auto;
-		overscroll-behavior: contain;
+.add-input-dialog,
+.add-transformer-dialog,
+.add-output-dialog {
+	--dialog-width: 72rem;
+	ui-dialog-content {
+		overflow: hidden;
+		&::part(body) {
+			flex: 1 1 auto;
+			min-height: 0;
+			padding: 0;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+		}
+		&::part(footer) {
+			padding: 0;
+		}
 	}
 
 	.dialog-section {
 		flex-shrink: 0;
-	}
-
-	.items-grid {
-		grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
-	}
-
-	> form {
-		position: absolute;
-		top: 12px;
-		right: 12px;
-		z-index: 11;
-		margin: 0;
-		padding: 0;
-		border: 0;
-	}
-
-	> form .btn-close {
-		position: static;
 	}
 }
 
@@ -1794,11 +1770,8 @@ dialog.add-output-dialog {
 .add-input-dialog,
 .add-output-dialog,
 .add-transformer-dialog {
-	max-width: 800px;
-	max-height: 80vh;
-	overflow: auto;
-
-	header {
+	// The global switch and the search and filter row stay in view above the results.
+	.picker-header {
 		margin: 0;
 		padding: 0.5rem 0.75rem;
 		border-bottom: var(--border);
@@ -1806,6 +1779,9 @@ dialog.add-output-dialog {
 		top: 0;
 		background-color: var(--col-surface);
 		z-index: 10;
+	}
+	.picker-title-bar:empty {
+		display: none;
 	}
 
 	.dialog-content {
@@ -2118,45 +2094,33 @@ dialog.add-output-dialog {
 	--preset-surface: var(--col-surface);
 	--preset-line: var(--col-line);
 	--preset-accent: var(--col-accent);
-	--ag-surface: var(--col-surface);
-	--ag-text: var(--col-fg);
-	--ag-text-muted: var(--col-muted);
-	--ag-border: var(--col-line);
-	--ag-control-border: var(--col-line-strong, var(--col-line));
-	--ag-accent: var(--col-accent);
-	--ag-on-accent: var(--col-on-accent);
-	--ag-font-body: var(--font-ui);
-	--ag-radius-control: var(--radius-sm);
-	--control-height: max(44px, var(--size-control, 2.75rem));
-	width: min(90rem, calc(100vw - 2rem));
-	max-width: calc(100vw - 2rem);
-	height: min(62rem, calc(100dvh - 2rem));
-	max-height: calc(100dvh - 2rem);
-	padding: 0;
 	text-align: left;
-	overflow: hidden;
 	isolation: isolate;
 	font-size: 1rem;
 	line-height: 1.5;
 	@include readable(var(--preset-surface));
-	&[open] {
-		display: flex;
-		flex-direction: column;
+	ui-dialog-content {
+		overflow: hidden;
+		&::part(body) {
+			flex: 1 1 auto;
+			min-height: 0;
+			padding: 0;
+			overflow: auto;
+			overscroll-behavior: contain;
+		}
+		&::part(footer) {
+			padding: 0;
+		}
 	}
-	> header {
+	// The description and the blank-chain choice sit above the scrolling presets.
+	.preset-browser-intro {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem;
-		padding: 1rem;
+		padding: 0.75rem 1rem;
 		border-bottom: 1px solid var(--preset-line);
-	}
-	h2 {
-		margin: 0;
-		font-size: 1.5rem;
-	}
-	header p {
-		margin: 0.25rem 0 0;
 	}
 	button,
 	summary,
@@ -2202,6 +2166,11 @@ dialog.add-output-dialog {
 		min-height: 0;
 		overflow: auto;
 		overscroll-behavior: contain;
+	}
+	// In the dialog the panel's body scrolls, so the footer stays in view beneath it.
+	ui-dialog-content .preset-browser-scroll {
+		flex: none;
+		overflow: visible;
 	}
 	.preset-browser-toolbar {
 		display: flex;
@@ -2501,6 +2470,10 @@ dialog.add-output-dialog {
 		}
 	}
 }
+.preset-browser {
+	--dialog-width: 90rem;
+	--dialog-height: min(62rem, calc(100dvh - 2rem));
+}
 .preset-browser.preset-browser-inline {
 	display: flex;
 	flex-direction: column;
@@ -2511,16 +2484,11 @@ dialog.add-output-dialog {
 	min-height: 0;
 	max-height: none;
 	margin: 0;
+	padding: 0;
+	overflow: hidden;
 	border: 0;
 	border-radius: 0;
 	box-shadow: none;
-	> header {
-		display: none;
-	}
-}
-html:has(.preset-browser[open]),
-body:has(.preset-browser[open]) {
-	overflow: hidden;
 }
 
 /* Compact chain toolbar, independent of the preset drawer styling. */
@@ -2808,11 +2776,9 @@ body:has(.preset-browser[open]) {
 }
 
 .preset-library-dialog {
-	width: min(32rem, calc(100vw - 2rem));
-	height: auto;
+	--dialog-width: 32rem;
 	.preset-library-body {
 		padding: 1.25rem 1.5rem;
-		overflow: auto;
 	}
 	.preset-library-actions {
 		display: grid;
@@ -3117,13 +3083,9 @@ body:has(.preset-browser[open]) {
 	}
 }
 
-dialog.add-input-dialog,
-dialog.add-output-dialog,
-dialog.add-transformer-dialog {
-	width: min(72rem, calc(100vw - 2rem));
-	min-width: 0;
-	max-width: 72rem;
-	box-sizing: border-box;
+.add-input-dialog,
+.add-output-dialog,
+.add-transformer-dialog {
 	.choice-group {
 		width: 100%;
 	}
@@ -3807,11 +3769,7 @@ dialog.add-transformer-dialog {
 }
 
 .save-preset-dialog {
-	width: min(30rem, calc(100vw - 2rem));
-	h2 {
-		margin: 0 0 1rem;
-		font-size: var(--text-xl);
-	}
+	--dialog-width: 30rem;
 	.save-preset {
 		display: grid;
 		gap: 1rem;
@@ -3825,12 +3783,6 @@ dialog.add-transformer-dialog {
 	}
 	p {
 		margin: 0;
-	}
-	.save-preset-actions {
-		display: flex;
-		justify-content: flex-end;
-		flex-wrap: wrap;
-		gap: 0.5rem;
 	}
 }
 
@@ -3922,29 +3874,17 @@ dialog.add-transformer-dialog {
 }
 
 .node-value-dialog {
-	width: min(24rem, calc(100vw - 3rem));
-	form,
-	label {
+	--dialog-width: 24rem;
+	form {
 		display: grid;
 		gap: 0.75rem;
 	}
 	input {
 		width: 100%;
 	}
-	.node-value-actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: 0.5rem;
-	}
 }
 
 .node-settings-dialog {
-	display: grid;
-	gap: 1rem;
-	h2 {
-		margin: 0;
-		font-size: 1.125rem;
-	}
 	button {
 		min-height: var(--control-height);
 		min-width: var(--control-height);
@@ -4244,9 +4184,6 @@ dialog.add-transformer-dialog {
 
 	// Playing and adding the tried choice, pinned below the list.
 	.picker-footer {
-		position: sticky;
-		bottom: 0;
-		z-index: 10;
 		padding: var(--pad) 0.75rem;
 		border-top: var(--border);
 		background-color: var(--col-surface);
@@ -4311,33 +4248,16 @@ dialog.add-transformer-dialog {
 		margin-inline-start: auto;
 	}
 }
-/* The surface control picker uses accessible-gadgets; give them the app's tokens. */
+/* Long control lists scroll; the title and the buttons stay in view. */
 .control-selection-dialog {
-	--ag-surface: var(--col-surface);
-	--ag-text: var(--col-fg);
-	--ag-text-muted: var(--col-muted);
-	--ag-border: var(--col-line);
-	--ag-control-border: var(--col-line-strong, var(--col-line));
-	--ag-accent: var(--col-accent);
-	--ag-on-accent: var(--col-on-accent);
-	--ag-font-body: var(--font-ui);
-	--ag-radius-control: var(--radius-sm);
-	--control-height: max(44px, var(--size-control, 2.75rem));
-	/* Long control lists scroll; the heading, surface picker and buttons stay in view. */
-	&[open] {
-		display: flex;
-		flex-direction: column;
-	}
-	form {
-		display: flex;
-		flex-direction: column;
-		flex: 1 1 auto;
-		min-height: 0;
-	}
-	.control-selection-list {
-		flex: 1 1 auto;
-		min-height: 0;
-		overflow-y: auto;
+	--dialog-width: 36rem;
+	ui-dialog-content {
+		overflow: hidden;
+		&::part(body) {
+			flex: 1 1 auto;
+			min-height: 0;
+			overflow-y: auto;
+		}
 	}
 }
 

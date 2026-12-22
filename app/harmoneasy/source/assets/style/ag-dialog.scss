@@ -1,0 +1,110 @@
+@use "./contrast" as *;
+
+// Every dialog is an ag-dialog. This maps the app's tokens onto it once; a dialog sets only its
+// own --dialog-width, --dialog-height and content layout.
+ag-dialog {
+	--ag-surface: var(--col-surface);
+	--ag-surface-muted: var(--col-surface-raised, var(--col-surface));
+	--ag-text: var(--col-fg);
+	--ag-text-muted: var(--col-muted);
+	--ag-border: var(--col-line);
+	--ag-control-border: var(--col-line-strong, var(--col-line));
+	--ag-track: var(--col-surface-sunken, var(--col-surface));
+	--ag-accent: var(--col-accent);
+	--ag-accent-soft: color-mix(in oklch, var(--col-accent) 16%, transparent);
+	--ag-on-accent: var(--col-on-accent);
+	--ag-font-body: var(--font-ui);
+	--ag-font-heading: var(--font-ui);
+	--ag-radius-control: var(--radius-sm);
+	--ag-radius-card: var(--radius-lg);
+	--ag-focus-width: var(--focus-ring-width, 2px);
+	--ag-focus-offset: var(--focus-ring-offset, 2px);
+	--ag-target-size: var(--control-height);
+	--ag-step-size: var(--control-height);
+	// The host is only a wrapper; its panel is drawn in the top layer.
+	display: contents;
+
+	ui-dialog {
+		display: contents;
+	}
+	ui-dialog-backdrop {
+		background: var(--col-backdrop);
+		backdrop-filter: blur(6px);
+	}
+	ui-dialog-content {
+		width: min(var(--dialog-width, 28rem), calc(100vw - 2rem));
+		height: var(--dialog-height, auto);
+		max-height: calc(100dvh - 2rem);
+		overflow-wrap: break-word;
+		border: var(--border);
+		box-shadow: var(--shadow-lg);
+		font-family: var(--font-ui);
+		@include readable-text(var(--col-surface));
+
+		&::part(header) {
+			box-sizing: border-box;
+			min-height: calc(var(--control-height) + 1rem);
+			padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+			border-color: var(--col-line);
+		}
+		&::part(body) {
+			min-width: 0;
+			padding: 1.25rem;
+			// The component's "anywhere" lets short labels collapse to a few letters a line.
+			overflow-wrap: break-word;
+		}
+		&::part(footer) {
+			position: sticky;
+			inset-block-end: 0;
+			z-index: 1;
+			flex: none;
+			padding: 0.75rem 1.25rem;
+			background: var(--col-surface);
+			border-block-start: 1px solid var(--col-line);
+		}
+		:where(input, select, textarea, fieldset, pre, audio) {
+			min-width: 0;
+			max-width: 100%;
+		}
+		:where(pre) {
+			margin: 0;
+			font-size: var(--text-sm);
+			white-space: pre-wrap;
+			overflow-wrap: anywhere;
+		}
+		:where(p) {
+			margin: 0;
+			line-height: 1.5;
+		}
+		// Scrollable regions take focus; keep their ring inside the panel's clipped edge.
+		[tabindex="0"]:focus-visible {
+			outline-offset: -2px;
+		}
+	}
+	&[mode="bare"] ui-dialog-content::part(body) {
+		padding: 0;
+	}
+	&[mode="bare"] ui-dialog-content::part(header) {
+		min-height: 0;
+		padding: 0;
+	}
+	&[mode="confirm"] ui-dialog-content::part(header) {
+		padding: 1.25rem 1.25rem 0;
+	}
+	// The title is the same size in every dialog.
+	ui-dialog-title {
+		font-size: var(--text-xl);
+		font-weight: 600;
+		line-height: 1.3;
+	}
+	// An ag-button is a size container, so it would collapse to nothing in a shrink-to-fit item.
+	.dialog-actions ag-button {
+		container-type: normal;
+	}
+	ui-dialog-close > .close-icon {
+		min-width: var(--control-height);
+		padding: 0;
+		border-color: transparent;
+		background: transparent;
+	}
+}

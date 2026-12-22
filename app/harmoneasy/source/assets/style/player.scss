@@ -36,17 +36,12 @@
 		min-width: var(--control-height);
 	}
 }
-.player-start-dialog {
-	width: 100vw;
-	max-width: 100vw;
-	height: 100dvh;
-	max-height: 100dvh;
-	margin: 0;
-	padding: clamp(1rem, 5vw, 4rem);
-	border: 0;
-	background: var(--col-bg);
-	> :not(.player-start):not(#start-error) {
-		display: none !important;
+#start-dialog.player-start-dialog {
+	ui-dialog-content {
+		padding: clamp(1rem, 5vw, 4rem);
+		> :not(.player-start):not(#start-error):not([slot]) {
+			display: none !important;
+		}
 	}
 }
 .player-start {
@@ -87,8 +82,10 @@
 }
 .player-dialog {
 	--control-height: 48px;
-	max-width: min(90vw, 42rem);
-	background: var(--col-bg);
+	--dialog-width: 42rem;
+	ui-dialog-content {
+		background: var(--col-bg);
+	}
 	ag-input,
 	ag-checkbox {
 		display: block;

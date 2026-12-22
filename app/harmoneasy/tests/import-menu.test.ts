@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, expect, it, vi } from "vitest"
+import { closeDialog, isDialogOpen, loadDialogGadget } from "control-surface/dialog"
 import { File as NodeFile } from "node:buffer"
 import { installImportMenu } from "../source/services/import-menu"
 import { installMediaDrop } from "../source/services/media-drop"
 
+beforeAll(loadDialogGadget)
 const controllers: AbortController[] = []
 afterEach(() => {
 	controllers.splice(0).forEach((c) => c.abort())
@@ -21,15 +23,8 @@ function setup() {
 	trigger.textContent = "Import File"
 	document.body.append(trigger)
 	const dialog = installImportMenu(document, trigger, receive, controller.signal)
-	dialog.showModal = () => {
-		dialog.open = true
-	}
-	dialog.close = () => {
-		dialog.open = false
-		dialog.dispatchEvent(new Event("close"))
-	}
-	const input = dialog.querySelector<HTMLInputElement>('input[type="file"]')!
-	const load = [...dialog.querySelectorAll("button")].find(
+	const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
+	const load = [...document.querySelectorAll("button")].find(
 		(b) => b.textContent === "Import files"
 	)!
 	const choose = (files: File[]) => {
@@ -39,14 +34,18 @@ function setup() {
 	trigger.click()
 	return { controller, receive, dropped, dialog, input, load, choose }
 }
-it("opens an accessible Import File menu and offers the centrally registered file types", () => {
+it("opens an accessible Import File menu and offers the centrally registered file types", async () => {
 	const { dialog, input, controller } = setup()
-	expect(dialog.open).toBe(true)
-	expect(dialog.getAttribute("aria-labelledby")).toBe("import-file-title")
+	await new Promise((resolve) => setTimeout(resolve))
+	expect(isDialogOpen(dialog)).toBe(true)
+	const panel = document.querySelector("ui-dialog-content")!
+	expect(document.getElementById(panel.getAttribute("aria-labelledby")!)?.textContent).toBe(
+		"Import files"
+	)
 	for (const extension of [".gp5", ".gp", ".capx", ".atex", ".json", ".wav", ".mxl", ".mid"]) {
 		expect(input.accept).toContain(extension)
 	}
-	expect(dialog.textContent).toContain("Supported file types")
+	expect(document.body.textContent).toContain("Supported file types")
 	controller.abort()
 	expect(document.getElementById("import-file-dialog")).toBeNull()
 })
@@ -57,17 +56,17 @@ it("shows detected destinations, keeps unsupported files visible, and imports on
 		pdf = file("%PDF0000", "score.pdf")
 	choose([midi, audio, pdf])
 	await vi.waitFor(() =>
-		expect(dialog.querySelector('[role="status"]')?.textContent).toBe(
+		expect(document.querySelector('[role="status"]')?.textContent).toBe(
 			"2 of 3 files ready to import."
 		)
 	)
-	expect(dialog.textContent).toContain("renamed.bin: MIDI → Playable notes")
-	expect(dialog.textContent).toContain("loop.dat: Audio → Loop Player")
-	expect(dialog.textContent).toContain("score.pdf: Unsupported file type")
+	expect(document.body.textContent).toContain("renamed.bin: MIDI → Playable notes")
+	expect(document.body.textContent).toContain("loop.dat: Audio → Loop Player")
+	expect(document.body.textContent).toContain("score.pdf: Unsupported file type")
 	expect(receive).not.toHaveBeenCalled()
 	load.click()
 	expect(receive.mock.calls).toEqual([[midi], [audio]])
-	expect(dialog.open).toBe(false)
+	expect(isDialogOpen(dialog)).toBe(false)
 })
 it("keeps drops inside the menu in the preview rather than importing twice", async () => {
 	const { dialog, receive, dropped, load } = setup()
@@ -84,7 +83,7 @@ it("keeps drops inside the menu in the preview rather than importing twice", asy
 	expect(receive).toHaveBeenCalledExactlyOnceWith(midi)
 })
 it("ignores a stale detection result after a newer file selection", async () => {
-	const { dialog, choose, load, receive } = setup()
+	const { choose, load, receive } = setup()
 	let resolve!: (buffer: ArrayBuffer) => void
 	const pending = new Promise<ArrayBuffer>((done) => {
 		resolve = done
@@ -98,8 +97,8 @@ it("ignores a stale detection result after a newer file selection", async () => 
 	resolve(new TextEncoder().encode("MThd0000").buffer)
 	await Promise.resolve()
 	await Promise.resolve()
-	expect(dialog.textContent).toContain("fast.mid: MIDI")
-	expect(dialog.textContent).not.toContain("slow.mid: MIDI")
+	expect(document.body.textContent).toContain("fast.mid: MIDI")
+	expect(document.body.textContent).not.toContain("slow.mid: MIDI")
 	load.click()
 	expect(receive).toHaveBeenCalledExactlyOnceWith(fast)
 })
@@ -112,22 +111,22 @@ it("closing the menu invalidates an in-flight file detection", async () => {
 		slow = file("MThd0000", "slow.mid")
 	Object.defineProperty(slow, "slice", { value: () => ({ arrayBuffer: () => pending }) })
 	choose([slow])
-	dialog.close()
+	closeDialog(dialog)
 	resolve(new TextEncoder().encode("MThd0000").buffer)
 	await Promise.resolve()
 	await Promise.resolve()
 	expect(load.disabled).toBe(true)
-	expect(dialog.querySelector('[role="status"]')?.textContent).toBe("No files selected.")
+	expect(document.querySelector('[role="status"]')?.textContent).toBe("No files selected.")
 	expect(receive).not.toHaveBeenCalled()
 })
 it("removes a selected file from the import and updates the summary", async () => {
-	const { dialog, choose, load, receive } = setup()
+	const { choose, load, receive } = setup()
 	const keep = file("MThd0000", "keep.mid"),
 		drop = file("MThd0000", "drop.mid")
 	choose([keep, drop])
 	await vi.waitFor(() => expect(load.disabled).toBe(false))
-	dialog.querySelector<HTMLButtonElement>('[aria-label="Remove drop.mid"]')!.click()
-	expect(dialog.querySelector('[role="status"]')?.textContent).toBe(
+	document.querySelector<HTMLButtonElement>('[aria-label="Remove drop.mid"]')!.click()
+	expect(document.querySelector('[role="status"]')?.textContent).toBe(
 		"1 of 1 file ready to import."
 	)
 	expect(load.textContent).toBe("Import file")
@@ -135,7 +134,7 @@ it("removes a selected file from the import and updates the summary", async () =
 	expect(receive).toHaveBeenCalledExactlyOnceWith(keep)
 })
 it("accepts audio above the old 4 MB limit and rejects audio above 64 MB", async () => {
-	const { dialog, choose, load, receive } = setup()
+	const { choose, load, receive } = setup()
 	const accepted = file("RIFF0000WAVEdata", "track.wav")
 	Object.defineProperty(accepted, "size", { value: 6 * 1024 * 1024 })
 	choose([accepted])
@@ -145,6 +144,6 @@ it("accepts audio above the old 4 MB limit and rejects audio above 64 MB", async
 	const oversized = file("RIFF0000WAVEdata", "large.wav")
 	Object.defineProperty(oversized, "size", { value: 64 * 1024 * 1024 + 1 })
 	choose([oversized])
-	await vi.waitFor(() => expect(dialog.textContent).toContain("up to 64 MB"))
+	await vi.waitFor(() => expect(document.body.textContent).toContain("up to 64 MB"))
 	expect(load.disabled).toBe(true)
 })

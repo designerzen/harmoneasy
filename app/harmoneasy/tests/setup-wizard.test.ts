@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, expect, it, vi } from "vitest"
+import { isDialogOpen, loadDialogGadget } from "control-surface/dialog"
 import { createSetupWizard } from "../source/services/setup-wizard"
 import { PUBLISHED_PRESETS } from "../source/services/preset-files"
 import {
@@ -33,6 +34,9 @@ const defaults: WizardAnswers = {
 }
 // happy-dom rejects the accessible-gadgets feedback pulse when it cancels a running animation.
 Object.defineProperty(Element.prototype, "getAnimations", { configurable: true, value: () => [] })
+beforeAll(loadDialogGadget)
+const settled = () => new Promise((resolve) => setTimeout(resolve))
+
 let wizard: ReturnType<typeof createSetupWizard> | undefined
 afterEach(() => {
 	wizard?.destroy()
@@ -257,7 +261,9 @@ it("ranks the published presets for a young child with a game controller, playab
 	const top = ranked.slice(0, 3).map(({ entry }) => entry.audience)
 	for (const fit of top) {
 		// Omitted ages mean every age; a narrower list must still include young children.
-		if (fit?.ages?.length) {expect(fit.ages).toContain("young-child")}
+		if (fit?.ages?.length) {
+			expect(fit.ages).toContain("young-child")
+		}
 		expect(fit?.difficulty).toBe(1)
 		expect((fit?.players?.min ?? 1) <= 1).toBe(true)
 	}
@@ -273,13 +279,16 @@ it("ranks true multiplayer presets first for a few people, and one-switch preset
 		published,
 		people({ who: "grown", group: "few", devices: ["screen", "gamepad"] })
 	)
-	for (const { entry } of few.slice(0, 3)) {expect(entry.audience?.players?.min).toBeGreaterThan(1)}
+	for (const { entry } of few.slice(0, 3)) {
+		expect(entry.audience?.players?.min).toBeGreaterThan(1)
+	}
 	const switchUsers = rankPresets(
 		published,
 		people({ who: "needs-help", toggles: ["one-switch"], group: "solo" })
 	)
-	for (const { entry } of switchUsers.slice(0, 3))
-		{expect(entry.audience?.access).toContain("one-switch")}
+	for (const { entry } of switchUsers.slice(0, 3)) {
+		expect(entry.audience?.access).toContain("one-switch")
+	}
 })
 
 it("does not penalise a solo preset that two people can share when two people play", () => {
@@ -355,14 +364,9 @@ function mount(options?: Parameters<typeof createSetupWizard>[2]) {
 	document.body.append(trigger)
 	const start = vi.fn()
 	wizard = createSetupWizard(trigger, start, options)
-	const dialog = wizard.element
-	dialog.showModal = vi.fn(() => {
-		dialog.setAttribute("open", "")
-	})
-	dialog.close = vi.fn(() => {
-		dialog.removeAttribute("open")
-		dialog.dispatchEvent(new Event("close"))
-	})
+	const host = wizard.element
+	// The open panel can leave its host, so look in the whole document.
+	const dialog = document
 	trigger.click()
 	const next = () => dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
 	const back = () => dialog.querySelector<HTMLButtonElement>("[data-back]")!.click()
@@ -394,7 +398,21 @@ function mount(options?: Parameters<typeof createSetupWizard>[2]) {
 		[...dialog.querySelectorAll("button")]
 			.find((button) => button.textContent === text)!
 			.click()
-	return { trigger, dialog, start, next, back, pick, toggle, tick, ticked, title, names, press }
+	return {
+		trigger,
+		host,
+		dialog,
+		start,
+		next,
+		back,
+		pick,
+		toggle,
+		tick,
+		ticked,
+		title,
+		names,
+		press
+	}
 }
 
 it("asks three plain questions with defaults, then offers three big results", () => {
@@ -451,7 +469,7 @@ it("starts the chosen preset as a setup, closes the wizard and keeps the player'
 	const setup = ui.start.mock.calls[0][0]
 	expect(setup.chains.length).toBeGreaterThan(0)
 	expect(setup.devices.length).toBeGreaterThan(0)
-	expect(ui.dialog.open).toBe(false)
+	expect(isDialogOpen(ui.host)).toBe(false)
 	// A young child gets larger targets, so the app is told before the music starts.
 	expect(onAccess).toHaveBeenCalledOnce()
 	expect(onAccess.mock.calls[0][0]).toMatchObject({ targetSize: "large", padCount: 4 })
@@ -520,7 +538,7 @@ it("shows the calibration entry inside More options only", () => {
 	expect(panel.hidden).toBe(false)
 	ui.dialog.querySelector<HTMLButtonElement>("[data-wizard-calibrate]")!.click()
 	expect(onCalibrate).toHaveBeenCalledOnce()
-	expect(ui.dialog.open).toBe(false)
+	expect(isDialogOpen(ui.host)).toBe(false)
 })
 
 function openMoreOptions(ui: ReturnType<typeof mount>) {
@@ -622,12 +640,14 @@ it("falls back to the phrase reading when AI fails, and ignores AI after closing
 				finish = resolve
 			})
 	)
-	ui.dialog.querySelector<HTMLButtonElement>("header button")!.click()
+	ui.dialog.querySelector<HTMLButtonElement>('[slot="close"] button')!.click()
+	await settled()
 	ui.trigger.click()
 	openMoreOptions(ui)
 	describe(ui, "Some dnb please")
 	await vi.waitFor(() => expect(prompt).toHaveBeenCalledTimes(2))
-	ui.dialog.querySelector<HTMLButtonElement>("header button")!.click()
+	ui.dialog.querySelector<HTMLButtonElement>('[slot="close"] button')!.click()
+	await settled()
 	finish(
 		JSON.stringify({
 			contextId: "samba",
@@ -675,6 +695,7 @@ it("adds held speech to the description and stops listening when the dialog clos
 	speak.dispatchEvent(new PointerEvent("pointerup", { button: 0, pointerId: 1 }))
 	expect(field.value).toBe("Fast jazz with my game controller")
 	speak.dispatchEvent(new PointerEvent("pointerdown", { button: 0, pointerId: 2 }))
-	ui.dialog.querySelector<HTMLButtonElement>("header button")!.click()
+	ui.dialog.querySelector<HTMLButtonElement>('[slot="close"] button')!.click()
+	await settled()
 	expect(recognition.abort).toHaveBeenCalled()
 })

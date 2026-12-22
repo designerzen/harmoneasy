@@ -1,11 +1,11 @@
 import {
 	EVENT_CLICK,
-	EVENT_CLOSE,
 	EVENT_ERROR,
 	EVENT_CHAINS_UPDATED,
 	EVENT_RECORDER_TOGGLE,
 	EVENT_RECORDER_REVIEW
 } from "audiobus/events/event-constants"
+import { closeDialog, isDialogOpen, onDialogClose, openDialog } from "control-surface/dialog"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
 import { isConfigurationUpdate } from "audiobus/io/configuration-events"
 import OutputRecorder from "audiobus/io/outputs/output-recorder"
@@ -39,11 +39,12 @@ export function createRecordingControls(
 	const button = root.querySelector<HTMLButtonElement>("#btn-record")!
 	const review = root.querySelector<HTMLButtonElement>("#btn-recording-review")!
 	const clock = root.querySelector<HTMLElement>("#clock")!
-	const dialog = root.querySelector<HTMLDialogElement>("#recording-dialog")!
+	const dialog = root.querySelector<HTMLElement>("#recording-dialog")!
 	const audio = root.querySelector<HTMLAudioElement>("#recording-playback")!
 	const filename = root.querySelector<HTMLInputElement>("#recording-filename")!
 	const format = root.querySelector<HTMLSelectElement>("#recording-format")!
 	const save = root.querySelector<HTMLButtonElement>("#recording-save")!
+	const closer = root.querySelector<HTMLButtonElement>("#recording-close")
 	const status = root.querySelector<HTMLElement>("#recording-status")!
 	const details = root.querySelector<HTMLElement>("#recording-details")!
 	populateAudioExportFormats(format, recording.sampleRate)
@@ -184,12 +185,8 @@ export function createRecordingControls(
 		busy = true
 		clearPlayback()
 		status.textContent = recording.error || "Preparing playback…"
-		dialog.hidden = false
 		render()
-		if (!dialog.open) {
-			dialog.showModal()
-		}
-		const initialFocus = root.activeElement
+		openDialog(dialog)
 		try {
 			if (recording.hasTake) {
 				const blob = await recording.wave(16)
@@ -206,7 +203,9 @@ export function createRecordingControls(
 			busy = false
 			reviewing = false
 			render()
-			if (dialog.open && !save.disabled && root.activeElement === initialFocus) {
+			// Move to Save unless the person has already gone into the dialog.
+			const entered = dialog.contains(root.activeElement) && root.activeElement !== closer
+			if (isDialogOpen(dialog) && !save.disabled && !entered) {
 				save.focus({ preventScroll: true })
 			}
 			if (analyseAfter) {
@@ -249,7 +248,7 @@ export function createRecordingControls(
 			return
 		}
 		clearPlayback()
-		dialog.close()
+		closeDialog(dialog)
 		takeId++
 		measuredTake = undefined
 		analysisPanel?.reset()
@@ -276,8 +275,7 @@ export function createRecordingControls(
 	review.addEventListener(EVENT_CLICK, () => {
 		void show()
 	})
-	root.querySelector("#recording-close")!.addEventListener(EVENT_CLICK, () => dialog.close())
-	dialog.addEventListener(EVENT_CLOSE, () => audio.pause())
+	onDialogClose(dialog, () => audio.pause())
 	audio.addEventListener(EVENT_ERROR, () => {
 		if (audio.getAttribute("src")) {
 			status.textContent =

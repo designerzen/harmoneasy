@@ -64,8 +64,8 @@ import { createWorkspacePersistence } from "./services/workspace-persistence"
 import { configureAudiobus } from "./audiobus-host"
 import { createRecordingControls } from "./services/recording-dialog"
 import { createMusicalFeatureControls } from "./services/musical-feature-controls"
+import { closeDialog, loadDialogGadget, openDialog } from "control-surface/dialog"
 import {
-	EVENT_CANCEL,
 	EVENT_CLICK,
 	EVENT_PAGE_HIDE,
 	EVENT_VISIBILITY_CHANGE,
@@ -800,7 +800,9 @@ if (storage) {
 }
 
 // Keep context browsing available until the explicit audio activation gesture.
-const startDialog = document.querySelector<HTMLDialogElement>("#start-dialog")!
+const startDialog = document.querySelector<HTMLElement>("#start-dialog")!
+// The start dialog is painted open by the page itself; this upgrades it into a real modal.
+const dialogReady = loadDialogGadget()
 let playerStart: ReturnType<typeof createPlayerStart> | undefined
 let playOnScreen = false
 let startContexts:
@@ -921,7 +923,6 @@ const calibrationDialog = createCalibrationDialog({
 for (const trigger of document.querySelectorAll("#a11y-calibrate, #start-calibrate")) {
 	trigger.addEventListener(EVENT_CLICK, () => calibrationDialog.open())
 }
-startDialog.removeAttribute("open")
 const wizardButton = startDialog.querySelector<HTMLButtonElement>("#start-wizard")!
 const loadWizard = async (event: Event) => {
 	event.stopImmediatePropagation()
@@ -940,6 +941,8 @@ const loadWizard = async (event: Event) => {
 		)
 		wizardButton.removeEventListener(EVENT_CLICK, loadWizard)
 		wizardButton.disabled = false
+		// Disabling it dropped focus, which the wizard returns here when it closes.
+		wizardButton.focus()
 		wizardButton.click()
 	} catch (error) {
 		const message = document.getElementById("start-error")!
@@ -957,8 +960,7 @@ if (playerMode().player) {
 		void startApplication(button)
 	})
 }
-startDialog.showModal()
-startDialog.addEventListener(EVENT_CANCEL, (event) => event.preventDefault())
+void dialogReady.then(() => openDialog(startDialog))
 async function startApplication(button: HTMLButtonElement, setup?: PresetSetup) {
 	if (startDialog.inert) {
 		return
@@ -986,7 +988,7 @@ async function startApplication(button: HTMLButtonElement, setup?: PresetSetup) 
 		if (playerMode().player && clockSource?.source === "internal") {
 			await ioManager.transport("start")
 		}
-		startDialog.close()
+		closeDialog(startDialog)
 		startContexts?.destroy()
 		presetsButton.removeEventListener(EVENT_CLICK, loadStartContexts)
 		wizardButton.removeEventListener(EVENT_CLICK, loadWizard)
@@ -1009,9 +1011,8 @@ async function startApplication(button: HTMLButtonElement, setup?: PresetSetup) 
 		veil.hide()
 		setButtonBusy(button, false)
 		startDialog.inert = false
-		if (!startDialog.open) {
-			startDialog.showModal()
-		}
+		await dialogReady
+		openDialog(startDialog)
 		console.error("Failed to start application:", error)
 		errorMessage.textContent =
 			error instanceof Error

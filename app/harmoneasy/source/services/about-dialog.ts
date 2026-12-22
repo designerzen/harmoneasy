@@ -1,9 +1,10 @@
 import { EVENT_CLICK } from "audiobus/events/event-constants"
+import { openDialog } from "control-surface/dialog"
 import { author } from "../../../../package.json"
 import { getPackagesListHTML } from "./packages-service"
 
 export function createAboutDialog(root: Document) {
-	const dialog = root.querySelector<HTMLDialogElement>("#about-dialog")!
+	const dialog = root.querySelector<HTMLElement>("#about-dialog")!
 	const version = __APP_VERSION__
 	root.querySelectorAll<HTMLElement>("[data-app-version]").forEach((label) => {
 		label.textContent = `v${version}`
@@ -60,9 +61,7 @@ export function createAboutDialog(root: Document) {
 		list.replaceChildren(fragment)
 	}
 	const open = () => {
-		if (!dialog.open) {
-			dialog.showModal()
-		}
+		openDialog(dialog)
 		loaded ??= loadCredits().catch(() => {
 			root.querySelector("#about-credits")!.textContent =
 				"Credits could not be loaded. Close and reopen this dialog to retry."

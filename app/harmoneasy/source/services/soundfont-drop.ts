@@ -1,7 +1,14 @@
 import { createOutputById } from "audiobus/io/output-factory"
 import { rememberFile, sourceName } from "audiobus/io/outputs/rompler/rompler-source"
 import { formatSize } from "audiobus/io/outputs/rompler/rompler-soundfonts"
-import { EVENT_CHANGE, EVENT_CLICK, EVENT_CLOSE } from "audiobus/events/event-constants"
+import { EVENT_CHANGE, EVENT_CLICK } from "audiobus/events/event-constants"
+import {
+	closeDialog,
+	createDialogGadget,
+	dialogCloser,
+	onDialogClose,
+	openDialog
+} from "control-surface/dialog"
 import type Rompler from "audiobus/io/outputs/rompler/output-rompler"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
 import type IOChain from "audiobus/io/IO-chain"
@@ -32,13 +39,12 @@ function chooseRomplers(
 		node.textContent = text
 		return node
 	}
-	const dialog = element("dialog")
-	dialog.id = "soundfont-dialog"
-	dialog.setAttribute("aria-labelledby", "soundfont-dialog-title")
-	const header = element("header"),
-		title = element("h5", "Load soundfont")
-	title.id = "soundfont-dialog-title"
-	header.append(title)
+	const gadget = createDialogGadget({
+		title: "Load soundfont",
+		id: "soundfont-dialog",
+		closeOnOutsidePress: false
+	})
+	const dialog = gadget.host
 	const about = element("p", `${file.name} · ${formatSize(file.size)}`)
 	const fieldset = element("fieldset"),
 		legend = element("legend", targets.length ? "Play it on" : "No Romplers yet")
@@ -75,16 +81,10 @@ function chooseRomplers(
 		"The file is kept in this browser, so these Romplers reopen it next time."
 	)
 	note.className = "soundfont-note"
-	const actions = element("menu"),
-		load = element("button", "Load soundfont")
+	const load = element("button", "Load soundfont")
 	load.type = "button"
-	actions.append(load)
-	const closeForm = element("form"),
-		cancel = element("button", "Cancel")
-	closeForm.method = "dialog"
-	cancel.type = "submit"
-	closeForm.append(cancel)
-	dialog.append(header, about, fieldset, note, actions, closeForm)
+	gadget.addActions(dialogCloser("Cancel"), load)
+	gadget.content.append(about, fieldset, note)
 	document.body.append(dialog)
 
 	const update = () => {
@@ -92,12 +92,15 @@ function chooseRomplers(
 	}
 	fieldset.addEventListener(EVENT_CHANGE, update)
 	update()
-	load.addEventListener(EVENT_CLICK, () => dialog.close("load"))
+	let chosen = false
+	load.addEventListener(EVENT_CLICK, () => {
+		chosen = true
+		closeDialog(dialog)
+	})
 	return new Promise((resolve) => {
-		dialog.addEventListener(
-			EVENT_CLOSE,
+		onDialogClose(
+			dialog,
 			() => {
-				const chosen = dialog.returnValue === "load"
 				dialog.remove()
 				resolve(
 					chosen
@@ -112,8 +115,7 @@ function chooseRomplers(
 			},
 			{ once: true }
 		)
-		dialog.showModal()
-		load.focus()
+		openDialog(dialog, load)
 	})
 }
 

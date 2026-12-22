@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { isDialogOpen, loadDialogGadget } from "control-surface/dialog"
 import { readFileSync } from "node:fs"
 import {
 	createNetronomeLink,
@@ -54,6 +55,7 @@ const startHost = async () => {
 const idle = () =>
 	vi.waitFor(() => expect(element<HTMLButtonElement>("netronome-apply").disabled).toBe(false))
 
+beforeAll(loadDialogGadget)
 beforeEach(() => {
 	document.body.innerHTML = readFileSync("index.html", "utf8").replace(
 		/<script\b[^>]*>[\s\S]*?<\/script>/gi,
@@ -175,7 +177,7 @@ describe("Netronome connection links", () => {
 		const link = createNetronomeLink({}, () => true)
 		await idle()
 		expect(link.isFollower).toBe(true)
-		expect(element<HTMLDialogElement>("netronome-dialog").open).toBe(true)
+		expect(isDialogOpen(element("netronome-dialog"))).toBe(true)
 		expect(mocks.controllers[0].applyOfferBundle).toHaveBeenCalledWith(offer)
 		expect(readSyncBundle(element<HTMLTextAreaElement>("netronome-local-link").value)).toEqual(
 			answer

@@ -1,12 +1,5 @@
 .session-key {
-	width: min(960px, 95vw);
-	max-height: 90dvh;
-	overflow: auto;
-	.close-icon {
-		position: absolute;
-		top: 0.75rem;
-		right: 0.75rem;
-	}
+	--dialog-width: 60rem;
 	fieldset {
 		padding: 0.5rem;
 	}

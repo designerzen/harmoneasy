@@ -1,23 +1,22 @@
 // Colour, type, buttons and sliders come from the shared dialog, button and range styles.
+// A floating panel: it sits at the bottom right and the title bar drags it.
 .mixer-dialog {
-	inset: auto var(--pad) var(--pad) auto;
-	margin: 0;
-	width: min(960px, calc(100vw - 2rem));
-	padding: 0;
-	user-select: none;
-	-webkit-user-select: none;
-	> header {
-		cursor: grab;
-		touch-action: none;
-		margin: 0;
-		padding: 0.5rem 3rem 0.5rem 1.25rem;
-		border-bottom: var(--border);
-	}
-	h2 {
-		margin: 0;
-	}
-	&.mixer-dragging > header {
-		cursor: grabbing;
+	--dialog-width: 60rem;
+	ui-dialog-content {
+		inset: auto var(--pad) var(--pad) auto;
+		transform: none;
+		user-select: none;
+		-webkit-user-select: none;
+		&::part(header) {
+			cursor: grab;
+			touch-action: none;
+		}
+		&.mixer-dragging::part(header) {
+			cursor: grabbing;
+		}
+		&::part(body) {
+			padding: 0;
+		}
 	}
 }
 .mixer-channels {

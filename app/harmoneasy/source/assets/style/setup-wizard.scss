@@ -5,39 +5,35 @@
 $checked: '[data-checked], [data-state="checked"], [aria-checked="true"]';
 
 #setup-wizard {
-	box-sizing: border-box;
-	width: min(60rem, calc(100vw - 1rem));
-	max-height: calc(100dvh - 1rem);
-	padding: 0;
+	--dialog-width: 60rem;
 	font-size: 1.25rem;
 	line-height: 1.5;
-	&[open] {
-		display: flex;
-		flex-direction: column;
+	ui-dialog-content {
+		max-height: calc(100dvh - 1rem);
+		overflow: hidden;
+		&::part(header) {
+			padding-block: 0.75rem;
+			padding-inline: 1.5rem 0.75rem;
+		}
+		&::part(body) {
+			flex: 1 1 auto;
+			min-height: 0;
+			padding: 0;
+			overflow-y: auto;
+		}
+		&::part(footer) {
+			padding: 1rem 1.5rem;
+			border-top: 1px solid var(--col-line);
+		}
 	}
-	header,
-	footer {
-		display: flex;
-		align-items: center;
+	ui-dialog-title {
+		font-size: 1.75rem;
+	}
+	.dialog-actions {
 		justify-content: space-between;
-		gap: 1rem;
-		padding: 1rem 1.5rem;
-		flex-shrink: 0;
-	}
-	header {
-		margin: 0;
-		padding-block: 0.75rem;
-		padding-right: 0.75rem;
-		border-bottom: 1px solid var(--col-line);
-	}
-	footer {
-		border-top: 1px solid var(--col-line);
 		> :last-child {
 			margin-left: auto;
 		}
-	}
-	h2 {
-		font-size: 1.75rem;
 	}
 	h3 {
 		font-size: 2rem;
@@ -59,8 +55,6 @@ $checked: '[data-checked], [data-state="checked"], [aria-checked="true"]';
 		min-height: var(--control-height);
 	}
 	.wizard-body {
-		overflow-y: auto;
-		min-height: 0;
 		padding: 0 1.5rem 1.5rem;
 	}
 
@@ -444,15 +438,17 @@ $checked: '[data-checked], [data-state="checked"], [aria-checked="true"]';
 
 	// Phones: fill the screen, stack the cards.
 	@media (max-width: 40rem) {
-		width: 100vw;
-		max-width: 100vw;
-		height: 100dvh;
-		max-height: 100dvh;
-		border-radius: 0;
-		border-width: 0;
-		header,
-		footer {
-			padding: 0.75rem 1rem;
+		ui-dialog-content {
+			width: 100vw;
+			max-width: 100vw;
+			height: 100dvh;
+			max-height: 100dvh;
+			border-radius: 0;
+			border-width: 0;
+			&::part(header),
+			&::part(footer) {
+				padding: 0.75rem 1rem;
+			}
 		}
 		.wizard-body {
 			padding-inline: 1rem;

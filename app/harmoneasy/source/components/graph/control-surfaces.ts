@@ -13,7 +13,14 @@ import type {
 	SurfacePanel
 } from "control-surface/types"
 import { GUI_PRIORITY, mountDeviceGui } from "./device-gui-views"
-import { captureFocusReturn } from "../../libs/dialog-utils"
+import {
+	closeDialog,
+	createDialogGadget,
+	dialogCloser,
+	isDialogOpen,
+	onDialogClose,
+	openDialog
+} from "control-surface/dialog"
 import { componentBindings, subscribeControlSchema } from "audiobus/io/component-ui"
 import { deviceId } from "audiobus/io/device-definition"
 import { gadgetCheckbox, gadgetSelect } from "audiobus/io/device-controls"
@@ -21,8 +28,6 @@ import type { NodeMenuAction } from "./node-menu"
 import {
 	EVENT_ABORT,
 	EVENT_CHECKED_CHANGE,
-	EVENT_CLICK,
-	EVENT_CLOSE,
 	EVENT_CONFIGURATION_CHANGED,
 	EVENT_CONTROL_SCHEMA_CHANGED,
 	EVENT_INPUTS_UPDATED,
@@ -182,7 +187,7 @@ export function surfaceControlsAction(chain: IOChain, component: object): NodeMe
 }
 
 /**
- * Native dialog: choose which of a component's controls a surface shows. Nothing is
+ * Dialog: choose which of a component's controls a surface shows. Nothing is
  * committed until Apply. Without a surfaceId the performer also picks the surface, or a new one.
  */
 export function selectSurfaceControls(
@@ -205,29 +210,25 @@ export function selectSurfaceControls(
 		(surfaces().some((s) => s.id === chain.options.mainSurfaceId)
 			? chain.options.mainSurfaceId!
 			: (surfaces()[0]?.id ?? NEW_SURFACE))
-	const restoreFocus = captureFocusReturn()
-	const dialog = document.createElement("dialog"),
-		form = document.createElement("form"),
-		heading = document.createElement("h2"),
+	const gadget = createDialogGadget({
+		title: `${component.name} → Control Surface`,
+		className: "control-selection-dialog nodrag nopan nowheel",
+		closeOnOutsidePress: false
+	})
+	const { host: dialog } = gadget
+	const form = document.createElement("form"),
 		status = document.createElement("p"),
-		groups = document.createElement("div"),
-		actions = document.createElement("div")
-	dialog.className = "control-selection-dialog nodrag nopan nowheel"
-	dialog.setAttribute("aria-label", `Add ${component.name} controls`)
-	heading.textContent = `${component.name} → Control Surface`
+		groups = document.createElement("div")
+	form.id = `control-selection-${crypto.randomUUID()}`
 	status.textContent = "Loading available controls…"
 	status.setAttribute("role", "status")
 	groups.className = "control-selection-list"
-	const apply = document.createElement("button"),
-		cancel = document.createElement("button")
+	const apply = document.createElement("button")
 	apply.type = "submit"
+	apply.setAttribute("form", form.id)
 	apply.textContent = "Apply controls"
 	apply.disabled = true
-	cancel.type = "button"
-	cancel.textContent = "Cancel"
-	cancel.addEventListener(EVENT_CLICK, () => dialog.close())
-	actions.append(apply, cancel)
-	form.append(heading)
+	gadget.addActions(apply, dialogCloser("Cancel"))
 	if (!surfaceId) {
 		const picker = gadgetSelect(
 			"Surface",
@@ -243,8 +244,8 @@ export function selectSurfaceControls(
 		)
 		form.append(picker.host)
 	}
-	form.append(status, groups, actions)
-	dialog.append(form)
+	form.append(status, groups)
+	gadget.content.append(form)
 	/** Each control's ticked state; missing controls stay listed so saved bindings can be removed. */
 	const checked = new Map<string, boolean>()
 	let includePanel = false
@@ -376,17 +377,23 @@ export function selectSurfaceControls(
 		} else {
 			updateSurface(chain, state)
 		}
-		dialog.close()
+		closeDialog(dialog)
 	})
-	dialog.addEventListener(EVENT_KEY_DOWN, (event) => event.stopPropagation())
+	gadget.content.addEventListener(EVENT_KEY_DOWN, (event) => {
+		if (event.key !== "Escape") {
+			event.stopPropagation()
+		}
+	})
 	const destroy = () => {
 		disposed = true
+		if (isDialogOpen(dialog)) {
+			closeDialog(dialog)
+		}
 		dialog.remove()
-		restoreFocus()
 	}
-	dialog.addEventListener(EVENT_CLOSE, destroy, { once: true })
+	onDialogClose(dialog, destroy, { once: true })
 	document.body.append(dialog)
-	dialog.showModal()
+	openDialog(dialog)
 	void componentBindings(component, componentId)
 		.then((bindings) => {
 			if (disposed) {

@@ -332,48 +332,26 @@
 }
 
 #access-calibration-dialog {
-	width: min(92vw, 760px);
-	max-height: 90dvh;
-	padding: 0;
-	border: var(--border);
-	border-radius: var(--radius-lg);
-	background: var(--col-bg);
-	color: var(--col-fg);
-	overflow: hidden;
-
-	&[open] {
-		display: grid;
-		grid-template-rows: auto minmax(0, 1fr) auto;
-	}
-
-	.cal-header,
-	.cal-footer {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		padding: 0.875rem 1.25rem;
-		background: var(--col-surface);
-	}
-
-	.cal-header {
-		border-bottom: var(--border);
-		h2 {
-			margin: 0;
-			font-size: var(--text-lg);
+	--dialog-width: 47.5rem;
+	ui-dialog-content {
+		overflow: hidden;
+		&::part(body) {
+			flex: 1 1 auto;
+			min-height: 0;
+			padding: 0;
+			overflow-y: auto;
+			overscroll-behavior: contain;
 		}
-	}
-
-	.cal-footer {
-		border-top: var(--border);
-		justify-content: flex-end;
+		&::part(footer) {
+			padding: 0.875rem 1.25rem;
+			border-top: var(--border);
+		}
 	}
 
 	.cal-body {
 		display: grid;
 		gap: 1rem;
 		padding: 1rem 1.25rem;
-		overflow: auto;
 	}
 
 	.cal-intro,

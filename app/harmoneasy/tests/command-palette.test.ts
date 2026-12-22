@@ -1,7 +1,14 @@
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+	closeDialog,
+	createDialogGadget,
+	isDialogOpen,
+	loadDialogGadget,
+	openDialog
+} from "control-surface/dialog"
 import React, { act } from "react"
 import { createRoot } from "react-dom/client"
 import { createCommandPalette } from "../source/services/command-palette"
@@ -11,7 +18,6 @@ import {
 	EVENT_BLUR,
 	EVENT_CHANGE,
 	EVENT_CLICK,
-	EVENT_CLOSE,
 	EVENT_INPUT,
 	EVENT_KEY_DOWN,
 	EVENT_KEY_UP,
@@ -20,7 +26,8 @@ import {
 
 const markup = readFileSync(resolve("index.html"), "utf8")
 let lifetime: AbortController
-const palette = () => document.querySelector<HTMLDialogElement>("#command-palette")!
+const settled = () => new Promise((resolve) => setTimeout(resolve))
+const palette = () => document.querySelector<HTMLElement>("#command-palette")!
 const search = () => document.querySelector<HTMLInputElement>("#command-search")!
 const value = () =>
 	document.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
@@ -47,6 +54,7 @@ const apply = () =>
 		.querySelector("#command-editor")!
 		.dispatchEvent(new Event(EVENT_SUBMIT, { bubbles: true, cancelable: true }))
 
+beforeAll(loadDialogGadget)
 beforeEach(() => {
 	defineGadgetStubs()
 	lifetime = new AbortController()
@@ -83,15 +91,16 @@ describe("command palette", () => {
 		expect(search().getAttribute("aria-activedescendant")).toBe(rows()[0].id)
 		key("Enter")
 		expect(play).toHaveBeenCalledTimes(1)
-		expect(palette().open).toBe(false)
+		expect(isDialogOpen(palette())).toBe(false)
 	})
 
-	it("opens with Mod+K and the button, filters and navigates results, and restores focus", () => {
+	it("opens with Mod+K and the button, filters and navigates results, and restores focus", async () => {
 		const trigger = document.getElementById("btn-command-palette")!
 		trigger.focus()
 		createCommandPalette(document, lifetime.signal)
 		expect(key("k", trigger, { ctrlKey: true }).defaultPrevented).toBe(true)
-		expect(palette().open).toBe(true)
+		expect(isDialogOpen(palette())).toBe(true)
+		await settled()
 		expect(document.activeElement).toBe(search())
 		expect(rows()).toHaveLength(4)
 		key("ArrowDown")
@@ -108,17 +117,17 @@ describe("command palette", () => {
 		expect(status()).toContain("No matching commands")
 		key("Enter")
 		key("Escape")
-		expect(palette().open).toBe(false)
-		palette().dispatchEvent(new Event(EVENT_CLOSE))
+		await settled()
+		expect(isDialogOpen(palette())).toBe(false)
 		expect(document.activeElement).toBe(trigger)
 		key("K", trigger, { ctrlKey: true })
-		expect(palette().open).toBe(true)
+		expect(isDialogOpen(palette())).toBe(true)
 		key("k", search(), { ctrlKey: true, repeat: true })
-		expect(palette().open).toBe(true)
+		expect(isDialogOpen(palette())).toBe(true)
 		key("k", search(), { ctrlKey: true })
-		expect(palette().open).toBe(false)
+		expect(isDialogOpen(palette())).toBe(false)
 		trigger.click()
-		expect(palette().open).toBe(true)
+		expect(isDialogOpen(palette())).toBe(true)
 	})
 
 	it("edits numeric values in their original units and preserves validation and native handlers", () => {
@@ -147,13 +156,13 @@ describe("command palette", () => {
 		expect(onInput).toHaveBeenCalledTimes(1)
 		expect(onChange).toHaveBeenCalledTimes(1)
 		expect(status()).toContain("Tempo updated to 138")
-		expect(palette().open).toBe(true)
+		expect(isDialogOpen(palette())).toBe(true)
 	})
 
 	it("changes selects and toggles through existing events and closes before running an action", () => {
 		const change = vi.fn()
 		document.getElementById("scale")!.addEventListener(EVENT_CHANGE, change)
-		const play = vi.fn(() => expect(palette().open).toBe(false))
+		const play = vi.fn(() => expect(isDialogOpen(palette())).toBe(false))
 		document.getElementById("play")!.addEventListener(EVENT_CLICK, play)
 		const open = createCommandPalette(document, lifetime.signal)
 		open()
@@ -182,7 +191,8 @@ describe("command palette", () => {
             <fieldset disabled><input aria-label="Disabled"></fieldset>
             <input type="hidden" aria-label="Hidden"><input type="file" aria-label="File"><input type="password" aria-label="Secret">
             <input readonly aria-label="Read only"><button style="display:none">Invisible</button>
-            <div hidden><button>Hidden ancestor</button></div><dialog><button>Closed dialog</button></dialog>`
+            <div hidden><button>Hidden ancestor</button></div>
+            <ag-dialog><ui-dialog><ui-dialog-content><button>Closed dialog</button></ui-dialog-content></ui-dialog></ag-dialog>`
 		)
 		find("synth cutoff")
 		expect(rows()).toHaveLength(1)
@@ -203,12 +213,16 @@ describe("command palette", () => {
 		expect(status()).toContain("no longer available")
 	})
 
-	it("restricts commands to the originating dialog and supports text fields that commit on blur", () => {
-		document.body.insertAdjacentHTML(
+	it("restricts commands to the originating dialog and supports text fields that commit on blur", async () => {
+		const origin = createDialogGadget({ title: "Origin", dismissible: false })
+		origin.content.insertAdjacentHTML(
 			"beforeend",
-			'<dialog open><label>Name <input id="name" value="Original"></label></dialog>'
+			'<label>Name <input id="name" value="Original"></label>'
 		)
-		const input = document.getElementById("name") as HTMLInputElement
+		document.body.append(origin.host)
+		const input = origin.content.querySelector<HTMLInputElement>("#name")!
+		openDialog(origin.host, input)
+		await settled()
 		const blur = vi.fn()
 		input.addEventListener(EVENT_BLUR, blur)
 		input.focus()
@@ -226,7 +240,7 @@ describe("command palette", () => {
 		createCommandPalette(document, lifetime.signal)
 		key("k", window, { altKey: true, ctrlKey: true })
 		key("k", window, { ctrlKey: true, isComposing: true })
-		expect(palette().open).toBe(false)
+		expect(isDialogOpen(palette())).toBe(false)
 		key("k", window, { ctrlKey: true })
 		const down = vi.fn(),
 			up = vi.fn()
@@ -293,10 +307,10 @@ describe("command palette", () => {
 		apply()
 		expect(status()).toContain("no longer available")
 		expect((document.getElementById("scale") as HTMLSelectElement).value).toBe("major")
-		palette().close()
+		closeDialog(palette())
 		lifetime.abort()
 		key("k", window, { ctrlKey: true })
-		expect(palette().open).toBe(false)
+		expect(isDialogOpen(palette())).toBe(false)
 	})
 
 	it("lists and drives gadget sliders, selects and checkboxes, but not their inner buttons", () => {
@@ -361,9 +375,9 @@ describe("command palette", () => {
 		key("Enter")
 		expect(checkbox.checked).toBe(true)
 		expect(checked).toHaveBeenCalledExactlyOnceWith(true)
-		expect(palette().open).toBe(false)
+		expect(isDialogOpen(palette())).toBe(false)
 
-		palette().showModal()
+		openDialog(palette(), search())
 		find("tempo")
 		key("Enter")
 		const editor = value() as HTMLInputElement

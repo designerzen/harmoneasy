@@ -1,11 +1,13 @@
 import type { PresetSetup, TransformerPreset } from "audiobus/io/preset-library"
 import { recordPresetPlay } from "./preset-usage"
+import { EVENT_CLICK, EVENT_INPUT } from "audiobus/events/event-constants"
 import {
-	EVENT_CANCEL,
-	EVENT_CLICK,
-	EVENT_CLOSE,
-	EVENT_INPUT
-} from "audiobus/events/event-constants"
+	closeDialog,
+	createDialogGadget,
+	isDialogOpen,
+	onDialogClose,
+	openDialog
+} from "control-surface/dialog"
 import { browserAI } from "audiobus/io/browser-ai"
 import { createActionButton } from "audiobus/io/action-button"
 import { gadgetInput, gadgetSelect, gadgetSwitch } from "audiobus/io/device-controls"
@@ -106,25 +108,28 @@ export function createSetupWizard(
 		onAccess?: (profile: AccessProfile, sensory: SensoryPreset) => void
 	}
 ) {
-	const dialog = document.createElement("dialog")
-	dialog.id = "setup-wizard"
-	dialog.setAttribute("aria-labelledby", "setup-wizard-title")
-	dialog.innerHTML = `<header><h2 id="setup-wizard-title">Let's find your music</h2><button type="button" class="tertiary close-icon" aria-label="Close"></button></header>
-		<div class="wizard-body"><p class="wizard-progress sr-only" role="status"></p><ol class="wizard-dots" aria-label="Your progress"></ol><section class="wizard-question" aria-labelledby="wizard-question-title"></section><p class="wizard-status" role="status" aria-live="polite"></p></div>
-		<footer></footer>`
+	const gadget = createDialogGadget({
+		title: "Let's find your music",
+		id: "setup-wizard",
+		closeOnOutsidePress: false
+	})
+	const dialog = gadget.host
+	gadget.content.insertAdjacentHTML(
+		"beforeend",
+		`<div class="wizard-body"><p class="wizard-progress sr-only" role="status"></p><ol class="wizard-dots" aria-label="Your progress"></ol><section class="wizard-question" aria-labelledby="wizard-question-title"></section><p class="wizard-status" role="status" aria-live="polite"></p></div>`
+	)
 	document.body.append(dialog)
 	const question = dialog.querySelector<HTMLElement>(".wizard-question")!
 	const progress = dialog.querySelector<HTMLElement>(".wizard-progress")!
 	const dots = dialog.querySelector<HTMLOListElement>(".wizard-dots")!
 	const status = dialog.querySelector<HTMLElement>(".wizard-status")!
-	const footer = dialog.querySelector("footer")!
 	const backControl = createActionButton("Back")
 	const nextControl = createActionButton("Next")
 	backControl.button.dataset.back = ""
 	backControl.button.className = "secondary"
 	nextControl.button.dataset.next = ""
 	nextControl.button.className = "primary"
-	footer.append(backControl.host, nextControl.host)
+	gadget.addActions(backControl.host, nextControl.host)
 	const back = backControl.button
 	const next = nextControl.button
 
@@ -488,11 +493,11 @@ export function createSetupWizard(
 						}
 					}
 				)
-				if (!controller.signal.aborted && dialog.open) {
+				if (!controller.signal.aborted && isDialogOpen(dialog)) {
 					showDescribed(result)
 				}
 			} catch (error) {
-				if (controller.signal.aborted || !dialog.open) {
+				if (controller.signal.aborted || !isDialogOpen(dialog)) {
 					return
 				}
 				if (local.matched) {
@@ -535,7 +540,7 @@ export function createSetupWizard(
 			calibrate.button.className = "secondary"
 			calibrate.button.dataset.wizardCalibrate = ""
 			calibrate.button.addEventListener(EVENT_CLICK, () => {
-				close()
+				closeDialog(dialog)
 				options.onCalibrate?.()
 			})
 			panel.append(calibrate.host)
@@ -548,7 +553,7 @@ export function createSetupWizard(
 
 	const startWith = (setup: PresetSetup) => {
 		const access = accessForPeople(people)
-		close()
+		closeDialog(dialog)
 		if (access.profile) {
 			options?.onAccess?.(access.profile, access.sensory)
 		}
@@ -621,14 +626,8 @@ export function createSetupWizard(
 		shown = PAGE_SIZE
 		render()
 	}
-	const close = () => {
-		cancelRequest()
-		stopDetector()
-		dialog.close()
-	}
-	dialog.querySelector("header button")!.addEventListener(EVENT_CLICK, close)
-	dialog.addEventListener(EVENT_CANCEL, cancelRequest)
-	dialog.addEventListener(EVENT_CLOSE, () => {
+	// The close button, Escape and code all end here, so a request or scan never outlives the dialog.
+	onDialogClose(dialog, () => {
 		cancelRequest()
 		stopDetector()
 	})
@@ -646,7 +645,7 @@ export function createSetupWizard(
 		described = undefined
 		optionsOpen = false
 		go("group")
-		dialog.showModal()
+		openDialog(dialog)
 	}
 	trigger.addEventListener(EVENT_CLICK, open)
 	return {
@@ -655,6 +654,7 @@ export function createSetupWizard(
 			cancelRequest()
 			stopDetector()
 			trigger.removeEventListener(EVENT_CLICK, open)
+			closeDialog(dialog)
 			dialog.remove()
 		}
 	}

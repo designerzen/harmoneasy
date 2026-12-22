@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { createDialogGadget, loadDialogGadget, openDialog } from "control-surface/dialog"
 import KeyboardDisplayManager from "../../../packages/audiobus/ui/keyboard-display-manager"
 import { addKeyboardDownEvents } from "../../../packages/audiobus/hardware/keyboard/keyboard"
 import {
@@ -43,6 +44,15 @@ function pointer(target: EventTarget, type: string, pointerId = 1, pointerType =
 		})
 	)
 }
+beforeAll(loadDialogGadget)
+/** Open a real dialog and wait for its panel, as another part of the app would. */
+async function openOtherDialog() {
+	const gadget = createDialogGadget({ title: "Other" })
+	document.body.append(gadget.host)
+	openDialog(gadget.host)
+	await new Promise((resolve) => setTimeout(resolve))
+	return gadget
+}
 afterEach(() => {
 	cleanup
 		.splice(0)
@@ -66,7 +76,7 @@ describe("interactive QWERTY display", () => {
 			expect(command).not.toHaveBeenCalled()
 		}
 	)
-	it("protects dialogs and composition even inside a performance surface", () => {
+	it("protects dialogs and composition even inside a performance surface", async () => {
 		const { command } = setup()
 		const surface = document.body.appendChild(document.createElement("section"))
 		surface.dataset.keyboardNotes = ""
@@ -76,9 +86,10 @@ describe("interactive QWERTY display", () => {
 			new KeyboardEvent(EVENT_KEY_DOWN, { key: "q", bubbles: true, isComposing: true })
 		)
 		expect(command).not.toHaveBeenCalled()
-		const dialog = surface.appendChild(document.createElement("dialog"))
-		dialog.setAttribute("open", "")
-		dialog.append(button)
+		const dialog = await openOtherDialog()
+		surface.append(dialog.host)
+		dialog.content.append(button)
+		await new Promise((resolve) => setTimeout(resolve))
 		button.focus()
 		button.dispatchEvent(new KeyboardEvent(EVENT_KEY_DOWN, { key: "q", bubbles: true }))
 		expect(command).not.toHaveBeenCalled()
@@ -178,11 +189,10 @@ describe("interactive QWERTY display", () => {
 		expect(command).not.toHaveBeenCalled()
 	})
 
-	it("protects text entry inside a shadow root within a dialog", () => {
+	it("protects text entry inside a shadow root within a dialog", async () => {
 		const { command } = setup()
-		const dialog = document.body.appendChild(document.createElement("dialog"))
-		dialog.setAttribute("open", "")
-		const host = dialog.appendChild(document.createElement("div"))
+		const dialog = await openOtherDialog()
+		const host = dialog.content.appendChild(document.createElement("div"))
 		const input = host
 			.attachShadow({ mode: "open" })
 			.appendChild(document.createElement("span"))

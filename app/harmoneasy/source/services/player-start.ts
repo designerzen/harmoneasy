@@ -3,9 +3,9 @@ import {
 	EVENT_DEVICE_LIST_CHANGED,
 	EVENT_GAMEPAD_CONNECTED,
 	EVENT_GAMEPAD_DISCONNECTED,
-	EVENT_KEY_DOWN,
-	EVENT_CLOSE
+	EVENT_KEY_DOWN
 } from "audiobus/events/event-constants"
+import { dialogContent, onDialogClose } from "control-surface/dialog"
 import { sharedWebMidi } from "audiobus/midi/shared-webmidi"
 import { missingDevices, type PresetDevice } from "./preset-audience"
 import type { PresetPage } from "./preset-page"
@@ -46,7 +46,7 @@ export function screenPlayerPreset(preset: PresetPage): PresetPage {
  * A first-time keyboard is requested by an explicit button instead.
  */
 export function createPlayerStart(
-	dialog: HTMLDialogElement,
+	dialog: HTMLElement,
 	start: (button: HTMLButtonElement, onScreen: boolean) => void,
 	reload: () => void = () => window.location.reload()
 ) {
@@ -56,8 +56,8 @@ export function createPlayerStart(
 	))
 		{element.inert = true}
 	dialog.classList.add("player-start-dialog")
-	dialog.setAttribute("aria-label", "Play music")
-	dialog.removeAttribute("aria-labelledby")
+	const panel = dialogContent(dialog)
+	panel.querySelector("ui-dialog-title")!.textContent = "Play music"
 	const container = document.createElement("section")
 	container.className = "player-start"
 	const title = document.createElement("h1")
@@ -98,7 +98,7 @@ export function createPlayerStart(
 		midi.host,
 		midiStatus
 	)
-	dialog.append(container)
+	panel.append(container)
 	let page: PresetPage | undefined,
 		disposed = false,
 		failed = false,
@@ -183,8 +183,8 @@ export function createPlayerStart(
 	void permittedMidi()
 	void enumerate()
 	window.addEventListener(EVENT_KEY_DOWN, update, { signal: abort.signal })
-	dialog.addEventListener(
-		EVENT_CLOSE,
+	onDialogClose(
+		dialog,
 		() => {
 			disposed = true
 			abort.abort()

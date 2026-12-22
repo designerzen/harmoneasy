@@ -49,47 +49,18 @@
 
 #about-dialog,
 #plugin-dialog {
-	width: min(42rem, calc(100vw - 2rem));
-	padding: 0;
-	overflow: hidden;
-	&[open] {
-		display: flex;
-		flex-direction: column;
+	--dialog-width: 42rem;
+	ui-dialog-content::part(body) {
+		padding: 0 clamp(1.25rem, 4vw, 2rem) 0.75rem;
 	}
-	> header,
-	> footer {
-		padding: 0.75rem clamp(1.25rem, 4vw, 2rem);
-	}
-	> header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		margin: 0;
-		padding-block: 0.5rem;
-		padding-right: 0.75rem;
-		border-bottom: 1px solid var(--col-line);
-	}
-	.about-label {
-		font-size: var(--text-xs);
-		font-weight: 700;
-		color: var(--col-muted);
+	ui-dialog-content::part(footer) {
+		padding: 0;
 	}
 	h2,
 	h3,
 	h6,
 	summary {
 		margin: 0;
-	}
-	form {
-		margin: 0;
-	}
-	.about-content {
-		min-height: 0;
-		overflow: auto;
-		overscroll-behavior: contain;
-		scrollbar-gutter: stable;
-		padding: 0 clamp(1.25rem, 4vw, 2rem) 0.75rem;
 	}
 	p {
 		margin: 0 0 0.75rem;
@@ -211,12 +182,13 @@
 			font-size: var(--text-sm);
 		}
 	}
-	> footer {
+	.about-footer {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		flex-wrap: wrap;
 		gap: 0.5rem 1rem;
+		padding: 0.75rem clamp(1.25rem, 4vw, 2rem);
 		border-top: 1px solid var(--col-line);
 		background: var(--col-surface-raised);
 		p {
@@ -309,143 +281,37 @@
 	}
 }
 
-dialog {
-	box-sizing: border-box;
-	width: fit-content;
-	min-width: min(24rem, calc(100vw - 2rem));
-	height: fit-content;
-	max-width: calc(100vw - 2rem);
-	max-height: calc(100dvh - 2rem);
-	margin: auto;
-	padding: 1.25rem;
-	overflow: auto;
-	overscroll-behavior: contain;
-	overflow-wrap: break-word;
-	z-index: 9009;
-	position: fixed;
-	inset: 0;
-	border: var(--border);
-	border-radius: var(--radius-lg);
-	background: var(--col-surface);
-	color: var(--col-fg);
-	box-shadow: var(--shadow-lg);
-
-	*,
-	*::before,
-	*::after {
-		box-sizing: border-box;
-	}
-	> * {
-		min-width: 0;
-	}
-	// Every dialog title has the same size and leaves room for the close button.
-	> header {
-		flex-shrink: 0;
-		min-height: var(--control-height);
-		margin-bottom: 1rem;
-		padding-right: 2.5rem;
-		:is(h2, h5) {
-			font-size: var(--text-xl);
-			font-weight: 600;
-			line-height: 1.3;
-		}
-	}
-	> footer {
-		flex-shrink: 0;
-	}
-	:where(input, select, textarea, fieldset, pre, audio) {
-		min-width: 0;
-		max-width: 100%;
-	}
-	:where(button) {
-		white-space: normal;
-	}
-	:where(pre) {
-		margin: 0;
-		font-size: var(--text-sm);
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-	}
-	:where(p) {
-		line-height: 1.5;
-	}
-	:where(details) {
-		border-top: var(--border);
-	}
-	// Scrollable regions take focus; keep their ring inside the dialog's clipped edge.
-	[tabindex="0"]:focus-visible {
-		outline-offset: -2px;
-	}
+#info-dialog {
+	--dialog-width: 48rem;
 }
 
-dialog::backdrop {
-	background: var(--col-backdrop);
-	backdrop-filter: blur(6px);
-}
-
-// Modals settle in from their centre. The command palette opens from a shortcut, so it stays instant.
-dialog:modal:not(#command-palette) {
-	transition:
-		opacity 200ms var(--ease-out),
-		scale 200ms var(--ease-out);
-
-	@starting-style {
-		opacity: 0;
-		scale: 0.97;
-	}
-}
-
-html:has(dialog:modal),
-body:has(dialog:modal) {
-	overflow: hidden;
+#error-dialog {
+	--dialog-width: 32rem;
 }
 
 #opendaw-export-dialog {
+	--dialog-width: 52rem;
+	--dialog-height: min(40rem, calc(100dvh - 2rem));
 	--export-line: var(--col-line);
 	--export-muted: var(--col-muted);
-	--export-accent: var(--col-accent);
-	width: 52rem;
-	height: min(40rem, calc(100dvh - 2rem));
-	max-width: calc(100% - 2rem);
-	max-height: calc(100dvh - 2rem);
-	padding: 0;
-	overflow: hidden;
-	isolation: isolate;
-	&[open] {
+	ui-dialog-content {
+		isolation: isolate;
+	}
+	ui-dialog-content::part(body) {
 		display: flex;
+		flex: 1;
 		flex-direction: column;
+		min-height: 0;
 	}
-	form,
-	p {
-		margin: 0;
-	}
-	.opendaw-export-heading {
-		display: flex;
-		align-items: start;
-		justify-content: space-between;
-		gap: 1rem;
-		margin: 0;
-		padding: 1.25rem 0.75rem 1.25rem 1.5rem;
-		h2 {
-			margin: 0;
-			line-height: 1.2;
-		}
-		p {
-			margin-top: 0.4rem;
-			max-width: none;
-			color: var(--export-muted);
-			font-size: var(--text-sm);
-		}
-		form {
-			flex: 0 0 auto;
-		}
+	ui-dialog-description {
+		color: var(--export-muted);
+		font-size: var(--text-sm);
 	}
 	.opendaw-code-panel {
 		display: flex;
 		flex-direction: column;
 		flex: 1;
 		min-height: 0;
-		margin: 0 1.5rem;
 		border: 1px solid var(--export-line);
 		border-radius: var(--radius-md);
 		overflow: hidden;
@@ -491,63 +357,31 @@ body:has(dialog:modal) {
 			outline-offset: -2px;
 		}
 	}
-	.opendaw-export-actions {
-		display: flex;
-		align-items: center;
-		gap: 1rem;
-		padding: 1rem 1.5rem;
-		p {
-			flex: 1;
-			font-size: var(--text-xs);
-			color: var(--export-muted);
+	#opendaw-export-status {
+		margin: 0;
+		font-size: var(--text-xs);
+		color: var(--export-muted);
+		&:empty {
+			display: none;
 		}
+	}
+	.opendaw-export-actions {
+		align-items: center;
 		a {
+			display: inline-flex;
+			align-items: center;
+			min-height: var(--control-height);
 			font-size: var(--text-sm);
 			white-space: nowrap;
-		}
-		button {
-			flex: 0 0 auto;
 		}
 		button:disabled {
 			cursor: wait;
 		}
 	}
-	@media (max-width: 540px) {
-		.opendaw-export-heading {
-			padding: 1rem;
-			gap: 0.5rem;
-			h2 {
-				font-size: var(--text-lg);
-			}
-		}
-		.opendaw-code-panel {
-			margin-inline: 1rem;
-		}
-		.opendaw-export-actions {
-			padding: 1rem;
-			flex-wrap: wrap;
-			gap: 0.75rem;
-			p {
-				flex-basis: 100%;
-				&:empty {
-					display: none;
-				}
-			}
-			a {
-				flex: 1;
-			}
-		}
-	}
 }
 
 .midi-connected-dialog {
-	width: 38rem;
-	&[open] {
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-	}
-	> header,
+	--dialog-width: 38rem;
 	p {
 		margin: 0;
 	}
@@ -636,12 +470,6 @@ body:has(dialog:modal) {
 			outline-offset: 1px;
 		}
 	}
-	menu {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-end;
-		gap: 0.75rem;
-	}
 }
 
 .midi-device-preview {
@@ -678,6 +506,7 @@ body:has(dialog:modal) {
 	p,
 	ul {
 		flex-basis: 100%;
+		min-width: 0;
 		margin-block: 0.25rem;
 	}
 
@@ -698,8 +527,7 @@ body:has(dialog:modal) {
 	}
 }
 #midi-dialog {
-	width: 56rem;
-	max-width: calc(100vw - 2rem);
+	--dialog-width: 56rem;
 
 	.midi-devices {
 		padding-bottom: var(--pad);
@@ -896,7 +724,7 @@ body:has(dialog:modal) {
 	}
 }
 #soundfont-dialog {
-	width: min(32rem, calc(100vw - 2rem));
+	--dialog-width: 32rem;
 	fieldset {
 		display: grid;
 		gap: 0.5rem;
@@ -931,21 +759,26 @@ body:has(dialog:modal) {
 	}
 }
 
-// Import and export: a fixed header and footer around a scrolling body.
-.file-dialog {
-	width: min(52rem, calc(100vw - 2rem));
-	padding: 0;
-	&[open] {
-		display: flex;
-		flex-direction: column;
+// Import: drop files anywhere on the panel, review them, then load the ready ones.
+#import-file-dialog {
+	--dialog-width: 52rem;
+	ui-dialog-content {
+		overflow: hidden;
+		&::part(body) {
+			flex: 1 1 auto;
+			min-height: 0;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+		}
+		&::part(footer) {
+			padding: 0;
+		}
 	}
-	> * {
-		flex-shrink: 0;
-	}
-	> header {
+	.file-dialog-lede {
+		max-width: 60ch;
 		margin: 0;
-		padding: 1.25rem 4rem 1rem 1.5rem;
-		border-bottom: var(--border);
+		color: var(--col-muted);
+		font-size: var(--text-sm);
 	}
 	h3 {
 		margin: 0 0 0.75rem;
@@ -955,17 +788,8 @@ body:has(dialog:modal) {
 		text-transform: uppercase;
 		color: var(--col-muted);
 	}
-	.file-dialog-lede {
-		max-width: 60ch;
-		margin: 0.4rem 0 0;
-		color: var(--col-muted);
-		font-size: var(--text-sm);
-	}
 	// Actions stay in reach while the body scrolls.
-	> footer {
-		position: sticky;
-		bottom: 0;
-		margin-top: auto;
+	.file-dialog-footer {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -978,29 +802,6 @@ body:has(dialog:modal) {
 			margin: 0;
 			font-size: var(--text-sm);
 		}
-	}
-	@media (max-width: 540px) {
-		> header {
-			padding: 1rem 3.5rem 0.75rem 1rem;
-		}
-		> footer {
-			padding: 0.75rem 1rem;
-			.file-dialog-status {
-				flex-basis: 100%;
-			}
-			button {
-				flex: 1 1 auto;
-			}
-		}
-	}
-}
-
-#import-file-dialog {
-	> :not(header, footer, form) {
-		margin: 1.25rem 1.5rem 0;
-	}
-	> details {
-		margin-bottom: 1.25rem;
 	}
 	.import-drop {
 		display: grid;
@@ -1169,8 +970,14 @@ body:has(dialog:modal) {
 		}
 	}
 	@media (max-width: 540px) {
-		> :not(header, footer, form) {
-			margin-inline: 1rem;
+		.file-dialog-footer {
+			padding: 0.75rem 1rem;
+			.file-dialog-status {
+				flex-basis: 100%;
+			}
+			button {
+				flex: 1 1 auto;
+			}
 		}
 		.import-formats dl {
 			grid-template-columns: 1fr;
@@ -1179,11 +986,24 @@ body:has(dialog:modal) {
 }
 
 #export-dialog {
+	--dialog-width: 52rem;
+	ui-dialog-description {
+		max-width: 60ch;
+		color: var(--col-muted);
+		font-size: var(--text-sm);
+	}
+	h3 {
+		margin: 0 0 0.75rem;
+		font-size: var(--text-sm);
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--col-muted);
+	}
 	.export-menu {
 		display: flex;
 		flex-direction: column;
 		gap: 1.5rem;
-		padding: 1.25rem 1.5rem 1.5rem;
 	}
 	.export-source {
 		display: grid;
@@ -1238,9 +1058,6 @@ body:has(dialog:modal) {
 		color: inherit;
 	}
 	@media (max-width: 540px) {
-		.export-menu {
-			padding: 1rem;
-		}
 		.export-source {
 			grid-template-columns: 1fr;
 			.export-source-hint {
@@ -1250,24 +1067,12 @@ body:has(dialog:modal) {
 	}
 }
 .analysis-dialog {
-	box-sizing: border-box;
-	width: min(42rem, calc(100vw - 2rem));
-	max-height: calc(100dvh - 2rem);
-	overflow-y: auto;
-	padding: clamp(1rem, 3vw, 2rem);
-	--ag-accent: var(--col-accent);
-	--ag-text: var(--col-fg);
-	--ag-surface: var(--col-surface);
-	--ag-control-border: var(--col-line-strong, currentColor);
-	h2 {
-		margin-top: 0;
-	}
+	--dialog-width: 42rem;
 	.analysis-target {
 		overflow-wrap: anywhere;
 		font-weight: 600;
 	}
 	.analysis-option {
-		margin-block: 0.75rem;
 		padding: 0.75rem 1rem;
 		border: 1px solid var(--col-line);
 		border-radius: var(--radius-md);
@@ -1284,15 +1089,7 @@ body:has(dialog:modal) {
 		color: var(--col-muted);
 	}
 	details {
-		margin-block: 1rem;
 		font-size: var(--text-sm);
-	}
-	footer {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-end;
-		gap: 0.75rem;
-		margin-top: 1.5rem;
 	}
 }
 .audio-analysis-progress {

@@ -12,6 +12,7 @@ import { applyKeyToTransformers, countKeyTransformers } from "audiobus/io/transf
 import { sameHarmony, type HarmonicState } from "audiobus/io/harmony"
 import { mapPitchSet } from "audiobus/tuning/pitch-class-set"
 import { announceLive, openModalDialog } from "../libs/dialog-utils"
+import { closeDialog, createDialogGadget, dialogCloser } from "control-surface/dialog"
 
 /** Reads and sets the project tempo; setting is unavailable under an external clock. */
 export interface TempoControl {
@@ -180,16 +181,19 @@ export async function askAnalysisChoices(
 	names: (keyof AnalysisChoices)[] = ["tempo", "align", "key", "harmony"]
 ): Promise<AnalysisChoices | undefined> {
 	const id = ++dialogCount
-	const dialog = document.createElement("dialog")
-	const title = document.createElement("h2")
+	const {
+		host: dialog,
+		content,
+		addActions
+	} = createDialogGadget({
+		title: "Review detected tempo & key",
+		className: "analysis-dialog",
+		closeOnOutsidePress: false
+	})
 	const summary = document.createElement("p")
 	const source = document.createElement("p")
-	title.id = `analysis-title-${id}`
-	title.textContent = "Review detected tempo & key"
 	summary.textContent = plan.summary
 	source.textContent = plan.source
-	dialog.className = "analysis-dialog"
-	dialog.setAttribute("aria-labelledby", title.id)
 	const target = document.createElement("p")
 	target.className = "analysis-target"
 	target.textContent = plan.target
@@ -200,7 +204,7 @@ export async function askAnalysisChoices(
 	const caption = document.createElement("summary")
 	caption.textContent = "How these estimates were measured"
 	details.append(caption, source)
-	dialog.append(title, target, summary, hint)
+	content.append(target, summary, hint)
 
 	const boxes: Partial<Record<keyof AnalysisChoices, { checked: boolean; disabled: boolean }>> =
 		{}
@@ -230,16 +234,14 @@ export async function askAnalysisChoices(
 			row.append(reason)
 		}
 		boxes[name] = state
-		dialog.append(row)
+		content.append(row)
 	}
-	dialog.append(details)
+	content.append(details)
 
 	let choices: AnalysisChoices | undefined
-	const apply = document.createElement("button"),
-		dismiss = document.createElement("button")
-	apply.type = dismiss.type = "button"
+	const apply = document.createElement("button")
+	apply.type = "button"
 	apply.textContent = "Apply selected changes"
-	dismiss.textContent = "Keep current settings"
 	apply.autofocus = true
 	apply.addEventListener(EVENT_CLICK, () => {
 		choices = {
@@ -248,12 +250,9 @@ export async function askAnalysisChoices(
 			key: !!boxes.key?.checked && !boxes.key.disabled,
 			harmony: !!boxes.harmony?.checked && !boxes.harmony.disabled
 		}
-		dialog.close()
+		closeDialog(dialog)
 	})
-	dismiss.addEventListener(EVENT_CLICK, () => dialog.close())
-	const actions = document.createElement("footer")
-	actions.append(dismiss, apply)
-	dialog.append(actions)
+	addActions(dialogCloser("Keep current settings"), apply)
 	document.body.append(dialog)
 	// Escape closes the dialog without choices, as Dismiss does
 	await openModalDialog(dialog, { removeOnClose: true })

@@ -23,43 +23,58 @@ import type { HarmonicState } from "audiobus/io/harmony"
 import { storeWamArchive } from "./wam-archive"
 import { loadSoundFont } from "./soundfont-drop"
 import { analyseImportedLoop, type TempoControl } from "./audio-analysis-apply"
-import { EVENT_CLICK, EVENT_CLOSE } from "audiobus/events/event-constants"
+import { EVENT_CLICK } from "audiobus/events/event-constants"
+import { gadgetSelect } from "audiobus/io/device-controls"
+import {
+	closeDialog,
+	createDialogGadget,
+	dialogCloser,
+	onDialogClose,
+	openDialog
+} from "control-surface/dialog"
 
 async function choosePlugin(plugins: ArchivedPlugin[]): Promise<ArchivedPlugin | undefined> {
 	if (plugins.length === 1) {
 		return plugins[0]
 	}
-	const dialog = document.createElement("dialog")
-	const title = document.createElement("h2")
-	title.textContent = "Choose a WAM2 instrument"
-	const select = document.createElement("select")
-	select.setAttribute("aria-label", "Instrument in bundle")
-	plugins.forEach((plugin, index) => {
-		const option = document.createElement("option")
-		option.value = String(index)
-		option.textContent = plugin.name
-		select.append(option)
+	const {
+		host: dialog,
+		content,
+		addActions
+	} = createDialogGadget({
+		title: "Choose a WAM2 instrument",
+		closeOnOutsidePress: false
 	})
-	const load = document.createElement("button"),
-		cancel = document.createElement("button")
+	let chosen = "0"
+	const select = gadgetSelect(
+		"Instrument in bundle",
+		plugins.map((plugin, index) => ({ name: plugin.name, value: String(index) })),
+		chosen,
+		(value) => {
+			chosen = value
+		}
+	)
+	const load = document.createElement("button")
+	load.type = "button"
 	load.textContent = "Load instrument"
-	cancel.textContent = "Cancel"
-	load.addEventListener(EVENT_CLICK, () => dialog.close("load"))
-	cancel.addEventListener(EVENT_CLICK, () => dialog.close())
-	dialog.append(title, select, load, cancel)
+	let confirmed = false
+	load.addEventListener(EVENT_CLICK, () => {
+		confirmed = true
+		closeDialog(dialog)
+	})
+	content.append(select.host)
+	addActions(dialogCloser("Cancel"), load)
 	document.body.append(dialog)
 	return new Promise((resolve) => {
-		dialog.addEventListener(
-			EVENT_CLOSE,
+		onDialogClose(
+			dialog,
 			() => {
-				const selected =
-					dialog.returnValue === "load" ? plugins[Number(select.value)] : undefined
 				dialog.remove()
-				resolve(selected)
+				resolve(confirmed ? plugins[Number(chosen)] : undefined)
 			},
 			{ once: true }
 		)
-		dialog.showModal()
+		openDialog(dialog)
 	})
 }
 

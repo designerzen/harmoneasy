@@ -1,7 +1,12 @@
-import { EVENT_CLOSE } from "audiobus/events/event-constants"
+import {
+	closeDialog,
+	createDialogGadget,
+	dialogCloser,
+	isDialogOpen,
+	openDialog
+} from "control-surface/dialog"
 import type IOChain from "audiobus/io/IO-chain"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
-import { captureFocusReturn } from "../../libs/dialog-utils"
 import { readPresets, savePreset } from "./saved-presets"
 import { element, button } from "./dom"
 
@@ -13,15 +18,20 @@ export function createPresets(chain: IOChain, _manager: IOChainManager) {
 	const showStatus = (text: string) => {
 		status.textContent = text
 	}
-	const dialog = element("dialog", "save-preset-dialog")
-	const title = element("h2", "", "Save as a preset")
-	title.id = `save-preset-${crypto.randomUUID()}`
-	dialog.setAttribute("aria-labelledby", title.id)
+	const {
+		host: dialog,
+		content,
+		addActions
+	} = createDialogGadget({
+		title: "Save as a preset",
+		className: "save-preset-dialog",
+		closeOnOutsidePress: false
+	})
 	const form = element("form", "save-preset")
+	form.id = `save-preset-${crypto.randomUUID()}`
 	const name = element("input")
 	name.required = true
 	name.maxLength = 80
-	name.autofocus = true
 	const label = element("label", "", "Preset name")
 	label.append(name)
 	const message = element("p")
@@ -29,13 +39,9 @@ export function createPresets(chain: IOChain, _manager: IOChainManager) {
 	message.setAttribute("aria-live", "assertive")
 	const save = element("button", "primary", "Save")
 	save.type = "submit"
+	save.setAttribute("form", form.id)
 	let overwriteId: string | undefined
-	let restoreFocus: (() => void) | undefined
-	const close = () => dialog.close()
-	dialog.addEventListener(EVENT_CLOSE, () => {
-		restoreFocus?.()
-		restoreFocus = undefined
-	})
+	const close = () => closeDialog(dialog)
 	const rename = button("Rename", () => {
 		overwriteId = undefined
 		message.textContent = ""
@@ -46,9 +52,8 @@ export function createPresets(chain: IOChain, _manager: IOChainManager) {
 		name.select()
 	})
 	rename.hidden = true
-	const actions = element("div", "save-preset-actions")
-	actions.append(save, rename, button("Cancel", close))
-	form.append(label, message, actions)
+	addActions(save, rename, dialogCloser("Cancel"))
+	form.append(label, message)
 	form.onsubmit = (event) => {
 		event.preventDefault()
 		try {
@@ -73,13 +78,12 @@ export function createPresets(chain: IOChain, _manager: IOChainManager) {
 			message.textContent = error instanceof Error ? error.message : String(error)
 		}
 	}
-	dialog.append(title, form)
+	content.append(form)
 	document.body.append(dialog)
 	host.append(status)
 	return {
 		element: host,
 		openSave() {
-			restoreFocus = captureFocusReturn()
 			name.value = chain.options.name ?? ""
 			name.readOnly = false
 			overwriteId = undefined
@@ -87,12 +91,12 @@ export function createPresets(chain: IOChain, _manager: IOChainManager) {
 			rename.hidden = true
 			save.textContent = "Save"
 			showStatus("")
-			dialog.showModal()
-			name.focus()
-			name.select()
+			openDialog(dialog, name)
 		},
 		destroy() {
-			dialog.close()
+			if (isDialogOpen(dialog)) {
+				close()
+			}
 			dialog.remove()
 			host.remove()
 		}

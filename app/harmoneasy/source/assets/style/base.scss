@@ -132,7 +132,7 @@ summary {
 	}
 }
 
-// Scoped to <details>: a bare [open] also matches the enclosing <dialog open>.
+// Scoped to <details>: a bare [open] would also match other elements that open.
 details[open] > summary::after {
 	transform: rotate(0deg);
 }

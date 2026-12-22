@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { createDialogGadget, loadDialogGadget, openDialog } from "control-surface/dialog"
 import {
 	findShortcutConflicts,
 	formatForAria,
@@ -12,6 +13,15 @@ import { EVENT_KEY_DOWN } from "../../../packages/audiobus/events/event-constant
 import { APP_SHORTCUTS, CONTEXTUAL_OVERLAPS } from "../source/services/shortcuts"
 
 const cleanup: (() => void)[] = []
+beforeAll(loadDialogGadget)
+/** Open a real dialog and wait for its panel, as another part of the app would. */
+async function openOtherDialog() {
+	const gadget = createDialogGadget({ title: "Other" })
+	document.body.append(gadget.host)
+	openDialog(gadget.host)
+	await new Promise((resolve) => setTimeout(resolve))
+	return gadget
+}
 afterEach(() => {
 	cleanup.splice(0).forEach((dispose) => dispose())
 	document.body.replaceChildren()
@@ -80,15 +90,14 @@ describe("shortcut registry", () => {
 		expect(palette).toHaveBeenCalledOnce()
 	})
 
-	it("leaves Space and Enter to a focused button, and Escape to an open dialog", () => {
+	it("leaves Space and Enter to a focused button, and Escape to an open dialog", async () => {
 		const space = register("Space")
 		const escape = register("Escape")
 		const button = document.body.appendChild(document.createElement("button"))
 		button.focus()
 		press({ key: " ", code: "Space" })
 		expect(space).not.toHaveBeenCalled()
-		const dialog = document.body.appendChild(document.createElement("dialog"))
-		dialog.setAttribute("open", "")
+		await openOtherDialog()
 		press({ key: "Escape" })
 		expect(escape).not.toHaveBeenCalled()
 	})

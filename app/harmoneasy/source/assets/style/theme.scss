@@ -1,5 +1,5 @@
 #settings-dialog {
-	width: min(44rem, calc(100vw - 2rem));
+	--dialog-width: 44rem;
 
 	#settings-form {
 		display: grid;

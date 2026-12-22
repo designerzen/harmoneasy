@@ -5,10 +5,16 @@ import { createClassroomPanel } from "./classroom-panel"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
 import {
 	EVENT_CLICK,
-	EVENT_CLOSE,
 	EVENT_PAGE_HIDE,
 	EVENT_TRANSPORT_CHANGED
 } from "audiobus/events/event-constants"
+import {
+	closeDialog,
+	dialogContent,
+	isDialogOpen,
+	onDialogClose,
+	openDialog
+} from "control-surface/dialog"
 import { selectField } from "./music-tools-dom"
 import QRCode from "qrcode"
 import LZString from "lz-string"
@@ -68,7 +74,7 @@ export function createNetronomeLink(
 	const button = document.getElementById("netronome-link") as HTMLButtonElement
 	const buttonTitle = button.title
 	const preview = document.getElementById("netronome-qr-preview") as HTMLImageElement
-	const dialog = document.getElementById("netronome-dialog") as HTMLDialogElement
+	const dialog = document.getElementById("netronome-dialog") as HTMLElement
 	const qr = document.getElementById("netronome-qr") as HTMLImageElement
 	const local = document.getElementById("netronome-local-link") as HTMLTextAreaElement
 	const remote = document.getElementById("netronome-remote-link") as HTMLTextAreaElement
@@ -79,11 +85,12 @@ export function createNetronomeLink(
 	const regenerate = document.getElementById("netronome-regenerate") as HTMLButtonElement
 	const room = document.getElementById("netronome-room-name") as HTMLInputElement
 	const roomLink = document.getElementById("netronome-room-link") as HTMLTextAreaElement
-	const sharing = selectField(dialog, "Follow the room", [
+	const classroomHost =
+		dialog.querySelector<HTMLElement>(".netronome-dialog-content") ?? dialogContent(dialog)
+	const sharing = selectField(classroomHost, "Follow the room", [
 		{ name: "Whole workspace and notes", value: "workspace" },
 		{ name: "Harmony only — keep my instruments", value: "harmony" }
 	])
-	const classroomHost = dialog.querySelector<HTMLElement>(".netronome-dialog-content") ?? dialog
 	const classroomPanel = createClassroomPanel({
 		host: classroomHost,
 		getRoomId: () => controller?.roomId ?? (room.value.trim() || undefined),
@@ -167,7 +174,7 @@ export function createNetronomeLink(
 			: "Invitation link"
 		remote.placeholder = inviting ? "Paste reply link" : "Paste invitation link"
 		apply.textContent = inviting ? "Connect player" : "Join room"
-		if (dialog.open) {
+		if (isDialogOpen(dialog)) {
 			const target =
 				next === "choose"
 					? document.getElementById("netronome-start")
@@ -175,9 +182,9 @@ export function createNetronomeLink(
 						? remote
 						: next === "invite" || next === "reply"
 							? document.getElementById("netronome-copy")
-							: document.getElementById("netronome-regenerate") ??
+							: (document.getElementById("netronome-regenerate") ??
 								document.getElementById("netronome-leave") ??
-								document.getElementById("netronome-close")
+								document.getElementById("netronome-close"))
 			if (target && !target.hidden) {
 				target.focus()
 			}
@@ -432,14 +439,14 @@ export function createNetronomeLink(
 	updateSourceUI()
 	button.addEventListener(EVENT_CLICK, () => {
 		classroomPanel.refresh()
-		dialog.showModal()
+		openDialog(dialog)
 	})
-	dialog.addEventListener(EVENT_CLOSE, () => {
-		if (button.isConnected) {
+	// The dialog returns focus to its opener; the invitation link opens it without one.
+	onDialogClose(dialog, () => {
+		if (button.isConnected && !dialog.contains(document.activeElement)) {
 			button.focus()
 		}
 	})
-	document.getElementById("netronome-close")!.addEventListener(EVENT_CLICK, () => dialog.close())
 	document.getElementById("netronome-start")!.addEventListener(EVENT_CLICK, () => {
 		showStep("invite")
 		if (!controller || follower || !local.value) {
@@ -516,7 +523,7 @@ export function createNetronomeLink(
 	const incoming = new URLSearchParams(window.location.hash.slice(1)).get("sync-bundle")
 	const initialize = async () => {
 		if (incoming) {
-			dialog.showModal()
+			openDialog(dialog)
 			await connect(incoming)
 		}
 	}
@@ -557,7 +564,7 @@ export function createNetronomeLink(
 					showStep("join")
 					status.textContent = ""
 					if (source === "midi" || source === "dvs" || source === "manual") {
-						dialog.close()
+						closeDialog(dialog)
 					}
 				}
 			})

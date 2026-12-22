@@ -54,6 +54,7 @@ import {
 	type PendingNodeMove
 } from "./graph-interactions"
 import { announceLive } from "../../libs/dialog-utils"
+import { loadDialogGadget, onDialogClose } from "control-surface/dialog"
 
 import {
 	DEFAULT_GRAPH_OPTIONS,
@@ -320,7 +321,7 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 	}
 
 	const fullscreenTriggerRef = React.useRef<HTMLElement | null>(null)
-	const fullscreenDialogRef = React.useRef<HTMLDialogElement | null>(null)
+	const fullscreenDialogRef = React.useRef<HTMLElement | null>(null)
 
 	const handleFullscreenMode = useCallback(
 		(nodeId: string) => {
@@ -344,9 +345,13 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 	}, [nodes, fullscreenNodeId])
 
 	useEffect(() => {
-		if (fullscreenNodeId) {
-			fullscreenDialogRef.current?.querySelector<HTMLButtonElement>(".device-expand")?.focus()
-		}
+		void loadDialogGadget()
+	}, [])
+
+	// Escape, the only way the component closes the editor, leaves through the editor's own exit.
+	useEffect(() => {
+		const host = fullscreenDialogRef.current
+		return host ? onDialogClose(host, exitFullscreenMode) : undefined
 	}, [fullscreenNodeId])
 
 	const exitFullscreenMode = () => {
@@ -999,47 +1004,26 @@ function FlowComponent({ isFront, focusRequest }: { isFront: boolean; focusReque
 				{selectedNode &&
 					ExpandedNode &&
 					createPortal(
-						<dialog
-							open
-							ref={fullscreenDialogRef}
-							className="node-viewport-editor nodrag nopan nowheel"
-							aria-modal="true"
-							aria-label={`${selectedNode.data.label || selectedNode.data.input?.name || selectedNode.data.output?.name} settings`}
-							onKeyDown={(event) => {
-								if (event.key === "Escape") {
-									event.stopPropagation()
-									exitFullscreenMode()
-									return
-								}
-								if (event.key === "Tab" && fullscreenDialogRef.current) {
-									const focusables = [
-										...fullscreenDialogRef.current.querySelectorAll<HTMLElement>(
-											'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
-										)
-									].filter((el) => !el.closest("[hidden]") && el.tabIndex >= 0)
-									const first = focusables[0]
-									const last = focusables.at(-1)
-									if (focusables.length) {
-										if (event.shiftKey && document.activeElement === first) {
-											event.preventDefault()
-											last?.focus()
-										} else if (
-											!event.shiftKey &&
-											document.activeElement === last
-										) {
-											event.preventDefault()
-											first?.focus()
-										}
-									}
-								}
-							}}
-						>
-							<ExpandedNode
-								key={selectedNode.id}
-								id={selectedNode.id}
-								data={{ ...selectedNode.data, isFullscreen: true }}
-							/>
-						</dialog>,
+						<ag-dialog mode="bare" ref={fullscreenDialogRef}>
+							{/* The editor's own popups are appended to the body, so the page stays live. */}
+							<ui-dialog open modal="trap-focus" close-on-outside-press="false">
+								<ui-dialog-backdrop hidden />
+								<ui-dialog-content
+									hidden
+									initial-focus=".device-expand"
+									className="node-viewport-editor nodrag nopan nowheel"
+								>
+									<ui-dialog-title slot="title">
+										{`${selectedNode.data.label || selectedNode.data.input?.name || selectedNode.data.output?.name} settings`}
+									</ui-dialog-title>
+									<ExpandedNode
+										key={selectedNode.id}
+										id={selectedNode.id}
+										data={{ ...selectedNode.data, isFullscreen: true }}
+									/>
+								</ui-dialog-content>
+							</ui-dialog>
+						</ag-dialog>,
 						document.body
 					)}
 			</ReactFlow>
@@ -1079,4 +1063,33 @@ export default function Graph({
 			</GraphVisibilityContext.Provider>
 		</ChainContext.Provider>
 	)
+}
+// The dialog's custom elements, as the fullscreen editor writes them.
+declare module "react" {
+	namespace JSX {
+		interface IntrinsicElements {
+			"ag-dialog": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+				mode?: "standard" | "confirm" | "bare"
+			}
+			"ui-dialog": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+				open?: boolean
+				modal?: "true" | "trap-focus" | "false"
+				"close-on-outside-press"?: "true" | "false"
+			}
+			"ui-dialog-backdrop": React.DetailedHTMLProps<
+				React.HTMLAttributes<HTMLElement>,
+				HTMLElement
+			> & { hidden?: boolean }
+			"ui-dialog-content": React.DetailedHTMLProps<
+				React.HTMLAttributes<HTMLElement>,
+				HTMLElement
+			> & { hidden?: boolean; "initial-focus"?: string }
+			"ui-dialog-title": React.DetailedHTMLProps<
+				React.HTMLAttributes<HTMLElement>,
+				HTMLElement
+			> & {
+				slot?: string
+			}
+		}
+	}
 }

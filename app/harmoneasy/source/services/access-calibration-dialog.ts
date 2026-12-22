@@ -1,7 +1,6 @@
 import {
 	EVENT_CHANGE,
 	EVENT_CLICK,
-	EVENT_CLOSE,
 	EVENT_INPUT,
 	EVENT_KEY_DOWN,
 	EVENT_KEY_UP,
@@ -9,6 +8,13 @@ import {
 	EVENT_POINTER_LEAVE,
 	EVENT_POINTER_UP
 } from "audiobus/events/event-constants"
+import {
+	closeDialog,
+	createDialogGadget,
+	dialogCloser,
+	onDialogClose,
+	openDialog
+} from "control-surface/dialog"
 import {
 	buildAccessProfileUrl,
 	calibrateDwellTiming,
@@ -55,19 +61,20 @@ export function createCalibrationDialog({
 	let activeTapDownMs: number | null = null
 	let dwellSamples: number[] = []
 	let dwellEnterMs: number | null = null
-	let previousFocus: HTMLElement | null = null
 
-	const dialog = doc.createElement("dialog")
-	dialog.id = "access-calibration-dialog"
-	dialog.className = "access-calibration"
-	dialog.setAttribute("aria-labelledby", "access-calibration-title")
+	const gadget = createDialogGadget({
+		title: "Guided Access Calibration & Learner Profile",
+		id: "access-calibration-dialog",
+		className: "access-calibration",
+		closeLabel: "Close calibration",
+		closeOnOutsidePress: false
+	})
+	const dialog = gadget.host
 	dialog.setAttribute("data-midi-ignore", "")
 
-	dialog.innerHTML = `
-		<header class="cal-header">
-			<h2 id="access-calibration-title">Guided Access Calibration &amp; Learner Profile</h2>
-			<button type="button" class="tertiary close-icon" id="cal-close" aria-label="Close calibration"></button>
-		</header>
+	gadget.content.insertAdjacentHTML(
+		"beforeend",
+		`
 		<div class="cal-body">
 			<p class="cal-intro">Measure comfortable tap, switch, dwell, or clap timing once, then bookmark or share a single link that reopens this exact setup on any browser.</p>
 
@@ -183,11 +190,18 @@ export function createCalibrationDialog({
 				</div>
 			</section>
 		</div>
-		<footer class="cal-footer">
-			<button type="button" id="cal-cancel" class="secondary">Close</button>
-			<button type="button" id="cal-apply" class="primary">Apply profile now</button>
-		</footer>
 	`
+	)
+	const cancelCloser = dialogCloser("Close")
+	const cancelBtn = cancelCloser.querySelector("button")!
+	cancelBtn.id = "cal-cancel"
+	cancelBtn.className = "secondary"
+	const applyBtn = doc.createElement("button")
+	applyBtn.type = "button"
+	applyBtn.id = "cal-apply"
+	applyBtn.className = "primary"
+	applyBtn.textContent = "Apply profile now"
+	gadget.addActions(cancelCloser, applyBtn)
 	doc.body.append(dialog)
 
 	const tapPad = dialog.querySelector<HTMLButtonElement>("#cal-tap-pad")!
@@ -213,9 +227,6 @@ export function createCalibrationDialog({
 	const urlInput = dialog.querySelector<HTMLInputElement>("#cal-url")!
 	const copyBtn = dialog.querySelector<HTMLButtonElement>("#cal-copy-url")!
 	const statusEl = dialog.querySelector<HTMLElement>("#cal-status")!
-	const applyBtn = dialog.querySelector<HTMLButtonElement>("#cal-apply")!
-	const closeBtn = dialog.querySelector<HTMLButtonElement>("#cal-close")!
-	const cancelBtn = dialog.querySelector<HTMLButtonElement>("#cal-cancel")!
 
 	const buildCurrentUrl = (): string => {
 		const normalizedRoom = roomId
@@ -543,9 +554,7 @@ export function createCalibrationDialog({
 	)
 
 	const close = () => {
-		if (dialog.open) {
-			dialog.close()
-		}
+		closeDialog(dialog)
 	}
 
 	applyBtn.addEventListener(
@@ -557,25 +566,13 @@ export function createCalibrationDialog({
 		},
 		{ signal: abort.signal }
 	)
-	closeBtn.addEventListener(EVENT_CLICK, close, { signal: abort.signal })
-	cancelBtn.addEventListener(EVENT_CLICK, close, { signal: abort.signal })
-	dialog.addEventListener(
-		EVENT_CLOSE,
-		() => {
-			activeTapDownMs = null
-			dwellEnterMs = null
-			const target = previousFocus?.isConnected ? previousFocus : null
-			previousFocus = null
-			target?.focus()
-		},
-		{ signal: abort.signal }
-	)
+	const stopListening = onDialogClose(dialog, () => {
+		activeTapDownMs = null
+		dwellEnterMs = null
+	})
+	abort.signal.addEventListener("abort", stopListening, { once: true })
 
 	const open = () => {
-		previousFocus =
-			doc.activeElement instanceof HTMLElement && doc.activeElement !== doc.body
-				? doc.activeElement
-				: null
 		tapSamples = []
 		dwellSamples = []
 		activeTapDownMs = null
@@ -590,10 +587,7 @@ export function createCalibrationDialog({
 		dwellResult.textContent = ""
 		statusEl.textContent = ""
 		syncFields()
-		if (!dialog.open) {
-			dialog.showModal()
-		}
-		tapPad.focus()
+		openDialog(dialog, tapPad)
 	}
 
 	return {
@@ -604,6 +598,7 @@ export function createCalibrationDialog({
 		getUrl: buildCurrentUrl,
 		destroy() {
 			abort.abort()
+			closeDialog(dialog)
 			dialog.remove()
 		}
 	}

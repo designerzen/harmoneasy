@@ -114,397 +114,408 @@
 
 	<body>
 		<a class="skip-link" href="#main-content">Skip to main content</a>
-		<dialog id="start-dialog" open aria-labelledby="start-title" data-midi-ignore>
-			<div id="start-room-context" hidden>
-				<p id="start-room-description"></p>
-				<button class="primary" form="start-form" type="submit" name="startup" value="room">
-					Start shared setup
-				</button>
-				<button
-					class="tertiary close-icon"
-					id="dismiss-start-room"
-					type="button"
-					aria-label="Dismiss room invitation"
-					title="Dismiss room invitation"
-				></button>
-			</div>
-			<header class="start-heading">
-				<div class="start-topbar">
-					<button
-						class="backlink"
-						type="button"
-						data-about
-						aria-label="About Harmoneasy"
-						aria-haspopup="dialog"
-						aria-controls="about-dialog"
-					>
-						<img class="logo" src="/source/assets/logos/harmoneasy.svg" alt="" />
-						<span id="start-title">Harmoneasy</span>
-						<span class="start-version" data-app-version></span>
-					</button>
-				</div>
-				<div class="start-hero">
-					<div class="start-copy">
-						<div class="start-introduction">
-							<h1>Small gestures.<br /><em>Big musical ideas.</em></h1>
-							<p class="start-description">
-								Turn a keypress, a tap or a controller into chords, melodies and
-								rhythms. Find your sound, follow your curiosity, and make music your
-								way.
-							</p>
-						</div>
-						<section
-							id="start-preset-context"
-							hidden
-							aria-labelledby="start-preset-name"
-						>
-							<p id="start-preset-label" class="start-preset-label">Ready to start</p>
-							<h1 id="start-preset-name"></h1>
-							<p id="start-preset-description"></p>
-						</section>
-						<div class="start-actions">
+		<ag-dialog id="start-dialog" mode="bare" data-midi-ignore>
+			<ui-dialog default-open dismissible="false" close-on-outside-press="false">
+				<ui-dialog-backdrop hidden></ui-dialog-backdrop>
+				<ui-dialog-content>
+					<ui-dialog-title slot="title">Harmoneasy</ui-dialog-title>
+					<div id="start-room-context" hidden>
+						<p id="start-room-description"></p>
+						<button class="primary" form="start-form" type="submit" name="startup" value="room">
+							Start shared setup
+						</button>
+						<button
+							class="tertiary close-icon"
+							id="dismiss-start-room"
+							type="button"
+							aria-label="Dismiss room invitation"
+							title="Dismiss room invitation"
+						></button>
+					</div>
+					<header class="start-heading">
+						<div class="start-topbar">
 							<button
-								class="btn-continue-session primary"
+								class="backlink"
+								type="button"
+								data-about
+								aria-label="About Harmoneasy"
+								aria-haspopup="dialog"
+								aria-controls="about-dialog"
+							>
+								<img class="logo" src="/source/assets/logos/harmoneasy.svg" alt="" />
+								<span id="start-title">Harmoneasy</span>
+								<span class="start-version" data-app-version></span>
+							</button>
+						</div>
+						<div class="start-hero">
+							<div class="start-copy">
+								<div class="start-introduction">
+									<h1>Small gestures.<br /><em>Big musical ideas.</em></h1>
+									<p class="start-description">
+										Turn a keypress, a tap or a controller into chords, melodies and
+										rhythms. Find your sound, follow your curiosity, and make music your
+										way.
+									</p>
+								</div>
+								<section
+									id="start-preset-context"
+									hidden
+									aria-labelledby="start-preset-name"
+								>
+									<p id="start-preset-label" class="start-preset-label">Ready to start</p>
+									<h1 id="start-preset-name"></h1>
+									<p id="start-preset-description"></p>
+								</section>
+								<div class="start-actions">
+									<button
+										class="btn-continue-session primary"
+										form="start-form"
+										type="submit"
+										name="startup"
+										value="session"
+										autofocus
+									>
+										<span>Continue session</span
+										><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+											<path d="M5 12h14m-6-6 6 6-6 6" />
+										</svg>
+									</button>
+									<button
+										class="secondary"
+										id="start-wizard"
+										type="button"
+										aria-haspopup="dialog"
+										aria-controls="setup-wizard"
+									>
+										<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+											<path d="M4 7h4m4 0h8M4 17h8m4 0h4" />
+											<circle cx="10" cy="7" r="2" />
+											<circle cx="14" cy="17" r="2" /></svg
+										>Help me choose
+									</button>
+									<button
+										class="secondary"
+										type="button"
+										id="show-start-presets"
+										aria-expanded="false"
+										aria-controls="start-presets-content"
+									>
+										<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+											<rect x="4" y="4" width="6" height="6" rx="1" />
+											<rect x="14" y="4" width="6" height="6" rx="1" />
+											<rect x="4" y="14" width="6" height="6" rx="1" />
+											<rect x="14" y="14" width="6" height="6" rx="1" /></svg
+										><span data-start-presets-label>Presets</span>
+									</button>
+								</div>
+								<p class="start-reassurance">
+									Use your computer keyboard or the onscreen keys. No MIDI controller
+									needed.
+								</p>
+							</div>
+							<figure class="start-showcase" aria-labelledby="start-showcase-caption">
+								<div class="start-demo-top">
+									<span class="start-demo-tag">C major</span>
+								</div>
+								<div class="start-demo-flow" aria-hidden="true">
+									<div>
+										<span class="start-flow-icon">01</span><strong>Your input</strong
+										><span>One note</span>
+									</div>
+									<span class="start-flow-arrow">→</span>
+									<div>
+										<span class="start-flow-icon">02</span
+										><strong>A little harmony</strong><span>Build a chord</span>
+									</div>
+									<span class="start-flow-arrow">→</span>
+									<div>
+										<span class="start-flow-icon">03</span><strong>Your sound</strong
+										><span>Make it sing</span>
+									</div>
+								</div>
+								<div class="start-piano-roll" aria-hidden="true">
+									<span class="start-roll-label">G</span
+									><i class="start-roll-note start-roll-g"></i>
+									<span class="start-roll-label">E</span
+									><i class="start-roll-note start-roll-e"></i>
+									<span class="start-roll-label">C</span
+									><i class="start-roll-note start-roll-c"></i>
+								</div>
+								<div class="start-demo-keys" aria-hidden="true">
+									<span class="is-played">C</span><span>D</span
+									><span class="is-played">E</span><span>F</span
+									><span class="is-played">G</span><span>A</span><span>B</span>
+									<i style="--key: 1"></i><i style="--key: 2"></i><i style="--key: 4"></i
+									><i style="--key: 5"></i><i style="--key: 6"></i>
+								</div>
+								<figcaption id="start-showcase-caption">
+									<strong>One note in. A whole chord out.</strong>
+								</figcaption>
+							</figure>
+						</div>
+						<div class="start-footer">
+							<button
+								class="btn-start-empty tertiary"
 								form="start-form"
 								type="submit"
 								name="startup"
-								value="session"
-								autofocus
+								value="empty"
 							>
-								<span>Continue session</span
-								><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-									<path d="M5 12h14m-6-6 6 6-6 6" />
-								</svg>
+								Start empty
 							</button>
+							<a href="%BASE_URL%presets/">Browse preset pages</a>
+							<a href="%BASE_URL%play/">Play songs</a>
+							<a data-start-song-back href="%BASE_URL%play/" hidden>Choose another song</a>
+						</div>
+					</header>
+					<form id="start-form"></form>
+					<div id="start-presets-content" class="start-presets-content" hidden></div>
+					<p id="start-error" role="alert" hidden></p>
+					<div class="start-discover">
+						<section class="start-paths" aria-labelledby="start-paths-title">
+							<div class="start-section-heading">
+								<div>
+									<h2 id="start-paths-title">
+										A starting point for every kind of player.
+									</h2>
+								</div>
+							</div>
+							<div class="start-path-grid">
+								<a
+									class="start-path"
+									href="%BASE_URL%presets/chords-accompaniment/classic-chord/"
+								>
+									<span class="start-path-art start-art-chords" aria-hidden="true"
+										><i></i><i></i><i></i
+									></span>
+									<span class="start-path-kind">Play &amp; discover</span>
+									<h3>One finger. Full chords.</h3>
+									<p>
+										Try Classic Chord and turn single notes into harmonies in C major.
+									</p>
+									<span class="start-path-link"
+										>Try a chord preset <span aria-hidden="true">→</span></span
+									>
+								</a>
+								<a class="start-path" href="%BASE_URL%play/">
+									<span class="start-path-art start-art-song" aria-hidden="true"
+										><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+									></span>
+									<span class="start-path-kind">Listen &amp; learn</span>
+									<h3>A familiar tune. A new way in.</h3>
+									<p>
+										Choose a song, follow its notes, and explore how the music fits
+										together.
+									</p>
+									<span class="start-path-link"
+										>Explore songs <span aria-hidden="true">→</span></span
+									>
+								</a>
+								<a
+									class="start-path"
+									href="%BASE_URL%presets/play-in-key/c-major-sketchbook/"
+								>
+									<span class="start-path-art start-art-sketch" aria-hidden="true"
+										><i></i><i></i><i></i><i></i><i></i
+									></span>
+									<span class="start-path-kind">Write &amp; experiment</span>
+									<h3>Give an idea somewhere to go.</h3>
+									<p>
+										Keep your melody in C major while you explore your own notes and
+										rhythms.
+									</p>
+									<span class="start-path-link"
+										>Open the sketchbook <span aria-hidden="true">→</span></span
+									>
+								</a>
+							</div>
+						</section>
+						<section class="start-access" aria-labelledby="start-access-title">
+							<div>
+								<h2 id="start-access-title">Your music. Your pace. Your controls.</h2>
+								<p>
+									Explore larger targets, switch scanning, visual and spoken feedback, and
+									a setup that fits how you move and play.
+								</p>
+							</div>
 							<button
-								class="secondary"
-								id="start-wizard"
+								id="start-calibrate"
 								type="button"
+								class="secondary"
 								aria-haspopup="dialog"
-								aria-controls="setup-wizard"
+								aria-controls="access-calibration-dialog"
 							>
-								<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-									<path d="M4 7h4m4 0h8M4 17h8m4 0h4" />
-									<circle cx="10" cy="7" r="2" />
-									<circle cx="14" cy="17" r="2" /></svg
-								>Help me choose
+								Find my access setup <span aria-hidden="true">→</span>
 							</button>
-							<button
-								class="secondary"
-								type="button"
-								id="show-start-presets"
-								aria-expanded="false"
-								aria-controls="start-presets-content"
-							>
-								<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-									<rect x="4" y="4" width="6" height="6" rx="1" />
-									<rect x="14" y="4" width="6" height="6" rx="1" />
-									<rect x="4" y="14" width="6" height="6" rx="1" />
-									<rect x="14" y="14" width="6" height="6" rx="1" /></svg
-								><span data-start-presets-label>Presets</span>
-							</button>
-						</div>
-						<p class="start-reassurance">
-							Use your computer keyboard or the onscreen keys. No MIDI controller
-							needed.
-						</p>
+						</section>
+						<section class="start-questions" aria-label="Before you start">
+							<details>
+								<summary>Do I need an instrument or music experience?</summary>
+								<p>
+									You can begin with your computer keyboard or onscreen keys. Presets can
+									keep notes in a key or turn a single note into a chord. Connect a MIDI
+									instrument whenever you are ready.
+								</p>
+							</details>
+							<details>
+								<summary>When does the sound start?</summary>
+								<p>
+									Choose a session or preset to enable sound, then play the keys or start
+									playback in the workspace. Some instruments load extra sounds the first
+									time you use them.
+								</p>
+							</details>
+							<details>
+								<summary>Can I use this with other music software?</summary>
+								<p>
+									Import and export supported music files from the workspace. You can also
+									connect through MIDI or use the Windows VST3 bridge with your DAW.
+								</p>
+								<button
+									type="button"
+									class="tertiary"
+									data-plugin-guide
+									aria-haspopup="dialog"
+									aria-controls="plugin-dialog"
+								>
+									Open the DAW connection guide <span aria-hidden="true">→</span>
+								</button>
+							</details>
+						</section>
 					</div>
-					<figure class="start-showcase" aria-labelledby="start-showcase-caption">
-						<div class="start-demo-top">
-							<span class="start-demo-tag">C major</span>
-						</div>
-						<div class="start-demo-flow" aria-hidden="true">
-							<div>
-								<span class="start-flow-icon">01</span><strong>Your input</strong
-								><span>One note</span>
-							</div>
-							<span class="start-flow-arrow">→</span>
-							<div>
-								<span class="start-flow-icon">02</span
-								><strong>A little harmony</strong><span>Build a chord</span>
-							</div>
-							<span class="start-flow-arrow">→</span>
-							<div>
-								<span class="start-flow-icon">03</span><strong>Your sound</strong
-								><span>Make it sing</span>
-							</div>
-						</div>
-						<div class="start-piano-roll" aria-hidden="true">
-							<span class="start-roll-label">G</span
-							><i class="start-roll-note start-roll-g"></i>
-							<span class="start-roll-label">E</span
-							><i class="start-roll-note start-roll-e"></i>
-							<span class="start-roll-label">C</span
-							><i class="start-roll-note start-roll-c"></i>
-						</div>
-						<div class="start-demo-keys" aria-hidden="true">
-							<span class="is-played">C</span><span>D</span
-							><span class="is-played">E</span><span>F</span
-							><span class="is-played">G</span><span>A</span><span>B</span>
-							<i style="--key: 1"></i><i style="--key: 2"></i><i style="--key: 4"></i
-							><i style="--key: 5"></i><i style="--key: 6"></i>
-						</div>
-						<figcaption id="start-showcase-caption">
-							<strong>One note in. A whole chord out.</strong>
-						</figcaption>
-					</figure>
-				</div>
-				<div class="start-footer">
-					<button
-						class="btn-start-empty tertiary"
-						form="start-form"
-						type="submit"
-						name="startup"
-						value="empty"
-					>
-						Start empty
-					</button>
-					<a href="%BASE_URL%presets/">Browse preset pages</a>
-					<a href="%BASE_URL%play/">Play songs</a>
-					<a data-start-song-back href="%BASE_URL%play/" hidden>Choose another song</a>
-				</div>
-			</header>
-			<form id="start-form" method="dialog"></form>
-			<div id="start-presets-content" class="start-presets-content" hidden></div>
-			<p id="start-error" role="alert" hidden></p>
-			<div class="start-discover">
-				<section class="start-paths" aria-labelledby="start-paths-title">
-					<div class="start-section-heading">
-						<div>
-							<h2 id="start-paths-title">
-								A starting point for every kind of player.
-							</h2>
-						</div>
-					</div>
-					<div class="start-path-grid">
+					<footer class="start-brand">
 						<a
-							class="start-path"
-							href="%BASE_URL%presets/chords-accompaniment/classic-chord/"
+							class="brand-attribution"
+							href="https://awesmth.com"
+							target="_blank"
+							rel="noopener noreferrer"
 						>
-							<span class="start-path-art start-art-chords" aria-hidden="true"
-								><i></i><i></i><i></i
-							></span>
-							<span class="start-path-kind">Play &amp; discover</span>
-							<h3>One finger. Full chords.</h3>
-							<p>
-								Try Classic Chord and turn single notes into harmonies in C major.
-							</p>
-							<span class="start-path-link"
-								>Try a chord preset <span aria-hidden="true">→</span></span
-							>
+							<img
+								src="/source/assets/logos/awesomething-logo-blue.svg"
+								alt=""
+								width="20"
+								height="20"
+							/>
+							<span>Awesomething<span class="sr-only"> (opens in a new tab)</span></span>
 						</a>
-						<a class="start-path" href="%BASE_URL%play/">
-							<span class="start-path-art start-art-song" aria-hidden="true"
-								><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
-							></span>
-							<span class="start-path-kind">Listen &amp; learn</span>
-							<h3>A familiar tune. A new way in.</h3>
-							<p>
-								Choose a song, follow its notes, and explore how the music fits
-								together.
-							</p>
-							<span class="start-path-link"
-								>Explore songs <span aria-hidden="true">→</span></span
+						<nav aria-label="More from Harmoneasy">
+							<a href="%BASE_URL%hardware.html">Supported hardware</a>
+							<a href="%BASE_URL%stream-deck.html">Stream Deck setup</a>
+							<a href="%BASE_URL%docs/ai/">Documentation for AI agents</a>
+							<a
+								href="https://github.com/designerzen/harmoneasy"
+								target="_blank"
+								rel="noopener noreferrer"
+								>Source code <span aria-hidden="true">↗</span
+								><span class="sr-only"> (opens in a new tab)</span></a
 							>
-						</a>
-						<a
-							class="start-path"
-							href="%BASE_URL%presets/play-in-key/c-major-sketchbook/"
-						>
-							<span class="start-path-art start-art-sketch" aria-hidden="true"
-								><i></i><i></i><i></i><i></i><i></i
-							></span>
-							<span class="start-path-kind">Write &amp; experiment</span>
-							<h3>Give an idea somewhere to go.</h3>
-							<p>
-								Keep your melody in C major while you explore your own notes and
-								rhythms.
-							</p>
-							<span class="start-path-link"
-								>Open the sketchbook <span aria-hidden="true">→</span></span
-							>
-						</a>
-					</div>
-				</section>
-				<section class="start-access" aria-labelledby="start-access-title">
-					<div>
-						<h2 id="start-access-title">Your music. Your pace. Your controls.</h2>
-						<p>
-							Explore larger targets, switch scanning, visual and spoken feedback, and
-							a setup that fits how you move and play.
-						</p>
-					</div>
-					<button
-						id="start-calibrate"
-						type="button"
-						class="secondary"
-						aria-haspopup="dialog"
-						aria-controls="access-calibration-dialog"
-					>
-						Find my access setup <span aria-hidden="true">→</span>
-					</button>
-				</section>
-				<section class="start-questions" aria-label="Before you start">
-					<details>
-						<summary>Do I need an instrument or music experience?</summary>
-						<p>
-							You can begin with your computer keyboard or onscreen keys. Presets can
-							keep notes in a key or turn a single note into a chord. Connect a MIDI
-							instrument whenever you are ready.
-						</p>
-					</details>
-					<details>
-						<summary>When does the sound start?</summary>
-						<p>
-							Choose a session or preset to enable sound, then play the keys or start
-							playback in the workspace. Some instruments load extra sounds the first
-							time you use them.
-						</p>
-					</details>
-					<details>
-						<summary>Can I use this with other music software?</summary>
-						<p>
-							Import and export supported music files from the workspace. You can also
-							connect through MIDI or use the Windows VST3 bridge with your DAW.
-						</p>
-						<button
-							type="button"
-							class="tertiary"
-							data-plugin-guide
-							aria-haspopup="dialog"
-							aria-controls="plugin-dialog"
-						>
-							Open the DAW connection guide <span aria-hidden="true">→</span>
-						</button>
-					</details>
-				</section>
-			</div>
-			<footer class="start-brand">
-				<a
-					class="brand-attribution"
-					href="https://awesmth.com"
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					<img
-						src="/source/assets/logos/awesomething-logo-blue.svg"
-						alt=""
-						width="20"
-						height="20"
-					/>
-					<span>Awesomething<span class="sr-only"> (opens in a new tab)</span></span>
-				</a>
-				<nav aria-label="More from Harmoneasy">
-					<a href="%BASE_URL%hardware.html">Supported hardware</a>
-					<a href="%BASE_URL%stream-deck.html">Stream Deck setup</a>
-					<a href="%BASE_URL%docs/ai/">Documentation for AI agents</a>
-					<a
-						href="https://github.com/designerzen/harmoneasy"
-						target="_blank"
-						rel="noopener noreferrer"
-						>Source code <span aria-hidden="true">↗</span
-						><span class="sr-only"> (opens in a new tab)</span></a
-					>
-				</nav>
-			</footer>
-		</dialog>
+						</nav>
+					</footer>
+				</ui-dialog-content>
+			</ui-dialog>
+		</ag-dialog>
 
-		<dialog id="netronome-dialog" aria-labelledby="netronome-title" data-midi-ignore>
-			<header>
-				<h2 id="netronome-title">Shared room</h2>
-				<button
-					class="close-icon"
-					type="button"
-					id="netronome-close"
-					aria-label="Close shared room dialog"
-				></button>
-			</header>
-			<div class="netronome-dialog-content">
-				<div id="netronome-choice">
-					<p>Play together with the same sounds and tempo.</p>
-					<div class="room-choices">
-						<button type="button" id="netronome-start" class="primary" autofocus>
-							Start a room
-						</button>
-						<button type="button" id="netronome-join">Join a room</button>
-					</div>
-				</div>
-				<section id="netronome-flow" hidden aria-labelledby="netronome-step">
-					<h3 id="netronome-step"></h3>
-					<p id="netronome-instructions"></p>
-					<div id="netronome-outgoing" hidden>
-						<img
-							id="netronome-qr"
-							alt="Scan this room invitation on the other device"
-							hidden
-						/>
-						<button type="button" id="netronome-copy" class="primary">
-							Copy invitation
-						</button>
-						<details>
-							<summary>Show link</summary>
+		<ag-dialog id="netronome-dialog" mode="standard" data-midi-ignore>
+			<ui-dialog close-on-outside-press="false">
+				<ui-dialog-backdrop hidden></ui-dialog-backdrop>
+				<ui-dialog-content hidden>
+					<ui-dialog-title slot="title" id="netronome-title">Shared room</ui-dialog-title>
+					<ui-dialog-close slot="close"
+						><button
+							type="button"
+							id="netronome-close"
+							class="close-icon"
+							aria-label="Close shared room dialog"
+						></button
+					></ui-dialog-close>
+					<div class="netronome-dialog-content">
+						<div id="netronome-choice">
+							<p>Play together with the same sounds and tempo.</p>
+							<div class="room-choices">
+								<button type="button" id="netronome-start" class="primary" autofocus>
+									Start a room
+								</button>
+								<button type="button" id="netronome-join">Join a room</button>
+							</div>
+						</div>
+						<section id="netronome-flow" hidden aria-labelledby="netronome-step">
+							<h3 id="netronome-step"></h3>
+							<p id="netronome-instructions"></p>
+							<div id="netronome-outgoing" hidden>
+								<img
+									id="netronome-qr"
+									alt="Scan this room invitation on the other device"
+									hidden
+								/>
+								<button type="button" id="netronome-copy" class="primary">
+									Copy invitation
+								</button>
+								<details>
+									<summary>Show link</summary>
+									<textarea
+										id="netronome-local-link"
+										aria-label="Link to send"
+										readonly
+										rows="2"
+										spellcheck="false"
+									></textarea>
+								</details>
+							</div>
+							<div id="netronome-incoming" hidden>
+								<label id="netronome-remote-label" for="netronome-remote-link"
+									>Invitation link</label
+								>
+								<textarea
+									id="netronome-remote-link"
+									rows="2"
+									spellcheck="false"
+									placeholder="Paste invitation link"
+								></textarea>
+								<button type="button" id="netronome-apply" class="primary">
+									Join room
+								</button>
+							</div>
+						</section>
+						<p id="netronome-status" role="status" hidden></p>
+						<div class="room-actions">
+							<button type="button" id="netronome-back" hidden>Back</button>
+							<button type="button" id="netronome-regenerate" hidden>
+								Invite another player
+							</button>
+							<button type="button" id="netronome-leave" hidden>Leave room</button>
+						</div>
+						<details id="netronome-options">
+							<summary>Share setup</summary>
+							<p>Send a copy of your sounds and tempo to use later.</p>
+							<label for="netronome-room-name">Room name</label>
+							<input
+								id="netronome-room-name"
+								type="text"
+								maxlength="64"
+								pattern="[a-z0-9][a-z0-9._\-]{0,63}"
+								autocomplete="off"
+								spellcheck="false"
+							/>
+							<button type="button" id="netronome-copy-room">Copy room setup</button>
+							<button type="button" id="netronome-copy-setup">
+								Copy setup for a new room
+							</button>
 							<textarea
-								id="netronome-local-link"
-								aria-label="Link to send"
+								id="netronome-room-link"
+								aria-label="Room or setup link"
 								readonly
 								rows="2"
 								spellcheck="false"
+								hidden
 							></textarea>
+							<button type="button" id="netronome-new-room">
+								Start a new room with this setup
+							</button>
 						</details>
 					</div>
-					<div id="netronome-incoming" hidden>
-						<label id="netronome-remote-label" for="netronome-remote-link"
-							>Invitation link</label
-						>
-						<textarea
-							id="netronome-remote-link"
-							rows="2"
-							spellcheck="false"
-							placeholder="Paste invitation link"
-						></textarea>
-						<button type="button" id="netronome-apply" class="primary">
-							Join room
-						</button>
-					</div>
-				</section>
-				<p id="netronome-status" role="status" hidden></p>
-				<div class="room-actions">
-					<button type="button" id="netronome-back" hidden>Back</button>
-					<button type="button" id="netronome-regenerate" hidden>
-						Invite another player
-					</button>
-					<button type="button" id="netronome-leave" hidden>Leave room</button>
-				</div>
-				<details id="netronome-options">
-					<summary>Share setup</summary>
-					<p>Send a copy of your sounds and tempo to use later.</p>
-					<label for="netronome-room-name">Room name</label>
-					<input
-						id="netronome-room-name"
-						type="text"
-						maxlength="64"
-						pattern="[a-z0-9][a-z0-9._\-]{0,63}"
-						autocomplete="off"
-						spellcheck="false"
-					/>
-					<button type="button" id="netronome-copy-room">Copy room setup</button>
-					<button type="button" id="netronome-copy-setup">
-						Copy setup for a new room
-					</button>
-					<textarea
-						id="netronome-room-link"
-						aria-label="Room or setup link"
-						readonly
-						rows="2"
-						spellcheck="false"
-						hidden
-					></textarea>
-					<button type="button" id="netronome-new-room">
-						Start a new room with this setup
-					</button>
-				</details>
-			</div>
-		</dialog>
+				</ui-dialog-content>
+			</ui-dialog>
+		</ag-dialog>
 
 		<header id="action-bar" class="file-menu" aria-label="Application actions">
 			<button
@@ -585,47 +596,46 @@
 			</button>
 		</header>
 
-		<dialog
-			id="command-palette"
-			aria-labelledby="command-title"
-			aria-describedby="command-help"
-			data-midi-ignore
-		>
-			<header>
-				<h2 id="command-title">Commands</h2>
-				<button
-					class="close-icon"
-					type="button"
-					data-command-close
-					aria-label="Close command palette"
-				></button>
-			</header>
-			<label class="sr-only" for="command-search">Find a command or control</label>
-			<input
-				id="command-search"
-				type="search"
-				placeholder="Search commands, abbreviations or control names…"
-				autocomplete="off"
-				spellcheck="false"
-				role="combobox"
-				aria-autocomplete="list"
-				aria-controls="command-results"
-				aria-expanded="true"
-			/>
-			<div id="command-results" role="listbox" aria-label="Commands"></div>
-			<form id="command-editor" hidden>
-				<label id="command-value-label" for="command-value"></label>
-				<div id="command-value-host"></div>
-				<div class="command-editor-actions">
-					<button type="button" data-command-back>Back</button>
-					<button type="submit" class="primary">Apply</button>
-				</div>
-			</form>
-			<p id="command-status" role="status" aria-live="polite"></p>
-			<footer id="command-help">
-				Small typos welcome · ↑ ↓ to browse · Enter to select · Esc to close
-			</footer>
-		</dialog>
+		<ag-dialog id="command-palette" mode="bare" data-midi-ignore>
+			<ui-dialog>
+				<ui-dialog-backdrop hidden></ui-dialog-backdrop>
+				<ui-dialog-content hidden>
+					<ui-dialog-title slot="title" id="command-title">Commands</ui-dialog-title>
+					<ui-dialog-close slot="close"
+						><button
+							type="button"
+							class="close-icon"
+							aria-label="Close command palette"
+						></button
+					></ui-dialog-close>
+					<label class="sr-only" for="command-search">Find a command or control</label>
+					<input
+						id="command-search"
+						type="search"
+						placeholder="Search commands, abbreviations or control names…"
+						autocomplete="off"
+						spellcheck="false"
+						role="combobox"
+						aria-autocomplete="list"
+						aria-controls="command-results"
+						aria-expanded="true"
+					/>
+					<div id="command-results" role="listbox" aria-label="Commands"></div>
+					<form id="command-editor" hidden>
+						<label id="command-value-label" for="command-value"></label>
+						<div id="command-value-host"></div>
+						<div class="command-editor-actions">
+							<button type="button" data-command-back>Back</button>
+							<button type="submit" class="primary">Apply</button>
+						</div>
+					</form>
+					<p id="command-status" role="status" aria-live="polite"></p>
+					<ui-dialog-description id="command-help">
+						Small typos welcome · ↑ ↓ to browse · Enter to select · Esc to close
+					</ui-dialog-description>
+				</ui-dialog-content>
+			</ui-dialog>
+		</ag-dialog>
 
 		<section id="midi-transport-control" class="controls" aria-labelledby="transport-label">
 			<label class="sr-only" id="transport-label" for="transport-status"
@@ -993,74 +1003,76 @@
 			<nav id="chain-navigation" aria-label="IOChains"></nav>
 		</section>
 
-		<dialog id="recording-dialog" aria-labelledby="recording-title" hidden>
-			<div
-				class="recording-content"
-				tabindex="0"
-				role="region"
-				aria-label="Recording playback and save options"
-			>
-				<h2 id="recording-title">Audio recording</h2>
-				<p id="recording-details"></p>
-				<audio
-					id="recording-playback"
-					controls
-					preload="metadata"
-					aria-label="Play recorded take"
-				></audio>
-				<label for="recording-filename">Filename</label>
-				<input
-					id="recording-filename"
-					type="text"
-					value="Harmoneasy recording"
-					maxlength="120"
-				/>
-				<label for="recording-format">Save format</label>
-				<select id="recording-format">
-					<option value="16">WAV · 16-bit PCM (smaller)</option>
-					<option value="32">WAV · 32-bit float (original quality)</option>
-				</select>
-				<p id="recording-status" role="status"></p>
-				<section class="recording-analysis" aria-labelledby="recording-analysis-title">
-					<h3 id="recording-analysis-title">Take analysis</h3>
-					<button type="button" id="recording-analyse" disabled>Analyse take</button>
-					<dl id="recording-analysis-summary" hidden></dl>
-					<button type="button" id="recording-apply-analysis" hidden disabled>
-						Use detected tempo/key…
-					</button>
-					<p id="recording-analysis-status" role="status"></p>
-					<label class="recording-normalise">
-						<input type="checkbox" id="recording-normalise" />
-						Normalise loudness when saving
-					</label>
-					<label for="recording-normalise-target">Target loudness (LUFS)</label>
+		<ag-dialog id="recording-dialog" mode="standard">
+			<ui-dialog>
+				<ui-dialog-backdrop hidden></ui-dialog-backdrop>
+				<ui-dialog-content hidden>
+					<ui-dialog-title slot="title" id="recording-title">Audio recording</ui-dialog-title>
+					<ui-dialog-close slot="close"
+						><button
+							type="button"
+							id="recording-close"
+							class="close-icon"
+							aria-label="Close"
+						></button
+					></ui-dialog-close>
+					<p id="recording-details"></p>
+					<audio
+						id="recording-playback"
+						controls
+						preload="metadata"
+						aria-label="Play recorded take"
+					></audio>
+					<label for="recording-filename">Filename</label>
 					<input
-						id="recording-normalise-target"
-						type="number"
-						value="-14"
-						min="-50"
-						max="-5"
-						step="0.5"
+						id="recording-filename"
+						type="text"
+						value="Harmoneasy recording"
+						maxlength="120"
 					/>
-				</section>
-				<p class="recording-hint">
-					One take is kept locally. Starting a new recording replaces it. Clearing site
-					data deletes browser recordings. External MIDI instruments and system speech
-					voices are not captured.
-				</p>
-			</div>
-			<div class="recording-actions">
-				<button type="button" id="recording-save" class="primary" autofocus>
-					Save audio…
-				</button>
-				<button
-					class="close-icon"
-					type="button"
-					id="recording-close"
-					aria-label="Close"
-				></button>
-			</div>
-		</dialog>
+					<label for="recording-format">Save format</label>
+					<select id="recording-format">
+						<option value="16">WAV · 16-bit PCM (smaller)</option>
+						<option value="32">WAV · 32-bit float (original quality)</option>
+					</select>
+					<p id="recording-status" role="status"></p>
+					<section class="recording-analysis" aria-labelledby="recording-analysis-title">
+						<h3 id="recording-analysis-title">Take analysis</h3>
+						<button type="button" id="recording-analyse" disabled>Analyse take</button>
+						<dl id="recording-analysis-summary" hidden></dl>
+						<button type="button" id="recording-apply-analysis" hidden disabled>
+							Use detected tempo/key…
+						</button>
+						<p id="recording-analysis-status" role="status"></p>
+						<label class="recording-normalise">
+							<input type="checkbox" id="recording-normalise" />
+							Normalise loudness when saving
+						</label>
+						<label for="recording-normalise-target">Target loudness (LUFS)</label>
+						<input
+							id="recording-normalise-target"
+							type="number"
+							value="-14"
+							min="-50"
+							max="-5"
+							step="0.5"
+						/>
+					</section>
+					<p class="recording-hint">
+						One take is kept locally. Starting a new recording replaces it. Clearing site
+						data deletes browser recordings. External MIDI instruments and system speech
+						voices are not captured.
+					</p>
+					<menu slot="footer" class="dialog-actions">
+						<li>
+							<button type="button" id="recording-save" class="primary" autofocus>
+								Save audio…
+							</button>
+						</li>
+					</menu>
+				</ui-dialog-content>
+			</ui-dialog>
+		</ag-dialog>
 		<main id="main-content" tabindex="-1">
 			<h1 class="sr-only">Harmoneasy Workspace</h1>
 			<div id="chain">
@@ -1142,857 +1154,788 @@
 		</main>
 
 		<!-- Overlays -->
-		<dialog
-			id="info-dialog"
-			closedby="any"
-			hidden
-			aria-labelledby="info-dialog-title"
-			aria-describedby="info-message"
-		>
-			<header>
-				<h2 id="info-dialog-title">Information</h2>
-			</header>
-			<pre id="info-message" class="selectable" role="status" aria-live="polite"></pre>
-			<form method="dialog">
-				<button
-					class="btn-close close-icon"
-					type="submit"
-					formmethod="dialog"
-					autofocus
-					aria-label="Close"
-				></button>
-			</form>
-		</dialog>
+		<ag-dialog id="info-dialog" mode="standard">
+			<ui-dialog>
+				<ui-dialog-backdrop hidden></ui-dialog-backdrop>
+				<ui-dialog-content hidden>
+					<ui-dialog-title slot="title" id="info-dialog-title">Information</ui-dialog-title>
+					<ui-dialog-close slot="close"
+						><button
+							type="button"
+							class="close-icon"
+							autofocus
+							aria-label="Close"
+						></button
+					></ui-dialog-close>
+					<pre id="info-message" class="selectable" role="status" aria-live="polite"></pre>
+				</ui-dialog-content>
+			</ui-dialog>
+		</ag-dialog>
 
-		<dialog
-			id="opendaw-export-dialog"
-			hidden
-			closedby="any"
-			aria-labelledby="opendaw-export-title"
-			aria-describedby="opendaw-export-help"
-		>
-			<header class="opendaw-export-heading">
-				<div>
-					<h2 id="opendaw-export-title">Export to OpenDAW</h2>
-					<p id="opendaw-export-help">
+		<ag-dialog id="opendaw-export-dialog" mode="standard">
+			<ui-dialog>
+				<ui-dialog-backdrop hidden></ui-dialog-backdrop>
+				<ui-dialog-content hidden>
+					<ui-dialog-title slot="title" id="opendaw-export-title"
+						>Export to OpenDAW</ui-dialog-title
+					>
+					<ui-dialog-close slot="close"
+						><button
+							type="button"
+							class="close-icon"
+							aria-label="Close OpenDAW export"
+						></button
+					></ui-dialog-close>
+					<ui-dialog-description id="opendaw-export-help">
 						Copy the code, paste it into OpenDAW’s script editor, then run it.
-					</p>
-				</div>
-				<form method="dialog">
-					<button
-						class="close-icon"
-						type="submit"
-						aria-label="Close OpenDAW export"
-					></button>
-				</form>
-			</header>
-			<div class="opendaw-code-panel">
-				<div class="opendaw-code-heading">
-					<label for="opendaw-export-code">Project script</label><span>JavaScript</span>
-				</div>
-				<textarea
-					id="opendaw-export-code"
-					class="selectable"
-					readonly
-					spellcheck="false"
-					wrap="off"
-					aria-describedby="opendaw-export-help"
-				></textarea>
-			</div>
-			<footer class="opendaw-export-actions">
-				<p id="opendaw-export-status" role="status" aria-live="polite"></p>
-				<a href="https://opendaw.studio/scripting" target="_blank" rel="noopener noreferrer"
-					>Open script editor <span aria-hidden="true">↗</span
-					><span class="sr-only"> (opens in a new tab)</span></a
-				>
-				<button type="button" id="opendaw-copy-code" class="primary" autofocus>
-					Copy code
-				</button>
-			</footer>
-		</dialog>
+					</ui-dialog-description>
+					<div class="opendaw-code-panel">
+						<div class="opendaw-code-heading">
+							<label for="opendaw-export-code">Project script</label><span>JavaScript</span>
+						</div>
+						<textarea
+							id="opendaw-export-code"
+							class="selectable"
+							readonly
+							spellcheck="false"
+							wrap="off"
+							aria-describedby="opendaw-export-help"
+						></textarea>
+					</div>
+					<p id="opendaw-export-status" role="status" aria-live="polite"></p>
+					<menu slot="footer" class="dialog-actions opendaw-export-actions">
+						<li>
+							<a
+								href="https://opendaw.studio/scripting"
+								target="_blank"
+								rel="noopener noreferrer"
+								>Open script editor <span aria-hidden="true">↗</span
+								><span class="sr-only"> (opens in a new tab)</span></a
+							>
+						</li>
+						<li>
+							<button type="button" id="opendaw-copy-code" class="primary">
+								Copy code
+							</button>
+						</li>
+					</menu>
+				</ui-dialog-content>
+			</ui-dialog>
+		</ag-dialog>
 
-		<dialog
-			id="error-dialog"
-			hidden
-			closedby="any"
-			aria-labelledby="error-dialog-title"
-			aria-describedby="error-message"
-		>
-			<header>
-				<h2 id="error-dialog-title">Error</h2>
-			</header>
-			<div role="alert">
-				<p id="error-message"></p>
-				<p id="error-solution"></p>
-			</div>
-			<form method="dialog">
-				<button
-					autofocus
-					class="btn-close close-icon"
-					type="submit"
-					formmethod="dialog"
-					aria-label="Close"
-				></button>
-			</form>
-		</dialog>
+		<ag-dialog id="error-dialog" mode="standard">
+			<ui-dialog>
+				<ui-dialog-backdrop hidden></ui-dialog-backdrop>
+				<ui-dialog-content hidden>
+					<ui-dialog-title slot="title" id="error-dialog-title">Error</ui-dialog-title>
+					<ui-dialog-close slot="close"
+						><button
+							type="button"
+							class="close-icon"
+							autofocus
+							aria-label="Close"
+						></button
+					></ui-dialog-close>
+					<div role="alert">
+						<ui-dialog-description id="error-message"></ui-dialog-description>
+						<p id="error-solution"></p>
+					</div>
+				</ui-dialog-content>
+			</ui-dialog>
+		</ag-dialog>
 
-		<dialog
-			id="export-dialog"
-			class="file-dialog"
-			hidden
-			closedby="any"
-			aria-labelledby="export-dialog-title"
-			aria-describedby="export-dialog-description"
-		>
-			<header>
-				<h2 id="export-dialog-title">Export</h2>
-				<p id="export-dialog-description" class="file-dialog-lede">
-					Save your notes in another format, or open them in an online DAW. Exports carry
-					notes, timing and tempo; sounds and effects stay in Harmoneasy.
-				</p>
-			</header>
-			<form method="dialog">
-				<button
-					class="btn-close close-icon"
-					type="submit"
-					formmethod="dialog"
-					aria-label="Close"
-				></button>
-			</form>
-			<div id="export-options" class="export-menu">
-				<section class="export-group" aria-labelledby="export-group-apps">
-					<h3 id="export-group-apps">Open in an online DAW</h3>
-					<div class="export-grid">
-						<button type="button" id="btn-audiotool-export" class="export-option">
-							<span class="export-option-label">
-								<img
-									src="source/assets/logos/audiotool.svg"
-									alt=""
-									class="logo-inline"
-								/>
-								AudioTool
-							</span>
+		<ag-dialog id="export-dialog" mode="standard">
+			<ui-dialog>
+				<ui-dialog-backdrop hidden></ui-dialog-backdrop>
+				<ui-dialog-content hidden>
+					<ui-dialog-title slot="title" id="export-dialog-title">Export</ui-dialog-title>
+					<ui-dialog-close slot="close"
+						><button
+							type="button"
+							class="close-icon"
+							aria-label="Close"
+						></button
+					></ui-dialog-close>
+					<ui-dialog-description id="export-dialog-description">
+						Save your notes in another format, or open them in an online DAW. Exports
+						carry notes, timing and tempo; sounds and effects stay in Harmoneasy.
+					</ui-dialog-description>
+					<div id="export-options" class="export-menu">
+						<section class="export-group" aria-labelledby="export-group-apps">
+							<h3 id="export-group-apps">Open in an online DAW</h3>
+							<div class="export-grid">
+								<button type="button" id="btn-audiotool-export" class="export-option">
+									<span class="export-option-label">
+										<img
+											src="source/assets/logos/audiotool.svg"
+											alt=""
+											class="logo-inline"
+										/>
+										AudioTool
+									</span>
+									<span class="export-option-meta"
+										>Send a recorded take to AudioTool</span
+									>
+								</button>
+								<button type="button" id="btn-opendaw-export" class="export-option">
+									<span class="export-option-label">
+										<img
+											src="source/assets/logos/opendaw.svg"
+											alt=""
+											class="logo-inline"
+										/>
+										OpenDAW
+									</span>
+									<span class="export-option-meta">
+										Copy a script that rebuilds the recording in OpenDAW
+									</span>
+								</button>
+							</div>
+						</section>
+						<button type="button" id="btn-vexflow-export" class="export-option">
+							<span class="export-option-label">Sheet music</span>
 							<span class="export-option-meta"
-								>Send a recorded take to AudioTool</span
+								>Preview the score and download it as HTML</span
 							>
 						</button>
-						<button type="button" id="btn-opendaw-export" class="export-option">
-							<span class="export-option-label">
+					</div>
+				</ui-dialog-content>
+			</ui-dialog>
+		</ag-dialog>
+
+		<ag-dialog id="export-overlay" mode="confirm">
+			<ui-dialog dismissible="false" close-on-outside-press="false">
+				<ui-dialog-backdrop hidden></ui-dialog-backdrop>
+				<ui-dialog-content hidden aria-busy="true">
+					<ui-dialog-title slot="title" id="export-overlay-title"
+						>Exporting...</ui-dialog-title
+					>
+					<p role="status" aria-live="polite">Please wait while we create your project</p>
+					<progress aria-label="Processing file"></progress>
+				</ui-dialog-content>
+			</ui-dialog>
+		</ag-dialog>
+
+		<ag-dialog id="about-dialog" mode="standard">
+			<ui-dialog>
+				<ui-dialog-backdrop hidden></ui-dialog-backdrop>
+				<ui-dialog-content hidden>
+					<ui-dialog-title slot="title">About</ui-dialog-title>
+					<ui-dialog-close slot="close"
+						><button type="button" class="close-icon" aria-label="Close"></button
+					></ui-dialog-close>
+					<div class="about-content selectable">
+						<section class="about-intro" aria-labelledby="about-title">
+							<div class="about-identity">
 								<img
-									src="source/assets/logos/opendaw.svg"
+									src="/source/assets/logos/harmoneasy.svg"
 									alt=""
-									class="logo-inline"
+									width="56"
+									height="56"
 								/>
-								OpenDAW
-							</span>
-							<span class="export-option-meta">
-								Copy a script that rebuilds the recording in OpenDAW
-							</span>
-						</button>
+								<div>
+									<h2 id="about-title">Harmoneasy</h2>
+									<p id="about-version"></p>
+								</div>
+							</div>
+							<p class="about-tagline">More ways to make music.</p>
+							<p class="about-description">
+								Turn a melody into chords, find a new rhythm, or play together. Connect your
+								instruments and explore what your notes can become.
+							</p>
+							<nav class="about-links" aria-label="Harmoneasy project">
+								<a href="%BASE_URL%docs/ai/" target="_blank" rel="noopener noreferrer">
+									Documentation for AI agents<span class="sr-only">
+										(opens in a new tab)</span
+									>
+								</a>
+								<a
+									class="btn-play-songs"
+									href="%BASE_URL%play/"
+									target="_blank"
+									rel="noopener noreferrer"
+									>Play songs <span aria-hidden="true">↗</span
+									><span class="sr-only"> (opens in a new tab)</span></a
+								>
+								<a
+									href="https://github.com/designerzen/harmoneasy#readme"
+									target="_blank"
+									rel="noopener noreferrer"
+									>Read the guide <span aria-hidden="true">↗</span
+									><span class="sr-only"> (opens in a new tab)</span></a
+								>
+								<a
+									href="https://github.com/designerzen/harmoneasy/issues"
+									target="_blank"
+									rel="noopener noreferrer"
+									>Report an issue <span aria-hidden="true">↗</span
+									><span class="sr-only"> (opens in a new tab)</span></a
+								>
+								<a
+									href="https://github.com/designerzen/harmoneasy"
+									target="_blank"
+									rel="noopener noreferrer"
+									>Source code <span aria-hidden="true">↗</span
+									><span class="sr-only"> (opens in a new tab)</span></a
+								>
+							</nav>
+						</section>
+						<section class="about-community" aria-labelledby="about-downloads-title">
+							<h3 id="about-downloads-title">Harmoneasy Harmony DAW plugin</h3>
+							<p>
+								A MIDI effect that keeps a DAW track in your session’s scale or chord. It
+								can also play the track through HarmonEasy and follow the DAW’s tempo.
+							</p>
+							<nav class="about-links" aria-label="DAW plugin">
+								<button type="button" class="secondary" data-plugin-guide>
+									How to install and use it
+								</button>
+								<a
+									href="https://github.com/designerzen/harmoneasy/releases/download/harmony-plugin/Harmoneasy-Harmony-Windows-VST3.zip"
+									target="_blank"
+									rel="noopener noreferrer"
+								>
+									Download Windows VST3 (64-bit ZIP)<span class="sr-only">
+										(opens in a new tab)</span
+									>
+								</a>
+							</nav>
+						</section>
+						<section class="about-community" aria-labelledby="about-community-title">
+							<h3 id="about-community-title">Made possible by a community</h3>
+							<p>
+								Behind every sound is someone who made it possible. Thank you to the
+								developers, musicians and researchers who share their code, instruments,
+								presets and ideas.
+							</p>
+						</section>
+						<details>
+							<summary>Bundled instruments and licences</summary>
+							<p>
+								Special thanks to Pink Trombone, Flod, Yoshimi and ZynAddSubFX,
+								SuperCollider and SuperSonic, Web Audio Modules, Faust, Magenta, Basic
+								Pitch, Kokoro, Butterchurn and MilkDrop, Tone.js, WebMidi.js, JZZ, OpenDAW,
+								AudioTool, React, and React Flow.
+							</p>
+							<p>
+								Thanks also to the teams behind Surge XT, Six Sines, Shortcircuit XT,
+								RipplerX, Odin 2, OB-Xf, Signalsmith, Clack, and the WebCLAP ports and
+								runtime.
+							</p>
+							<p>
+								Flod is based on the original FlodJS by Christian Corti. Instrument and
+								preset authors retain credit for their own work.
+							</p>
+							<ul id="about-asset-credits"></ul>
+						</details>
+						<details>
+							<summary>Built-in packages</summary>
+							<div id="about-packages"></div>
+						</details>
+						<details>
+							<summary>Libraries and contributors</summary>
+							<ul id="about-credits">
+								<li>Loading credits…</li>
+							</ul>
+						</details>
 					</div>
-				</section>
-				<button type="button" id="btn-vexflow-export" class="export-option">
-					<span class="export-option-label">Sheet music</span>
-					<span class="export-option-meta"
-						>Preview the score and download it as HTML</span
-					>
-				</button>
-			</div>
-		</dialog>
-
-		<dialog
-			id="export-overlay"
-			class="export-overlay"
-			hidden
-			aria-labelledby="export-overlay-title"
-			aria-busy="true"
-		>
-			<div class="export-overlay-content">
-				<h2 id="export-overlay-title">Exporting...</h2>
-				<p role="status" aria-live="polite">Please wait while we create your project</p>
-				<progress aria-label="Processing file"></progress>
-			</div>
-		</dialog>
-
-		<dialog id="about-dialog" closedby="any" aria-labelledby="about-title">
-			<header>
-				<span class="about-label">About</span>
-				<form method="dialog">
-					<button class="close-icon" type="submit" autofocus aria-label="Close"></button>
-				</form>
-			</header>
-			<div
-				class="about-content selectable"
-				tabindex="0"
-				role="region"
-				aria-label="About and credits"
-			>
-				<section class="about-intro" aria-labelledby="about-title">
-					<div class="about-identity">
-						<img
-							src="/source/assets/logos/harmoneasy.svg"
-							alt=""
-							width="56"
-							height="56"
-						/>
-						<div>
-							<h2 id="about-title">Harmoneasy</h2>
-							<p id="about-version"></p>
-						</div>
-					</div>
-					<p class="about-tagline">More ways to make music.</p>
-					<p class="about-description">
-						Turn a melody into chords, find a new rhythm, or play together. Connect your
-						instruments and explore what your notes can become.
-					</p>
-					<nav class="about-links" aria-label="Harmoneasy project">
-						<a href="%BASE_URL%docs/ai/" target="_blank" rel="noopener noreferrer">
-							Documentation for AI agents<span class="sr-only">
-								(opens in a new tab)</span
-							>
+					<footer slot="footer" class="about-footer">
+						<p id="about-copyright"></p>
+						<a
+							class="brand-attribution"
+							href="https://awesmth.com"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							<img
+								src="/source/assets/logos/awesomething-logo-blue.svg"
+								alt=""
+								width="20"
+								height="20"
+							/>
+							<span>Awesomething<span class="sr-only"> (opens in a new tab)</span></span>
 						</a>
-						<a
-							class="btn-play-songs"
-							href="%BASE_URL%play/"
-							target="_blank"
-							rel="noopener noreferrer"
-							>Play songs <span aria-hidden="true">↗</span
-							><span class="sr-only"> (opens in a new tab)</span></a
-						>
-						<a
-							href="https://github.com/designerzen/harmoneasy#readme"
-							target="_blank"
-							rel="noopener noreferrer"
-							>Read the guide <span aria-hidden="true">↗</span
-							><span class="sr-only"> (opens in a new tab)</span></a
-						>
-						<a
-							href="https://github.com/designerzen/harmoneasy/issues"
-							target="_blank"
-							rel="noopener noreferrer"
-							>Report an issue <span aria-hidden="true">↗</span
-							><span class="sr-only"> (opens in a new tab)</span></a
-						>
-						<a
-							href="https://github.com/designerzen/harmoneasy"
-							target="_blank"
-							rel="noopener noreferrer"
-							>Source code <span aria-hidden="true">↗</span
-							><span class="sr-only"> (opens in a new tab)</span></a
-						>
-					</nav>
-				</section>
-				<section class="about-community" aria-labelledby="about-downloads-title">
-					<h3 id="about-downloads-title">Harmoneasy Harmony DAW plugin</h3>
+					</footer>
+				</ui-dialog-content>
+			</ui-dialog>
+		</ag-dialog>
+
+		<ag-dialog id="plugin-dialog" mode="standard">
+			<ui-dialog>
+				<ui-dialog-backdrop hidden></ui-dialog-backdrop>
+				<ui-dialog-content hidden>
+					<ui-dialog-title slot="title">DAW plugin</ui-dialog-title>
+					<ui-dialog-close slot="close"
+						><button type="button" class="close-icon" aria-label="Close"></button
+					></ui-dialog-close>
+					<div class="about-content selectable">
+						<section class="about-intro" aria-labelledby="plugin-title">
+							<div class="about-identity">
+								<img
+									src="/source/assets/logos/harmoneasy.svg"
+									alt=""
+									width="56"
+									height="56"
+								/>
+								<div>
+									<h2 id="plugin-title">Harmoneasy Harmony</h2>
+									<p class="plugin-kind">MIDI effect plugin for your DAW</p>
+								</div>
+							</div>
+							<p class="about-description">
+								Put it on a MIDI track, before the instrument. It keeps the track’s notes in
+								your session’s scale or chord and saves that harmony with your DAW project.
+								Connected to HarmonEasy, it can also play the track through a HarmonEasy
+								chain and send the DAW’s tempo and transport to HarmonEasy.
+							</p>
+							<nav class="about-links" aria-label="Plugin actions">
+								<a
+									href="https://github.com/designerzen/harmoneasy/releases/download/harmony-plugin/Harmoneasy-Harmony-Windows-VST3.zip"
+									target="_blank"
+									rel="noopener noreferrer"
+								>
+									Download Windows VST3 (64-bit ZIP)<span class="sr-only">
+										(opens in a new tab)</span
+									>
+								</a>
+								<button type="button" id="plugin-open-daw" class="secondary">
+									Add DAW link to selected chain
+								</button>
+							</nav>
+							<p id="plugin-open-daw-hint" class="plugin-hint" hidden>
+								Start a session to add the DAW link.
+							</p>
+						</section>
+
+						<section class="about-community" aria-labelledby="plugin-works-title">
+							<h3 id="plugin-works-title">What it works on</h3>
+							<ul class="plugin-list">
+								<li><strong>Windows:</strong> VST3, 64-bit. Download the ZIP above.</li>
+								<li>
+									<strong>macOS:</strong> VST3 and Audio Unit MIDI effect, built from the
+									source code with <code>pnpm build:harmony-plugin</code>.
+								</li>
+								<li>
+									<strong>DAWs:</strong> any DAW that can host a VST3 or Audio Unit MIDI
+									effect and pass its MIDI on to an instrument.
+								</li>
+								<li>
+									<strong>Ableton Live:</strong> Live can’t host MIDI effect plugins. Use
+									the Max for Live patch in <code>native/ableton</code> to follow Live’s
+									scale instead.
+								</li>
+							</ul>
+						</section>
+
+						<section class="plugin-step" aria-labelledby="plugin-install-title">
+							<h3 id="plugin-install-title">Install</h3>
+							<ol>
+								<li>Download the ZIP and extract it.</li>
+								<li>
+									Copy <code>Harmoneasy Harmony.vst3</code> to your VST3 folder:
+									<code>C:\Program Files\Common Files\VST3</code> on Windows, or
+									<code>~/Library/Audio/Plug-Ins/VST3</code> on macOS.
+								</li>
+								<li>Rescan plugins in your DAW.</li>
+								<li>
+									Add “Harmoneasy Harmony” to a MIDI or instrument track as a MIDI effect,
+									before the instrument.
+								</li>
+							</ol>
+						</section>
+
+						<section class="plugin-step" aria-labelledby="plugin-alone-title">
+							<h3 id="plugin-alone-title">Use it on its own</h3>
+							<dl>
+								<dt>Follow</dt>
+								<dd>
+									Pass through, Scale (move notes into the scale) or Chord (move notes
+									onto the chord).
+								</dd>
+								<dt>Tonic, Scale mask, Chord mask</dt>
+								<dd>
+									The key and the notes allowed. HarmonEasy sets these for you, and you
+									can automate them in your DAW.
+								</dd>
+							</dl>
+							<p>
+								The harmony and HarmonEasy’s song sections are saved with your DAW project,
+								so reopening the project recalls them.
+							</p>
+						</section>
+
+						<section class="plugin-step" aria-labelledby="plugin-connect-title">
+							<h3 id="plugin-connect-title">Connect it to HarmonEasy</h3>
+							<p>
+								Browsers can’t talk to plugins directly, so a small local bridge passes
+								messages between them on this computer.
+							</p>
+							<ol>
+								<li>
+									Start the bridge from the source code:
+									<code>pnpm --dir app/harmoneasy harmony:bridge</code>
+								</li>
+								<li>
+									In the plugin, turn on “Enable local bridge”. Only one plugin instance
+									can use the bridge at a time.
+								</li>
+								<li>
+									In HarmonEasy, open Harmony, then DAW connection, and choose Connect DAW
+									bridge.
+								</li>
+								<li>
+									Choose “Send this session to DAW”, or “Recall DAW harmony and sections”
+									to load what the DAW project saved. Turn on “Follow DAW tempo” to take
+									the DAW’s tempo too.
+								</li>
+							</ol>
+						</section>
+
+						<section class="plugin-step" aria-labelledby="plugin-link-title">
+							<h3 id="plugin-link-title">Play a DAW track through HarmonEasy</h3>
+							<ol>
+								<li>In the plugin, turn on “Process notes in HarmonEasy”.</li>
+								<li>
+									In HarmonEasy, add an OSC Bridge input and an OSC Bridge output, both on
+									<code>ws://127.0.0.1:9122</code>, with your transformers between them.
+								</li>
+								<li>
+									Play the track. Its notes go through the chain, and what reaches the OSC
+									Bridge output comes back out of the plugin to your instrument.
+								</li>
+							</ol>
+						</section>
+
+						<section class="plugin-step" aria-labelledby="plugin-clock-title">
+							<h3 id="plugin-clock-title">Follow the DAW’s tempo and transport</h3>
+							<ol>
+								<li>In the plugin, turn on “Send DAW transport as clock”.</li>
+								<li>
+									In HarmonEasy, set Tempo to MIDI clock and choose OSC Bridge as the
+									device. Play and stop in your DAW to start and stop HarmonEasy.
+								</li>
+							</ol>
+						</section>
+
+						<details>
+							<summary>Limits</summary>
+							<ul class="plugin-list">
+								<li>
+									Notes from HarmonEasy arrive a few milliseconds late, at the start of
+									the next audio block. Record them to a MIDI track if you need exact
+									timing.
+								</li>
+								<li>
+									Bouncing, freezing or rendering faster than real time won’t include
+									HarmonEasy’s notes. Record them to a MIDI track first.
+								</li>
+								<li>Only one plugin instance can use the bridge at a time.</li>
+								<li>
+									Starting the DAW partway through a song continues HarmonEasy from where
+									it is, so its bar count may not match the DAW’s.
+								</li>
+							</ul>
+						</details>
+						<details>
+							<summary>Troubleshooting</summary>
+							<ul class="plugin-list">
+								<li>
+									<strong>The plugin isn’t listed:</strong> check it’s in the VST3 folder,
+									that your DAW is 64-bit, then rescan plugins.
+								</li>
+								<li>
+									<strong>HarmonEasy can’t connect:</strong> check the bridge is still
+									running and that no other program uses ports 9122, 9123 or 9124.
+								</li>
+								<li>
+									<strong>No notes come back:</strong> check “Enable local bridge” and
+									“Process notes in HarmonEasy” are on, that the chain ends in an OSC
+									Bridge output, and that the plugin’s MIDI goes to an instrument.
+								</li>
+							</ul>
+						</details>
+					</div>
+				</ui-dialog-content>
+			</ui-dialog>
+		</ag-dialog>
+
+		<ag-dialog id="midi-dialog" mode="standard">
+			<ui-dialog>
+				<ui-dialog-backdrop hidden></ui-dialog-backdrop>
+				<ui-dialog-content hidden>
+					<ui-dialog-title slot="title" id="midi-title">MIDI</ui-dialog-title>
+					<ui-dialog-close slot="close"
+						><button type="button" class="close-icon" aria-label="Close"></button
+					></ui-dialog-close>
+					<section class="midi-devices" aria-labelledby="midi-devices-title">
+						<h3 id="midi-devices-title">Devices</h3>
+						<p id="midi-devices-status" role="status"></p>
+						<ul
+							id="midi-devices-list"
+							class="midi-device-list"
+							aria-labelledby="midi-devices-title"
+						></ul>
+					</section>
+					<h3>Control via MIDI</h3>
 					<p>
-						A MIDI effect that keeps a DAW track in your session’s scale or chord. It
-						can also play the track through HarmonEasy and follow the DAW’s tempo.
+						These assignments belong to the whole workspace. Global controls affect the app;
+						chain controls affect only the named chain. Connect a MIDI input to any chain to
+						receive controls.
 					</p>
-					<nav class="about-links" aria-label="DAW plugin">
-						<button type="button" class="secondary" data-plugin-guide>
-							How to install and use it
-						</button>
-						<a
-							href="https://github.com/designerzen/harmoneasy/releases/download/harmony-plugin/Harmoneasy-Harmony-Windows-VST3.zip"
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							Download Windows VST3 (64-bit ZIP)<span class="sr-only">
-								(opens in a new tab)</span
+					<div id="midi-control-settings"></div>
+					<div id="midi-macro-controls"></div>
+				</ui-dialog-content>
+			</ui-dialog>
+		</ag-dialog>
+
+		<ag-dialog id="settings-dialog" mode="standard">
+			<ui-dialog>
+				<ui-dialog-backdrop hidden></ui-dialog-backdrop>
+				<ui-dialog-content hidden>
+					<ui-dialog-title slot="title" id="settings-dialog-title">Settings</ui-dialog-title>
+					<ui-dialog-close slot="close"
+						><button type="button" class="close-icon" aria-label="Close"></button
+					></ui-dialog-close>
+					<form id="settings-form">
+						<fieldset id="theme-settings">
+							<legend>Appearance</legend>
+							<label for="theme-preset">Theme<select id="theme-preset"></select></label>
+							<label for="theme-mode"
+								>Brightness
+								<select id="theme-mode">
+									<option value="system">Follow system</option>
+									<option value="light">Light</option>
+									<option value="dark">Dark</option>
+								</select>
+							</label>
+							<label for="theme-hue"
+								>Accent hue
+								<output id="theme-hue-value" for="theme-hue">290°</output></label
 							>
-						</a>
-					</nav>
-				</section>
-				<section class="about-community" aria-labelledby="about-community-title">
-					<h3 id="about-community-title">Made possible by a community</h3>
-					<p>
-						Behind every sound is someone who made it possible. Thank you to the
-						developers, musicians and researchers who share their code, instruments,
-						presets and ideas.
-					</p>
-				</section>
-				<details>
-					<summary>Bundled instruments and licences</summary>
-					<p>
-						Special thanks to Pink Trombone, Flod, Yoshimi and ZynAddSubFX,
-						SuperCollider and SuperSonic, Web Audio Modules, Faust, Magenta, Basic
-						Pitch, Kokoro, Butterchurn and MilkDrop, Tone.js, WebMidi.js, JZZ, OpenDAW,
-						AudioTool, React, and React Flow.
-					</p>
-					<p>
-						Thanks also to the teams behind Surge XT, Six Sines, Shortcircuit XT,
-						RipplerX, Odin 2, OB-Xf, Signalsmith, Clack, and the WebCLAP ports and
-						runtime.
-					</p>
-					<p>
-						Flod is based on the original FlodJS by Christian Corti. Instrument and
-						preset authors retain credit for their own work.
-					</p>
-					<ul id="about-asset-credits"></ul>
-				</details>
-				<details>
-					<summary>Built-in packages</summary>
-					<div id="about-packages"></div>
-				</details>
-				<details>
-					<summary>Libraries and contributors</summary>
-					<ul id="about-credits">
-						<li>Loading credits…</li>
-					</ul>
-				</details>
-			</div>
-			<footer>
-				<p id="about-copyright"></p>
-				<a
-					class="brand-attribution"
-					href="https://awesmth.com"
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					<img
-						src="/source/assets/logos/awesomething-logo-blue.svg"
-						alt=""
-						width="20"
-						height="20"
-					/>
-					<span>Awesomething<span class="sr-only"> (opens in a new tab)</span></span>
-				</a>
-			</footer>
-		</dialog>
+							<input
+								id="theme-hue"
+								type="range"
+								min="0"
+								max="360"
+								step="1"
+								value="290"
+								aria-describedby="theme-status"
+							/>
+							<div class="theme-preview" role="group" aria-label="Theme preview">
+								<span class="theme-preview-accent">Accent</span><span>Surface</span
+								><span class="theme-preview-muted">Secondary text</span>
+							</div>
+							<button id="theme-reset" type="button">Reset appearance</button>
+							<p id="theme-status" role="status">Theme saved in this browser only.</p>
+						</fieldset>
+						<fieldset id="accessibility-settings">
+							<legend>Accessibility</legend>
+							<div class="a11y-group" role="group" aria-labelledby="a11y-group-presets">
+								<h3 id="a11y-group-presets">Quick presets</h3>
+								<div class="a11y-preset-row">
+									<button id="a11y-preset-low-vision" class="secondary" type="button">
+										Low-vision + Speech
+									</button>
+									<button id="a11y-preset-deaf-tactile" class="secondary" type="button">
+										Deaf + Haptics
+									</button>
+								</div>
+							</div>
+							<div class="a11y-group" role="group" aria-labelledby="a11y-group-visual">
+								<h3 id="a11y-group-visual">Visual &amp; contrast</h3>
+								<label for="a11y-contrast"
+									>Contrast
+									<select id="a11y-contrast">
+										<option value="standard">Standard</option>
+										<option value="high">High contrast (AAA)</option>
+									</select>
+								</label>
+								<label for="a11y-palette"
+									>Pad colours
+									<select id="a11y-palette">
+										<option value="default">Default palette</option>
+										<option value="colorblind-safe">Colorblind-safe (Okabe-Ito)</option>
+									</select>
+								</label>
+								<label for="a11y-focus-indicator"
+									>Focus ring
+									<select id="a11y-focus-indicator">
+										<option value="default">Standard (2px)</option>
+										<option value="enhanced">Enhanced (3px high-visibility)</option>
+										<option value="maximum">Maximum (4px double ring)</option>
+									</select>
+								</label>
+								<label class="a11y-checkbox" for="a11y-underline-links">
+									<input id="a11y-underline-links" type="checkbox" />
+									Always underline links
+								</label>
+							</div>
+							<div class="a11y-group" role="group" aria-labelledby="a11y-group-reading">
+								<h3 id="a11y-group-reading">Text &amp; reading</h3>
+								<label for="a11y-font-scale"
+									>Text size
+									<select id="a11y-font-scale">
+										<option value="default">Standard (100%)</option>
+										<option value="large">Large (115%)</option>
+										<option value="xlarge">Extra large (130%)</option>
+										<option value="xxlarge">Maximum (150%)</option>
+									</select>
+								</label>
+								<label for="a11y-text-spacing"
+									>Text &amp; line spacing
+									<select id="a11y-text-spacing">
+										<option value="default">Standard</option>
+										<option value="comfortable">Comfortable</option>
+										<option value="wide">Wide (WCAG 1.4.12)</option>
+									</select>
+								</label>
+								<label for="a11y-readable-font"
+									>Font style
+									<select id="a11y-readable-font">
+										<option value="default">Default (Condensed)</option>
+										<option value="sans">Standard sans-serif</option>
+										<option value="mono">Monospace</option>
+									</select>
+								</label>
+							</div>
+							<div class="a11y-group" role="group" aria-labelledby="a11y-group-motion">
+								<h3 id="a11y-group-motion">Motion, rhythm &amp; announcements</h3>
+								<label for="a11y-reduced-motion"
+									>Motion
+									<select id="a11y-reduced-motion">
+										<option value="system">Follow system</option>
+										<option value="reduce">Reduce all motion</option>
+										<option value="allow">Allow motion (override system)</option>
+									</select>
+								</label>
+								<label for="a11y-announcements"
+									>Screen reader announcements
+									<select id="a11y-announcements">
+										<option value="normal">Standard</option>
+										<option value="minimal">Minimal (alerts only)</option>
+									</select>
+								</label>
+								<label class="a11y-checkbox" for="a11y-beat-flash">
+									<input id="a11y-beat-flash" type="checkbox" />
+									Visual beat flash (pulse on every beat, capped at 3 Hz)
+								</label>
+							</div>
+							<div class="a11y-group" role="group" aria-labelledby="a11y-group-motor">
+								<h3 id="a11y-group-motor">Keyboard &amp; motor</h3>
+								<label for="a11y-target-size"
+									>Target size
+									<select id="a11y-target-size">
+										<option value="default">Standard</option>
+										<option value="large">Large (48px+)</option>
+										<option value="xlarge">Extra large (56px+)</option>
+									</select>
+								</label>
+								<label class="a11y-checkbox" for="a11y-shortcuts">
+									<input id="a11y-shortcuts" type="checkbox" checked />
+									Single-key musical shortcuts
+								</label>
+								<label class="a11y-checkbox" for="a11y-stabilizer">
+									<input id="a11y-stabilizer" type="checkbox" />
+									Motor stabilization (debounce &amp; tremor filter)
+								</label>
+								<label for="a11y-debounce"
+									>Retrigger lockout
+									<select id="a11y-debounce">
+										<option value="0">Off</option>
+										<option value="80">80 ms</option>
+										<option value="120">120 ms</option>
+										<option value="200">200 ms</option>
+										<option value="350">350 ms</option>
+									</select>
+								</label>
+								<label for="a11y-hold-threshold"
+									>Tremor hold filter
+									<select id="a11y-hold-threshold">
+										<option value="0">Off</option>
+										<option value="50">50 ms</option>
+										<option value="100">100 ms</option>
+										<option value="180">180 ms</option>
+										<option value="300">300 ms</option>
+									</select>
+								</label>
+								<label for="a11y-min-duration"
+									>Minimum note sustain
+									<select id="a11y-min-duration">
+										<option value="0">Off</option>
+										<option value="120">120 ms</option>
+										<option value="250">250 ms</option>
+										<option value="400">400 ms</option>
+										<option value="600">600 ms</option>
+									</select>
+								</label>
+							</div>
+							<div class="a11y-actions">
+								<button id="a11y-calibrate" class="secondary" type="button">
+									Guided calibration &amp; learner link…
+								</button>
+								<button id="a11y-reset" type="button">Reset accessibility</button>
+							</div>
+							<p id="a11y-status" role="status">
+								Accessibility preferences saved in this browser only.
+							</p>
+						</fieldset>
+						<fieldset>
+							<legend>Graph layout</legend>
+							<div id="graph-layout-settings"></div>
+						</fieldset>
+						<fieldset id="ble-manual-send-fieldset" hidden>
+							<legend>Manual BLE send</legend>
 
-		<dialog id="plugin-dialog" closedby="any" aria-labelledby="plugin-title">
-			<header>
-				<span class="about-label">DAW plugin</span>
-				<form method="dialog">
-					<button class="close-icon" type="submit" autofocus aria-label="Close"></button>
-				</form>
-			</header>
-			<div
-				class="about-content selectable"
-				tabindex="0"
-				role="region"
-				aria-label="DAW plugin guide"
-			>
-				<section class="about-intro" aria-labelledby="plugin-title">
-					<div class="about-identity">
-						<img
-							src="/source/assets/logos/harmoneasy.svg"
-							alt=""
-							width="56"
-							height="56"
-						/>
-						<div>
-							<h2 id="plugin-title">Harmoneasy Harmony</h2>
-							<p class="plugin-kind">MIDI effect plugin for your DAW</p>
-						</div>
-					</div>
-					<p class="about-description">
-						Put it on a MIDI track, before the instrument. It keeps the track’s notes in
-						your session’s scale or chord and saves that harmony with your DAW project.
-						Connected to HarmonEasy, it can also play the track through a HarmonEasy
-						chain and send the DAW’s tempo and transport to HarmonEasy.
-					</p>
-					<nav class="about-links" aria-label="Plugin actions">
-						<a
-							href="https://github.com/designerzen/harmoneasy/releases/download/harmony-plugin/Harmoneasy-Harmony-Windows-VST3.zip"
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							Download Windows VST3 (64-bit ZIP)<span class="sr-only">
-								(opens in a new tab)</span
-							>
-						</a>
-						<button type="button" id="plugin-open-daw" class="secondary">
-							Add DAW link to selected chain
-						</button>
-					</nav>
-					<p id="plugin-open-daw-hint" class="plugin-hint" hidden>
-						Start a session to add the DAW link.
-					</p>
-				</section>
+							<label for="midi-channel-selector"
+								>BLE MIDI channel
+								<select id="midi-channel-selector">
+									<option value="1">1</option>
+									<option value="2">2</option>
+									<option value="3">3</option>
+									<option value="4">4</option>
+									<option value="5">5</option>
+									<option value="6">6</option>
+									<option value="7">7</option>
+									<option value="8">8</option>
+									<option value="9">9</option>
+									<option value="10">10</option>
+									<option value="11">11</option>
+									<option value="12">12</option>
+									<option value="13">13</option>
+									<option value="14">14</option>
+									<option value="15">15</option>
+									<option value="16">16</option>
+								</select>
+							</label>
 
-				<section class="about-community" aria-labelledby="plugin-works-title">
-					<h3 id="plugin-works-title">What it works on</h3>
-					<ul class="plugin-list">
-						<li><strong>Windows:</strong> VST3, 64-bit. Download the ZIP above.</li>
-						<li>
-							<strong>macOS:</strong> VST3 and Audio Unit MIDI effect, built from the
-							source code with <code>pnpm build:harmony-plugin</code>.
-						</li>
-						<li>
-							<strong>DAWs:</strong> any DAW that can host a VST3 or Audio Unit MIDI
-							effect and pass its MIDI on to an instrument.
-						</li>
-						<li>
-							<strong>Ableton Live:</strong> Live can’t host MIDI effect plugins. Use
-							the Max for Live patch in <code>native/ableton</code> to follow Live’s
-							scale instead.
-						</li>
-					</ul>
-				</section>
+							<label for="ble-manual-input"
+								>Bytes
+								<input
+									id="ble-manual-input"
+									type="text"
+									placeholder="Enter bytes e.g. 144,60,127"
+								/>
+							</label>
 
-				<section class="plugin-step" aria-labelledby="plugin-install-title">
-					<h3 id="plugin-install-title">Install</h3>
-					<ol>
-						<li>Download the ZIP and extract it.</li>
-						<li>
-							Copy <code>Harmoneasy Harmony.vst3</code> to your VST3 folder:
-							<code>C:\Program Files\Common Files\VST3</code> on Windows, or
-							<code>~/Library/Audio/Plug-Ins/VST3</code> on macOS.
-						</li>
-						<li>Rescan plugins in your DAW.</li>
-						<li>
-							Add “Harmoneasy Harmony” to a MIDI or instrument track as a MIDI effect,
-							before the instrument.
-						</li>
-					</ol>
-				</section>
-
-				<section class="plugin-step" aria-labelledby="plugin-alone-title">
-					<h3 id="plugin-alone-title">Use it on its own</h3>
-					<dl>
-						<dt>Follow</dt>
-						<dd>
-							Pass through, Scale (move notes into the scale) or Chord (move notes
-							onto the chord).
-						</dd>
-						<dt>Tonic, Scale mask, Chord mask</dt>
-						<dd>
-							The key and the notes allowed. HarmonEasy sets these for you, and you
-							can automate them in your DAW.
-						</dd>
-					</dl>
-					<p>
-						The harmony and HarmonEasy’s song sections are saved with your DAW project,
-						so reopening the project recalls them.
-					</p>
-				</section>
-
-				<section class="plugin-step" aria-labelledby="plugin-connect-title">
-					<h3 id="plugin-connect-title">Connect it to HarmonEasy</h3>
-					<p>
-						Browsers can’t talk to plugins directly, so a small local bridge passes
-						messages between them on this computer.
-					</p>
-					<ol>
-						<li>
-							Start the bridge from the source code:
-							<code>pnpm --dir app/harmoneasy harmony:bridge</code>
-						</li>
-						<li>
-							In the plugin, turn on “Enable local bridge”. Only one plugin instance
-							can use the bridge at a time.
-						</li>
-						<li>
-							In HarmonEasy, open Harmony, then DAW connection, and choose Connect DAW
-							bridge.
-						</li>
-						<li>
-							Choose “Send this session to DAW”, or “Recall DAW harmony and sections”
-							to load what the DAW project saved. Turn on “Follow DAW tempo” to take
-							the DAW’s tempo too.
-						</li>
-					</ol>
-				</section>
-
-				<section class="plugin-step" aria-labelledby="plugin-link-title">
-					<h3 id="plugin-link-title">Play a DAW track through HarmonEasy</h3>
-					<ol>
-						<li>In the plugin, turn on “Process notes in HarmonEasy”.</li>
-						<li>
-							In HarmonEasy, add an OSC Bridge input and an OSC Bridge output, both on
-							<code>ws://127.0.0.1:9122</code>, with your transformers between them.
-						</li>
-						<li>
-							Play the track. Its notes go through the chain, and what reaches the OSC
-							Bridge output comes back out of the plugin to your instrument.
-						</li>
-					</ol>
-				</section>
-
-				<section class="plugin-step" aria-labelledby="plugin-clock-title">
-					<h3 id="plugin-clock-title">Follow the DAW’s tempo and transport</h3>
-					<ol>
-						<li>In the plugin, turn on “Send DAW transport as clock”.</li>
-						<li>
-							In HarmonEasy, set Tempo to MIDI clock and choose OSC Bridge as the
-							device. Play and stop in your DAW to start and stop HarmonEasy.
-						</li>
-					</ol>
-				</section>
-
-				<details>
-					<summary>Limits</summary>
-					<ul class="plugin-list">
-						<li>
-							Notes from HarmonEasy arrive a few milliseconds late, at the start of
-							the next audio block. Record them to a MIDI track if you need exact
-							timing.
-						</li>
-						<li>
-							Bouncing, freezing or rendering faster than real time won’t include
-							HarmonEasy’s notes. Record them to a MIDI track first.
-						</li>
-						<li>Only one plugin instance can use the bridge at a time.</li>
-						<li>
-							Starting the DAW partway through a song continues HarmonEasy from where
-							it is, so its bar count may not match the DAW’s.
-						</li>
-					</ul>
-				</details>
-				<details>
-					<summary>Troubleshooting</summary>
-					<ul class="plugin-list">
-						<li>
-							<strong>The plugin isn’t listed:</strong> check it’s in the VST3 folder,
-							that your DAW is 64-bit, then rescan plugins.
-						</li>
-						<li>
-							<strong>HarmonEasy can’t connect:</strong> check the bridge is still
-							running and that no other program uses ports 9122, 9123 or 9124.
-						</li>
-						<li>
-							<strong>No notes come back:</strong> check “Enable local bridge” and
-							“Process notes in HarmonEasy” are on, that the chain ends in an OSC
-							Bridge output, and that the plugin’s MIDI goes to an instrument.
-						</li>
-					</ul>
-				</details>
-			</div>
-		</dialog>
-
-		<dialog id="midi-dialog" closedby="any" aria-labelledby="midi-title">
-			<header><h2 id="midi-title">MIDI</h2></header>
-			<section class="midi-devices" aria-labelledby="midi-devices-title">
-				<h3 id="midi-devices-title">Devices</h3>
-				<p id="midi-devices-status" role="status"></p>
-				<ul
-					id="midi-devices-list"
-					class="midi-device-list"
-					aria-labelledby="midi-devices-title"
-				></ul>
-			</section>
-			<h3>Control via MIDI</h3>
-			<p>
-				These assignments belong to the whole workspace. Global controls affect the app;
-				chain controls affect only the named chain. Connect a MIDI input to any chain to
-				receive controls.
-			</p>
-			<div id="midi-control-settings"></div>
-			<div id="midi-macro-controls"></div>
-			<form method="dialog">
-				<button class="btn-close close-icon" type="submit" aria-label="Close"></button>
-			</form>
-		</dialog>
-
-		<dialog id="settings-dialog" closedby="any" aria-labelledby="settings-dialog-title">
-			<header>
-				<h2 id="settings-dialog-title">Settings</h2>
-			</header>
-			<form id="settings-form">
-				<fieldset id="theme-settings">
-					<legend>Appearance</legend>
-					<label for="theme-preset">Theme<select id="theme-preset"></select></label>
-					<label for="theme-mode"
-						>Brightness
-						<select id="theme-mode">
-							<option value="system">Follow system</option>
-							<option value="light">Light</option>
-							<option value="dark">Dark</option>
-						</select>
-					</label>
-					<label for="theme-hue"
-						>Accent hue
-						<output id="theme-hue-value" for="theme-hue">290°</output></label
-					>
-					<input
-						id="theme-hue"
-						type="range"
-						min="0"
-						max="360"
-						step="1"
-						value="290"
-						aria-describedby="theme-status"
-					/>
-					<div class="theme-preview" role="group" aria-label="Theme preview">
-						<span class="theme-preview-accent">Accent</span><span>Surface</span
-						><span class="theme-preview-muted">Secondary text</span>
-					</div>
-					<button id="theme-reset" type="button">Reset appearance</button>
-					<p id="theme-status" role="status">Theme saved in this browser only.</p>
-				</fieldset>
-				<fieldset id="accessibility-settings">
-					<legend>Accessibility</legend>
-					<div class="a11y-group" role="group" aria-labelledby="a11y-group-presets">
-						<h3 id="a11y-group-presets">Quick presets</h3>
-						<div class="a11y-preset-row">
-							<button id="a11y-preset-low-vision" class="secondary" type="button">
-								Low-vision + Speech
-							</button>
-							<button id="a11y-preset-deaf-tactile" class="secondary" type="button">
-								Deaf + Haptics
-							</button>
-						</div>
-					</div>
-					<div class="a11y-group" role="group" aria-labelledby="a11y-group-visual">
-						<h3 id="a11y-group-visual">Visual &amp; contrast</h3>
-						<label for="a11y-contrast"
-							>Contrast
-							<select id="a11y-contrast">
-								<option value="standard">Standard</option>
-								<option value="high">High contrast (AAA)</option>
-							</select>
-						</label>
-						<label for="a11y-palette"
-							>Pad colours
-							<select id="a11y-palette">
-								<option value="default">Default palette</option>
-								<option value="colorblind-safe">Colorblind-safe (Okabe-Ito)</option>
-							</select>
-						</label>
-						<label for="a11y-focus-indicator"
-							>Focus ring
-							<select id="a11y-focus-indicator">
-								<option value="default">Standard (2px)</option>
-								<option value="enhanced">Enhanced (3px high-visibility)</option>
-								<option value="maximum">Maximum (4px double ring)</option>
-							</select>
-						</label>
-						<label class="a11y-checkbox" for="a11y-underline-links">
-							<input id="a11y-underline-links" type="checkbox" />
-							Always underline links
-						</label>
-					</div>
-					<div class="a11y-group" role="group" aria-labelledby="a11y-group-reading">
-						<h3 id="a11y-group-reading">Text &amp; reading</h3>
-						<label for="a11y-font-scale"
-							>Text size
-							<select id="a11y-font-scale">
-								<option value="default">Standard (100%)</option>
-								<option value="large">Large (115%)</option>
-								<option value="xlarge">Extra large (130%)</option>
-								<option value="xxlarge">Maximum (150%)</option>
-							</select>
-						</label>
-						<label for="a11y-text-spacing"
-							>Text &amp; line spacing
-							<select id="a11y-text-spacing">
-								<option value="default">Standard</option>
-								<option value="comfortable">Comfortable</option>
-								<option value="wide">Wide (WCAG 1.4.12)</option>
-							</select>
-						</label>
-						<label for="a11y-readable-font"
-							>Font style
-							<select id="a11y-readable-font">
-								<option value="default">Default (Condensed)</option>
-								<option value="sans">Standard sans-serif</option>
-								<option value="mono">Monospace</option>
-							</select>
-						</label>
-					</div>
-					<div class="a11y-group" role="group" aria-labelledby="a11y-group-motion">
-						<h3 id="a11y-group-motion">Motion, rhythm &amp; announcements</h3>
-						<label for="a11y-reduced-motion"
-							>Motion
-							<select id="a11y-reduced-motion">
-								<option value="system">Follow system</option>
-								<option value="reduce">Reduce all motion</option>
-								<option value="allow">Allow motion (override system)</option>
-							</select>
-						</label>
-						<label for="a11y-announcements"
-							>Screen reader announcements
-							<select id="a11y-announcements">
-								<option value="normal">Standard</option>
-								<option value="minimal">Minimal (alerts only)</option>
-							</select>
-						</label>
-						<label class="a11y-checkbox" for="a11y-beat-flash">
-							<input id="a11y-beat-flash" type="checkbox" />
-							Visual beat flash (pulse on every beat, capped at 3 Hz)
-						</label>
-					</div>
-					<div class="a11y-group" role="group" aria-labelledby="a11y-group-motor">
-						<h3 id="a11y-group-motor">Keyboard &amp; motor</h3>
-						<label for="a11y-target-size"
-							>Target size
-							<select id="a11y-target-size">
-								<option value="default">Standard</option>
-								<option value="large">Large (48px+)</option>
-								<option value="xlarge">Extra large (56px+)</option>
-							</select>
-						</label>
-						<label class="a11y-checkbox" for="a11y-shortcuts">
-							<input id="a11y-shortcuts" type="checkbox" checked />
-							Single-key musical shortcuts
-						</label>
-						<label class="a11y-checkbox" for="a11y-stabilizer">
-							<input id="a11y-stabilizer" type="checkbox" />
-							Motor stabilization (debounce &amp; tremor filter)
-						</label>
-						<label for="a11y-debounce"
-							>Retrigger lockout
-							<select id="a11y-debounce">
-								<option value="0">Off</option>
-								<option value="80">80 ms</option>
-								<option value="120">120 ms</option>
-								<option value="200">200 ms</option>
-								<option value="350">350 ms</option>
-							</select>
-						</label>
-						<label for="a11y-hold-threshold"
-							>Tremor hold filter
-							<select id="a11y-hold-threshold">
-								<option value="0">Off</option>
-								<option value="50">50 ms</option>
-								<option value="100">100 ms</option>
-								<option value="180">180 ms</option>
-								<option value="300">300 ms</option>
-							</select>
-						</label>
-						<label for="a11y-min-duration"
-							>Minimum note sustain
-							<select id="a11y-min-duration">
-								<option value="0">Off</option>
-								<option value="120">120 ms</option>
-								<option value="250">250 ms</option>
-								<option value="400">400 ms</option>
-								<option value="600">600 ms</option>
-							</select>
-						</label>
-					</div>
-					<div class="a11y-actions">
-						<button id="a11y-calibrate" class="secondary" type="button">
-							Guided calibration &amp; learner link…
-						</button>
-						<button id="a11y-reset" type="button">Reset accessibility</button>
-					</div>
-					<p id="a11y-status" role="status">
-						Accessibility preferences saved in this browser only.
-					</p>
-				</fieldset>
-				<fieldset>
-					<legend>Graph layout</legend>
-					<div id="graph-layout-settings"></div>
-				</fieldset>
-				<fieldset id="ble-manual-send-fieldset" hidden>
-					<legend>Manual BLE send</legend>
-
-					<label for="midi-channel-selector"
-						>BLE MIDI channel
-						<select id="midi-channel-selector">
-							<option value="1">1</option>
-							<option value="2">2</option>
-							<option value="3">3</option>
-							<option value="4">4</option>
-							<option value="5">5</option>
-							<option value="6">6</option>
-							<option value="7">7</option>
-							<option value="8">8</option>
-							<option value="9">9</option>
-							<option value="10">10</option>
-							<option value="11">11</option>
-							<option value="12">12</option>
-							<option value="13">13</option>
-							<option value="14">14</option>
-							<option value="15">15</option>
-							<option value="16">16</option>
-						</select>
-					</label>
-
-					<label for="ble-manual-input"
-						>Bytes
-						<input
-							id="ble-manual-input"
-							type="text"
-							placeholder="Enter bytes e.g. 144,60,127"
-						/>
-					</label>
-
-					<button type="button" id="btn-send-ble-manual">Send BLE</button>
-				</fieldset>
-				<fieldset>
-					<legend>Timer</legend>
-					<label for="timer-type-select"
-						>Timer type
-						<select id="timer-type-select" name="timerType">
-							<option value="audio-context">Audio Context Worker</option>
-							<option value="audio-worklet">Audio Worklet</option>
-							<option value="rolling">Rolling Worker</option>
-							<option value="set-interval">SetInterval Worker</option>
-							<option value="set-timeout">SetTimeout Worker</option>
-						</select>
-					</label>
-				</fieldset>
-			</form>
-			<form method="dialog">
-				<button
-					class="btn-close close-icon"
-					type="submit"
-					formmethod="dialog"
-					autofocus
-					aria-label="Close"
-				></button>
-			</form>
-		</dialog>
-
-		<!-- Input Manager -->
-		<template id="add-input-overlay-template">
-			<dialog closedby="any" aria-labelledby="add-input-dialog-title">
-				<header>
-					<h2 id="add-input-dialog-title">Add input</h2>
-				</header>
-				<!-- Shows a collection of buttons to allow selection -->
-				<menu></menu>
-				<form method="dialog">
-					<button
-						class="btn-close close-icon"
-						type="submit"
-						formmethod="dialog"
-						aria-label="Close"
-					></button>
-				</form>
-			</dialog>
-		</template>
-
-		<!-- Output Manager -->
-		<template id="add-output-overlay-template">
-			<dialog closedby="any" aria-labelledby="add-output-dialog-title">
-				<header>
-					<h2 id="add-output-dialog-title">Add output</h2>
-				</header>
-				<!-- Shows a collection of buttons to allow selection -->
-				<menu></menu>
-				<form method="dialog">
-					<button
-						class="btn-close close-icon"
-						type="submit"
-						formmethod="dialog"
-						aria-label="Close"
-					></button>
-				</form>
-			</dialog>
-		</template>
-
-		<!-- Instrument Manager -->
-		<template id="add-instrument-overlay-template">
-			<dialog closedby="any" aria-labelledby="add-instrument-dialog-title">
-				<header>
-					<h2 id="add-instrument-dialog-title">Add instrument</h2>
-				</header>
-				<!-- Shows a collection of buttons to allow selection -->
-				<menu></menu>
-				<form method="dialog">
-					<button
-						class="btn-close close-icon"
-						type="submit"
-						formmethod="dialog"
-						aria-label="Close"
-					></button>
-				</form>
-			</dialog>
-		</template>
+							<button type="button" id="btn-send-ble-manual">Send BLE</button>
+						</fieldset>
+						<fieldset>
+							<legend>Timer</legend>
+							<label for="timer-type-select"
+								>Timer type
+								<select id="timer-type-select" name="timerType">
+									<option value="audio-context">Audio Context Worker</option>
+									<option value="audio-worklet">Audio Worklet</option>
+									<option value="rolling">Rolling Worker</option>
+									<option value="set-interval">SetInterval Worker</option>
+									<option value="set-timeout">SetTimeout Worker</option>
+								</select>
+							</label>
+						</fieldset>
+					</form>
+				</ui-dialog-content>
+			</ui-dialog>
+		</ag-dialog>
 
 		<!-- Importer -->
 		<template id="import-overlay-template">
@@ -2007,90 +1950,42 @@
 			</div>
 		</template>
 
-		<!-- Exporter -->
-		<template id="export-overlay-template">
-			<div class="export-overlay" role="status" aria-live="polite" hidden>
-				<div class="export-overlay-content">
-					<span class="loader loader-large" aria-hidden="true"
-						><i></i><i></i><i></i><i></i
-					></span>
-					<h2>Exporting...</h2>
-					<p>Please wait while we create your project.</p>
-				</div>
-			</div>
-		</template>
-
 		<!-- MIDI device hot-plug -->
 		<template id="midi-device-connected-template">
-			<dialog
-				class="midi-connected-dialog"
-				closedby="any"
-				aria-labelledby="midi-device-connected-title"
-				aria-describedby="midi-device-connected-help"
-				data-midi-ignore
-			>
-				<header>
-					<h2 id="midi-device-connected-title">MIDI device connected</h2>
-				</header>
-				<div class="midi-connected-device">
-					<span class="midi-connected-icon" aria-hidden="true"></span>
-					<div>
-						<strong class="midi-connected-name"></strong
-						><small>Connected · MIDI input</small>
-					</div>
-				</div>
-				<p id="midi-device-connected-help">
-					Choose one or more chains to receive notes and controls from this device.
-				</p>
-				<fieldset>
-					<legend>Add device to chains</legend>
-					<div class="midi-chain-toolbar">
-						<label class="midi-chain-all"
-							><input type="checkbox" /> Select all chains</label
+			<ag-dialog class="midi-connected-dialog" mode="confirm" data-midi-ignore>
+				<ui-dialog>
+					<ui-dialog-backdrop hidden></ui-dialog-backdrop>
+					<ui-dialog-content hidden>
+						<ui-dialog-title slot="title" id="midi-device-connected-title"
+							>MIDI device connected</ui-dialog-title
 						>
-						<span class="midi-chain-status" role="status"></span>
-					</div>
-					<div class="midi-chain-list"></div>
-				</fieldset>
-				<p class="midi-connected-hint">
-					Ignore for now skips this device until you plug it in again.
-				</p>
-				<menu></menu>
-				<form method="dialog">
-					<button
-						class="btn-close close-icon"
-						type="submit"
-						formmethod="dialog"
-						aria-label="Ignore device for now and close"
-					></button>
-				</form>
-			</dialog>
-		</template>
-
-		<template id="error-overlay-template">
-			<dialog
-				hidden
-				closedby="any"
-				aria-labelledby="error-template-title"
-				aria-describedby="error-template-message"
-			>
-				<header>
-					<h2 id="error-template-title" class="error-title">Error</h2>
-				</header>
-				<div role="alert">
-					<p id="error-template-message" class="error-message"></p>
-					<p class="error-solution"></p>
-				</div>
-				<form method="dialog">
-					<button
-						autofocus
-						class="btn-close close-icon"
-						type="submit"
-						formmethod="dialog"
-						aria-label="Close"
-					></button>
-				</form>
-			</dialog>
+						<div class="midi-connected-device">
+							<span class="midi-connected-icon" aria-hidden="true"></span>
+							<div>
+								<strong class="midi-connected-name"></strong
+								><small>Connected · MIDI input</small>
+							</div>
+						</div>
+						<ui-dialog-description id="midi-device-connected-help">
+							Choose one or more chains to receive notes and controls from this device.
+						</ui-dialog-description>
+						<fieldset>
+							<legend>Add device to chains</legend>
+							<div class="midi-chain-toolbar">
+								<label class="midi-chain-all"
+									><input type="checkbox" /> Select all chains</label
+								>
+								<span class="midi-chain-status" role="status"></span>
+							</div>
+							<div class="midi-chain-list"></div>
+						</fieldset>
+						<p class="midi-connected-hint">
+							Ignore for now skips this device until you plug it in again.
+						</p>
+						<menu slot="footer" class="dialog-actions"></menu>
+					</ui-dialog-content>
+				</ui-dialog>
+			</ag-dialog>
 		</template>
 
 		<script type="module" src="/source/index.ts"></script>

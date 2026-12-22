@@ -5,11 +5,11 @@ import { TransformerChordTrack } from "audiobus/io/transformers/transformer-chor
 import { gadgetSelect } from "audiobus/io/device-controls"
 import {
 	EVENT_CHAINS_UPDATED,
-	EVENT_CLOSE,
 	EVENT_HARMONY_CHANGED,
 	EVENT_HARMONY_SETTINGS_CHANGED,
 	EVENT_WORKSPACE_RESTORED
 } from "audiobus/events/event-constants"
+import { createDialogGadget, isDialogOpen, openDialog } from "control-surface/dialog"
 import { action, element, section } from "./music-tools-dom"
 
 /** Chord shapes relative to their root, as pitch-class masks. */
@@ -29,15 +29,18 @@ const noteChoices = NOTE_NAMES.map((name, value) => ({ name, value: String(value
 /** The session key in the top bar: always visible, and edited in a small dialog. */
 export function mountSessionKey(manager: IOChainManager) {
 	const abort = new AbortController()
-	const dialog = element("dialog")
-	dialog.className = "session-key"
-	dialog.setAttribute("aria-label", "Session key")
+	const { host: dialog, content } = createDialogGadget({
+		title: "Session key",
+		className: "session-key",
+		closeLabel: "Close session key",
+		closeOnOutsidePress: false
+	})
 	const status = element("p")
 	status.setAttribute("role", "status")
 	const open = action(
 		"",
 		() => {
-			dialog.showModal()
+			openDialog(dialog)
 			refresh()
 		},
 		status
@@ -50,13 +53,10 @@ export function mountSessionKey(manager: IOChainManager) {
 	} else {
 		document.body.append(open)
 	}
-	const close = action("", () => dialog.close(), status)
-	close.className = "close-icon tertiary"
-	close.setAttribute("aria-label", "Close session key")
 	const driver = element("p")
 	const body = element("div")
 	body.className = "music-tools-section"
-	dialog.append(element("h2", "Session key"), close, driver, body, status)
+	content.append(driver, body, status)
 	document.body.append(dialog)
 
 	const chordRootOf = () => manager.harmony.chordRoot ?? manager.harmony.root
@@ -273,7 +273,7 @@ export function mountSessionKey(manager: IOChainManager) {
 				? "The session progression sets the key while the transport runs."
 				: "You set the key here. Devices that follow the session use it."
 		// The dialog's contents are only worth drawing while someone can see them.
-		if (!dialog.open) {
+		if (!isDialogOpen(dialog)) {
 			return
 		}
 		tonic.set(String(harmony.root))
@@ -292,9 +292,6 @@ export function mountSessionKey(manager: IOChainManager) {
 		manager.addEventListener(event, refresh, { signal: abort.signal })
 	}
 	manager.addEventListener(EVENT_CHAINS_UPDATED, refreshFollow, { signal: abort.signal })
-	dialog.addEventListener(EVENT_CLOSE, () => open.isConnected && open.focus(), {
-		signal: abort.signal
-	})
 	refresh()
 	return {
 		destroy() {

@@ -6,7 +6,6 @@ import { createOpenDAWExportDialog } from "./services/opendaw-export-dialog"
 import {
 	EVENT_CHANGE,
 	EVENT_CLICK,
-	EVENT_CLOSE,
 	EVENT_INPUT,
 	EVENT_KEY_DOWN
 } from "audiobus/events/event-constants"
@@ -15,6 +14,7 @@ export const EVENT_DBLCLICK = "dblclick"
 import { installMediaDrop } from "./services/media-drop"
 import { installImportMenu } from "./services/import-menu"
 import { installExportMenu, type ExportSongSource } from "./services/export-menu"
+import { closeDialog, openDialog } from "control-surface/dialog"
 import { openModalDialog } from "./libs/dialog-utils"
 import { renderVexFlowModal as renderVexFlowScoreModal } from "./services/vexflow-modal"
 
@@ -83,17 +83,17 @@ export default class UI implements IAudioOutput {
 	elementButtonKillSwitch: HTMLElement | null
 	elementButtonReset: HTMLElement | null
 	elementButtonExport: HTMLElement | null
-	elementExportDialog: HTMLDialogElement | null
+	elementExportDialog: HTMLElement | null
 	elementMidiImportButton: HTMLElement | null
 	elementVexFlowExportButton: HTMLElement | null
 	elementAudioToolExportButton: HTMLElement | null
 	elementOpenDAWExportButton: HTMLElement | null
 	elementButtonRandomTimbre: HTMLElement | null
-	elementOverlayExport: HTMLDialogElement | null
-	elementInfoDialog: HTMLDialogElement | null
-	elementErrorDialog: HTMLDialogElement | null
+	elementOverlayExport: HTMLElement | null
+	elementInfoDialog: HTMLElement | null
+	elementErrorDialog: HTMLElement | null
 	elementButtonSettings: HTMLElement | null
-	elementSettingsDialog: HTMLDialogElement | null
+	elementSettingsDialog: HTMLElement | null
 	elementTimerTypeSelect: HTMLSelectElement | null
 	noteVisualiserCanvas: HTMLCanvasElement | null
 	noteVisualiser: NoteVisualiser
@@ -158,7 +158,7 @@ export default class UI implements IAudioOutput {
 		this.elementButtonExport = document.getElementById(DOM_ID_BUTTON_EXPORT)
 		this.elementExportDialog = document.getElementById(
 			DOM_ID_EXPORT_DIALOG
-		) as HTMLDialogElement | null
+		) as HTMLElement | null
 
 		this.elementMidiImportButton = document.getElementById(DOM_ID_BUTTON_IMPORT)
 		this.elementVexFlowExportButton = document.getElementById(DOM_ID_BUTTON_EXPORT_VEXFLOW)
@@ -169,18 +169,14 @@ export default class UI implements IAudioOutput {
 
 		this.elementOverlayExport = document.getElementById(
 			DOM_ID_EXPORT_OVERLAY
-		) as HTMLDialogElement | null
-		this.elementInfoDialog = document.getElementById(
-			DOM_ID_DIALOG_INFO
-		) as HTMLDialogElement | null
-		this.elementErrorDialog = document.getElementById(
-			DOM_ID_DIALOG_ERROR
-		) as HTMLDialogElement | null
+		) as HTMLElement | null
+		this.elementInfoDialog = document.getElementById(DOM_ID_DIALOG_INFO) as HTMLElement | null
+		this.elementErrorDialog = document.getElementById(DOM_ID_DIALOG_ERROR) as HTMLElement | null
 
 		this.elementButtonSettings = document.getElementById(DOM_ID_BUTTON_SETTINGS)
 		this.elementSettingsDialog = document.getElementById(
 			DOM_ID_DIALOG_SETTINGS
-		) as HTMLDialogElement | null
+		) as HTMLElement | null
 		this.elementTimerTypeSelect = document.getElementById(
 			DOM_ID_TIMER_TYPE_SELECT
 		) as HTMLSelectElement | null
@@ -228,8 +224,7 @@ export default class UI implements IAudioOutput {
 			this.elementButtonExport.addEventListener(
 				EVENT_CLICK,
 				() => {
-					this.elementExportDialog!.hidden = false
-					this.elementExportDialog!.showModal()
+					openDialog(this.elementExportDialog!)
 					if (callback) {
 						callback()
 					}
@@ -375,7 +370,7 @@ export default class UI implements IAudioOutput {
 			return
 		}
 
-		const heading = this.elementInfoDialog?.querySelector("#info-dialog-title, h2, h5")
+		const heading = this.elementInfoDialog?.querySelector("#info-dialog-title")
 		if (heading) {
 			heading.textContent = title
 		}
@@ -386,24 +381,7 @@ export default class UI implements IAudioOutput {
 			messageElement.classList.add("select-all-text")
 			messageElement.innerHTML = message
 		}
-		const previousFocus =
-			document.activeElement instanceof HTMLElement &&
-			document.activeElement !== document.body
-				? document.activeElement
-				: null
-		this.elementInfoDialog!.hidden = false
-		if (!this.elementInfoDialog!.open) {
-			this.elementInfoDialog!.showModal()
-		}
-		this.elementInfoDialog!.addEventListener(
-			EVENT_CLOSE,
-			() => {
-				if (previousFocus?.isConnected) {
-					previousFocus.focus()
-				}
-			},
-			{ once: true }
-		)
+		openDialog(this.elementInfoDialog)
 	}
 
 	/**
@@ -431,24 +409,7 @@ export default class UI implements IAudioOutput {
 			elementSolution.hidden = true
 		}
 
-		const previousFocus =
-			document.activeElement instanceof HTMLElement &&
-			document.activeElement !== document.body
-				? document.activeElement
-				: null
-		this.elementErrorDialog!.hidden = false
-		if (!this.elementErrorDialog!.open) {
-			this.elementErrorDialog!.showModal()
-		}
-		this.elementErrorDialog!.addEventListener(
-			EVENT_CLOSE,
-			() => {
-				if (previousFocus?.isConnected) {
-					previousFocus.focus()
-				}
-			},
-			{ once: true }
-		)
+		openDialog(this.elementErrorDialog)
 		console.error(errorMessage)
 	}
 
@@ -566,36 +527,19 @@ export default class UI implements IAudioOutput {
 		if (!this.elementOverlayExport) {
 			return
 		}
-		const heading = this.elementOverlayExport.querySelector("h2")
+		const heading = this.elementOverlayExport.querySelector("ui-dialog-title")
 		if (heading) {
 			heading.textContent = title
 		}
 		this.setExportOverlayText(text || "Please wait while we create your project")
-		this.elementOverlayExport.hidden = false
-		if (
-			this.elementOverlayExport instanceof HTMLDialogElement &&
-			!this.elementOverlayExport.open &&
-			typeof this.elementOverlayExport.showModal === "function"
-		) {
-			try {
-				this.elementOverlayExport.showModal()
-			} catch {
-				// Fallback if dialog cannot become modal in current environment
-			}
-		}
+		openDialog(this.elementOverlayExport)
 	}
 
 	hideExportOverlay() {
 		if (!this.elementOverlayExport) {
 			return
 		}
-		if (
-			this.elementOverlayExport instanceof HTMLDialogElement &&
-			this.elementOverlayExport.open
-		) {
-			this.elementOverlayExport.close()
-		}
-		this.elementOverlayExport.hidden = true
+		closeDialog(this.elementOverlayExport)
 	}
 
 	setExportOverlayText(text: string) {
@@ -638,7 +582,9 @@ export default class UI implements IAudioOutput {
 			this.elementAudioToolExportButton.addEventListener(
 				EVENT_CLICK,
 				async (e) => {
-					;(this.elementExportDialog as HTMLDialogElement | null)?.close()
+					if (this.elementExportDialog) {
+						closeDialog(this.elementExportDialog)
+					}
 					if (callback) {
 						await callback(e)
 					}

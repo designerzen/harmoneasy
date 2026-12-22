@@ -1,4 +1,5 @@
-import { EVENT_CLICK, EVENT_CLOSE } from "audiobus/events/event-constants"
+import { EVENT_CLICK } from "audiobus/events/event-constants"
+import { openDialog } from "control-surface/dialog"
 
 /** Render a VexFlow score into the shared info dialog with an HTML download action. */
 export async function renderVexFlowModal(
@@ -36,29 +37,13 @@ export async function renderVexFlowModal(
 			infoMessage.classList.remove("select-all-text")
 			infoMessage.innerHTML = ""
 			infoMessage.appendChild(modalContainer)
-			const title = root.querySelector("#info-dialog-title, #info-dialog h2, #info-dialog h5")
+			const title = root.querySelector("#info-dialog-title")
 			if (title) {
 				title.textContent = "Musical Score"
 			}
-			const dialog = root.querySelector<HTMLDialogElement>("#info-dialog")
+			const dialog = root.querySelector<HTMLElement>("#info-dialog")
 			if (dialog) {
-				const previousFocus =
-					root.activeElement instanceof HTMLElement && root.activeElement !== root.body
-						? root.activeElement
-						: null
-				dialog.hidden = false
-				if (!dialog.open) {
-					dialog.showModal()
-				}
-				dialog.addEventListener(
-					EVENT_CLOSE,
-					() => {
-						if (previousFocus?.isConnected) {
-							previousFocus.focus()
-						}
-					},
-					{ once: true }
-				)
+				openDialog(dialog)
 			}
 		} else {
 			showInfoDialog("Musical Score", modalContainer.innerHTML)

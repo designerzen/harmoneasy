@@ -516,6 +516,9 @@ importers:
       audiobus:
         specifier: workspace:^
         version: link:../audiobus
+      control-surface:
+        specifier: workspace:*
+        version: link:../control-surface
     devDependencies:
       typescript:
         specifier: ~7.0.2

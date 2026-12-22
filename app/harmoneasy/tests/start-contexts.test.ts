@@ -106,7 +106,9 @@ it("shares every activity and factory preset with the browser, including older s
 })
 
 it("uses the same preset browser on the splash and retains the selected sound setup", async () => {
-	document.body.innerHTML = startPage.match(/<dialog id="start-dialog"[\s\S]*?<\/dialog>/)![0]
+	document.body.innerHTML = startPage.match(
+		/<ag-dialog id="start-dialog"[\s\S]*?<\/ag-dialog>/
+	)![0]
 	const root = document.querySelector<HTMLElement>("#start-dialog")!
 	let picker: ReturnType<typeof createStartContexts>
 	const onStart = vi.fn()
@@ -135,7 +137,9 @@ it("uses the same preset browser on the splash and retains the selected sound se
 })
 
 it("preloads URL presets as the main start choice and keeps other presets available", async () => {
-	document.body.innerHTML = startPage.match(/<dialog id="start-dialog"[\s\S]*?<\/dialog>/)![0]
+	document.body.innerHTML = startPage.match(
+		/<ag-dialog id="start-dialog"[\s\S]*?<\/ag-dialog>/
+	)![0]
 	const root = document.querySelector<HTMLElement>("#start-dialog")!
 	const onStart = vi.fn()
 	const picker = mountStartContexts(root, onStart)
@@ -174,7 +178,9 @@ it("preloads URL presets as the main start choice and keeps other presets availa
 })
 
 it("presents the selected song as a focused click-to-start page", () => {
-	document.body.innerHTML = startPage.match(/<dialog id="start-dialog"[\s\S]*?<\/dialog>/)![0]
+	document.body.innerHTML = startPage.match(
+		/<ag-dialog id="start-dialog"[\s\S]*?<\/ag-dialog>/
+	)![0]
 	const root = document.querySelector<HTMLElement>("#start-dialog")!
 	const onStart = vi.fn()
 	const picker = mountStartContexts(root, onStart)
@@ -233,7 +239,9 @@ it("starts saved setups directly and disables the primary action while starting"
 		"harmoneasy.preset-library.v1",
 		JSON.stringify({ ...DEFAULT_PRESET_LIBRARY, setups: [setup] })
 	)
-	document.body.innerHTML = startPage.match(/<dialog id="start-dialog"[\s\S]*?<\/dialog>/)![0]
+	document.body.innerHTML = startPage.match(
+		/<ag-dialog id="start-dialog"[\s\S]*?<\/ag-dialog>/
+	)![0]
 	const dialog = document.querySelector<HTMLElement>("#start-dialog")!
 	let finish!: () => void
 	const onStart = vi.fn(
@@ -272,7 +280,9 @@ it("combines type, tags and search filters without a genre dropdown", async () =
 		"harmoneasy.preset-library.v1",
 		JSON.stringify({ ...DEFAULT_PRESET_LIBRARY, presets: [] })
 	)
-	document.body.innerHTML = startPage.match(/<dialog id="start-dialog"[\s\S]*?<\/dialog>/)![0]
+	document.body.innerHTML = startPage.match(
+		/<ag-dialog id="start-dialog"[\s\S]*?<\/ag-dialog>/
+	)![0]
 	const dialog = document.querySelector<HTMLElement>("#start-dialog")!
 	mountStartContexts(dialog)
 	const filters = [...dialog.querySelectorAll<HTMLElement>(".preset-filter ui-select")]
@@ -352,8 +362,10 @@ it("starts each genre with its sound output and independent settings", () => {
 })
 
 it("hides the browser until Presets is clicked and retains session actions", async () => {
-	document.body.innerHTML = startPage.match(/<dialog id="start-dialog"[\s\S]*?<\/dialog>/)![0]
-	const dialog = document.querySelector<HTMLDialogElement>("#start-dialog")!
+	document.body.innerHTML = startPage.match(
+		/<ag-dialog id="start-dialog"[\s\S]*?<\/ag-dialog>/
+	)![0]
+	const dialog = document.querySelector<HTMLElement>("#start-dialog")!
 	await runUI(async () => {
 		mountStartContexts(dialog)
 	})
@@ -432,8 +444,10 @@ it("offers Continue for a saved workspace without replacing its bookmark", () =>
 	try {
 		window.location.hash = createStateURL({ io: "saved-workspace" }, "http://localhost/").hash
 		const bookmark = window.location.hash
-		document.body.innerHTML = startPage.match(/<dialog id="start-dialog"[\s\S]*?<\/dialog>/)![0]
-		const dialog = document.querySelector<HTMLDialogElement>("#start-dialog")!
+		document.body.innerHTML = startPage.match(
+			/<ag-dialog id="start-dialog"[\s\S]*?<\/ag-dialog>/
+		)![0]
+		const dialog = document.querySelector<HTMLElement>("#start-dialog")!
 		mountStartContexts(dialog)
 		expect(dialog.querySelector<HTMLButtonElement>(".btn-continue-session")!.hidden).toBe(false)
 		expect(dialog.querySelector(".btn-start-empty")!.classList.contains("primary")).toBe(false)
@@ -454,7 +468,9 @@ it("keeps every goal suggestion mapped to available activity presets", () => {
 })
 
 it("searches the shared browser by activity descriptions and next actions", async () => {
-	document.body.innerHTML = startPage.match(/<dialog id="start-dialog"[\s\S]*?<\/dialog>/)![0]
+	document.body.innerHTML = startPage.match(
+		/<ag-dialog id="start-dialog"[\s\S]*?<\/ag-dialog>/
+	)![0]
 	const root = document.querySelector<HTMLElement>("#start-dialog")!
 	let picker: ReturnType<typeof createStartContexts>
 	await runUI(async () => {

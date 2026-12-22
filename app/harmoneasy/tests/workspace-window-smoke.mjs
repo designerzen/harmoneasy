@@ -68,14 +68,14 @@ try {
 	)
 	await lead.locator('.chain-actions [aria-haspopup="menu"]').click()
 	await lead.getByRole("menuitem", { name: "Save as a preset" }).click()
-	await lead.locator("dialog.save-preset-dialog[open]").waitFor()
-	assert.equal(await page.locator("dialog[open]").count(), 0)
+	await lead.locator(".save-preset-dialog ui-dialog-content[data-open]").waitFor()
+	assert.equal(await page.locator("ui-dialog-content[data-open]").count(), 0)
 	await lead.getByRole("button", { name: "Cancel", exact: true }).click()
 	const transformerCount = await page.evaluate(
 		() => window.windowSmoke.manager.entries[0][1].transformers.length
 	)
 	await lead.locator(".node-add-transformer button").click()
-	await lead.locator(".add-transformer-dialog[open]").waitFor()
+	await lead.locator(".add-transformer-dialog ui-dialog-content[data-open]").waitFor()
 	await lead.locator(".add-transformer-dialog .transformer-choice").first().click()
 	await lead.locator(".node-transformer").first().waitFor()
 	assert.equal(

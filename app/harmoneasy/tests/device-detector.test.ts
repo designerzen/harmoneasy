@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, expect, it, vi } from "vitest"
+import { loadDialogGadget } from "control-surface/dialog"
 import {
 	createDeviceDetector,
 	describeGamepadAction,
@@ -214,14 +215,15 @@ it("names MIDI ports from their midi-devices profile and lists what they can do"
 // --- Picking what is plugged in for the setup wizard -----------------------------------------
 
 Object.defineProperty(Element.prototype, "getAnimations", { configurable: true, value: () => [] })
+beforeAll(loadDialogGadget)
 
 function openDevices() {
 	const trigger = document.createElement("button")
 	document.body.append(trigger)
 	const wizard = createSetupWizard(trigger, vi.fn())
 	stop = wizard.destroy
-	const dialog = wizard.element
-	dialog.showModal = vi.fn(() => dialog.setAttribute("open", ""))
+	// The open panel can leave its host, so look in the whole document.
+	const dialog = document
 	trigger.click()
 	const next = () => dialog.querySelector<HTMLButtonElement>("[data-next]")!.click()
 	const back = () => dialog.querySelector<HTMLButtonElement>("[data-back]")!.click()

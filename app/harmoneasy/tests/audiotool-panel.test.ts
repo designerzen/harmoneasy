@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { loadDialogGadget } from "control-surface/dialog"
 import { webcrypto } from "node:crypto"
 import { createOfflineDocument } from "../../../packages/audiotool/node_modules/@audiotool/nexus/dist/index.js"
 import { createDiskWasmLoader } from "../../../packages/audiotool/node_modules/@audiotool/nexus/dist/node.js"
@@ -17,6 +18,7 @@ const take = captureAudioToolTake(
 	120,
 	2
 )
+beforeAll(loadDialogGadget)
 const element = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!
 const click = (selector: string) => element<HTMLButtonElement>(selector).click()
 const status = () => element("[data-status]").textContent
@@ -129,10 +131,9 @@ describe("AudioTool panel workflow", () => {
 				})
 		)
 		click("[data-connect]")
-		const form = element<HTMLFormElement>("dialog form")
-		const event = new Event("submit", { bubbles: true, cancelable: true })
-		expect(form.dispatchEvent(event)).toBe(true)
-		element<HTMLDialogElement>("dialog").close()
+		await new Promise((resolve) => setTimeout(resolve))
+		click('.audiotool-dialog [slot="close"] button, ui-dialog-content [slot="close"] button')
+		await new Promise((resolve) => setTimeout(resolve))
 		await panel.open()
 		expect(capture).toHaveBeenCalledOnce()
 		expect(element<HTMLButtonElement>("[data-connect]").disabled).toBe(true)

@@ -2,7 +2,8 @@
  * Utilities for creating and managing dialogs from HTML templates
  */
 
-import { EVENT_CLICK, EVENT_CLOSE } from "audiobus/events/event-constants"
+import { EVENT_CLICK } from "audiobus/events/event-constants"
+import { closeDialog, dialogContent, onDialogClose, openDialog } from "control-surface/dialog"
 
 export interface DialogOption {
 	id: string
@@ -10,8 +11,6 @@ export interface DialogOption {
 	description?: string
 	onClick: () => void | Promise<void>
 }
-
-let dialogIdCounter = 0
 
 /**
  * Announce a status or alert message using a persistent live region in the document.
@@ -45,92 +44,78 @@ export function announceLive(
 }
 
 /**
- * Capture the currently focused element and return a cleanup callback that restores
- * focus to it (if still connected) when a modal closes.
+ * Report each time an `ag-dialog` opens or closes, once the change is on screen. Returns a function
+ * that stops listening.
  */
-export function captureFocusReturn(
-	fallback?: HTMLElement | null,
-	doc: Document = document
-): () => void {
-	const previous =
-		doc.activeElement instanceof HTMLElement && doc.activeElement !== doc.body
-			? doc.activeElement
-			: (fallback ?? null)
-	return () => {
-		const target = previous?.isConnected ? previous : fallback?.isConnected ? fallback : null
-		target?.focus()
-	}
+export function onDialogToggle(host: HTMLElement, listener: (open: boolean) => void): () => void {
+	const panel = dialogContent(host)
+	let open = panel.hasAttribute("data-open")
+	const observer = new MutationObserver(() => {
+		const now = panel.hasAttribute("data-open")
+		if (now !== open) {
+			open = now
+			listener(now)
+		}
+	})
+	observer.observe(panel, { attributes: true, attributeFilter: ["data-open"] })
+	return () => observer.disconnect()
 }
 
 /**
- * Open a modal `<dialog>` and restore focus to the previously focused element on close.
+ * Open an `ag-dialog` as a modal. The component returns focus to the opener on close;
+ * `returnFocusTo` only applies when that opener is gone. Resolves once the dialog closes.
  */
 export function openModalDialog(
-	dialog: HTMLDialogElement,
+	host: HTMLElement,
 	options: { removeOnClose?: boolean; returnFocusTo?: HTMLElement | null } = {}
 ): Promise<void> {
-	const restoreFocus = captureFocusReturn(options.returnFocusTo, dialog.ownerDocument)
-	dialog.hidden = false
-	if (!dialog.open) {
-		dialog.showModal()
-	}
 	return new Promise((resolve) => {
-		const handleClose = () => {
-			dialog.removeEventListener(EVENT_CLOSE, handleClose)
-			if (options.removeOnClose) {
-				dialog.remove()
-			}
-			restoreFocus()
-			resolve()
-		}
-		dialog.addEventListener(EVENT_CLOSE, handleClose)
+		onDialogClose(
+			host,
+			() => {
+				const doc = host.ownerDocument
+				if (options.removeOnClose) {
+					host.remove()
+				}
+				setTimeout(() => {
+					const fallback = options.returnFocusTo
+					if (
+						fallback?.isConnected &&
+						(!doc.activeElement || doc.activeElement === doc.body)
+					) {
+						fallback.focus()
+					}
+				})
+				resolve()
+			},
+			{ once: true }
+		)
+		openDialog(host)
 	})
 }
 
 /**
- * Creates a dialog from a template and populates it with options
+ * Creates an `ag-dialog` from a template and fills its footer with option buttons
  * @param templateId - ID of the template element to clone
  * @param options - Array of dialog options (buttons)
- * @returns The dialog element
+ * @returns The `ag-dialog` host, appended to the body
  */
-export function createDialogFromTemplate(
-	templateId: string,
-	options: DialogOption[]
-): HTMLDialogElement {
+export function createDialogFromTemplate(templateId: string, options: DialogOption[]): HTMLElement {
 	const template = document.getElementById(templateId) as HTMLTemplateElement
 	if (!template) {
 		throw new Error(`Template with ID "${templateId}" not found`)
 	}
-
-	// Clone the template content
-	const clone = template.content.cloneNode(true) as DocumentFragment
-
-	// Find or create the dialog element
-	let dialog = clone.querySelector("dialog") as HTMLDialogElement | null
+	const dialog = (
+		template.content.cloneNode(true) as DocumentFragment
+	).querySelector<HTMLElement>("ag-dialog")
 	if (!dialog) {
-		dialog = document.createElement("dialog")
-		dialog.appendChild(clone)
+		throw new Error(`ag-dialog not found in template "${templateId}"`)
 	}
-
-	// Ensure cloned dialogs have a unique accessible title binding
-	const heading = dialog.querySelector("h1, h2, h3, h4, h5, h6")
-	if (heading && !dialog.getAttribute("aria-labelledby") && !dialog.getAttribute("aria-label")) {
-		heading.id = heading.id || `template-dialog-title-${++dialogIdCounter}`
-		dialog.setAttribute("aria-labelledby", heading.id)
-	}
-
-	// Get the menu element where buttons will be added
-	const menu = dialog.querySelector("menu")
+	const menu = dialogContent(dialog).querySelector("menu[slot='footer']")
 	if (!menu) {
-		throw new Error(`Menu element not found in template "${templateId}"`)
+		throw new Error(`Footer menu not found in template "${templateId}"`)
 	}
-
-	// Clear existing menu items (but keep form)
-	Array.from(menu.children).forEach((child) => {
-		child.remove()
-	})
-
-	// Add option buttons
+	menu.replaceChildren()
 	options.forEach((option) => {
 		const button = document.createElement("button")
 		button.type = "button"
@@ -146,27 +131,26 @@ export function createDialogFromTemplate(
 		button.addEventListener(EVENT_CLICK, async () => {
 			try {
 				await option.onClick()
-				dialog!.close()
+				closeDialog(dialog)
 			} catch (error) {
 				console.error(`Error in dialog option "${option.label}":`, error)
 			}
 		})
 
-		menu.appendChild(button)
+		const item = document.createElement("li")
+		item.append(button)
+		menu.append(item)
 	})
-
-	// Add the dialog to the DOM
 	document.body.appendChild(dialog)
-
 	return dialog
 }
 
 /**
  * Shows a dialog and returns a promise that resolves when it's closed
- * @param dialog - The dialog element to show
+ * @param dialog - The `ag-dialog` host to show
  * @returns Promise that resolves when dialog closes
  */
-export function showDialog(dialog: HTMLDialogElement): Promise<void> {
+export function showDialog(dialog: HTMLElement): Promise<void> {
 	return openModalDialog(dialog, { removeOnClose: true })
 }
 

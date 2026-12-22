@@ -306,7 +306,7 @@ describe("recording dialog analysis", () => {
 		await vi.waitFor(() => expect(button("recording-apply-analysis").disabled).toBe(false))
 		const calls = analyseAudioBuffer.mock.calls.length
 		button("recording-apply-analysis").click()
-		const dialog = document.querySelector<HTMLDialogElement>(".analysis-dialog")!
+		const dialog = document.querySelector<HTMLElement>(".analysis-dialog")!
 		expect(dialog.textContent).toContain("the recorded take")
 		expect(dialog.querySelectorAll("ag-checkbox ui-checkbox")).toHaveLength(2)
 		;[...dialog.querySelectorAll("button")]

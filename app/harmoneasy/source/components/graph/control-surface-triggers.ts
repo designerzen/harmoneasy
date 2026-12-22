@@ -11,6 +11,7 @@ import type IOChain from "audiobus/io/IO-chain"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
 import { FOLLOW_WIDGETS, TRIGGER_WIDGETS, denormalize, triggerKey } from "control-surface/model"
 import type { SurfaceTrigger } from "control-surface/types"
+import { OPEN_DIALOG } from "control-surface/dialog"
 import { controlComponents } from "./control-surfaces"
 
 interface TriggerView {
@@ -199,7 +200,7 @@ function typing(): boolean {
 	const target = document.activeElement
 	return (
 		document.documentElement.dataset.shortcuts === "off" ||
-		!!document.querySelector("dialog[open]") ||
+		!!document.querySelector(OPEN_DIALOG) ||
 		!!target?.closest(
 			"textarea, select, button, a, summary, [role='tab'], [role='menuitem'], [contenteditable]:not([contenteditable='false']), input"
 		)

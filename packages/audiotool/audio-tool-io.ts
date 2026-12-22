@@ -1,5 +1,6 @@
 import { AudioToolConnection } from "./audio-tool-connect"
 import type { AudioToolTake } from "./adapter-audiotool-audio-events-recording"
+import { closeDialog, createDialogGadget, isDialogOpen, openDialog } from "control-surface/dialog"
 
 export interface CapturedTake {
 	take: AudioToolTake
@@ -15,19 +16,16 @@ export function createAudioToolPanel(capture: () => CapturedTake | Promise<Captu
 		/* Private browsing may disable storage. */
 	}
 	const connection = new AudioToolConnection(storage)
-	const dialog = document.createElement("dialog")
-	dialog.setAttribute("aria-labelledby", "audiotool-title")
-	dialog.className = "audiotool-dialog"
-	dialog.innerHTML = `
-        <header>
-            <h5 id="audiotool-title">AudioTool</h5>
-            <form method="dialog" class="audiotool-dialog-close">
-                <button type="submit" title="Close dialog" aria-label="Close dialog">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg>
-                </button>
-            </form>
-        </header>
-        <div class="audiotool-dialog-content" tabindex="0" role="region" aria-label="AudioTool connection and take settings">
+	const { host: dialog, content } = createDialogGadget({
+		title: "AudioTool",
+		className: "audiotool-dialog",
+		closeLabel: "Close dialog",
+		closeOnOutsidePress: false
+	})
+	content.insertAdjacentHTML(
+		"beforeend",
+		`
+        <div class="audiotool-dialog-content" role="region" aria-label="AudioTool connection and take settings">
         <p>Send a take while composing. Your recording stays in Harmoneasy.</p>
         <p data-status role="status" aria-live="polite">Loading AudioTool…</p>
         <p data-error role="alert" hidden></p>
@@ -60,8 +58,9 @@ export function createAudioToolPanel(capture: () => CapturedTake | Promise<Captu
         </fieldset>
         <p><a data-link target="_blank" rel="noopener noreferrer" hidden>Open project in AudioTool</a></p>
         </div>`
+	)
 	document.body.append(dialog)
-	const get = <T extends HTMLElement>(selector: string) => dialog.querySelector<T>(selector)!
+	const get = <T extends HTMLElement>(selector: string) => content.querySelector<T>(selector)!
 	const status = get<HTMLParagraphElement>("[data-status]")
 	const error = get<HTMLParagraphElement>("[data-error]")
 	const connect = get<HTMLButtonElement>("[data-connect]")
@@ -277,9 +276,7 @@ export function createAudioToolPanel(capture: () => CapturedTake | Promise<Captu
 	// reopening while busy cannot start another operation or replace the take.
 	return {
 		async open() {
-			if (!dialog.open) {
-				dialog.showModal()
-			}
+			openDialog(dialog)
 			if (busy) {
 				return
 			}
@@ -301,6 +298,9 @@ export function createAudioToolPanel(capture: () => CapturedTake | Promise<Captu
 			})
 		},
 		destroy() {
+			if (isDialogOpen(dialog)) {
+				closeDialog(dialog)
+			}
 			dialog.remove()
 		}
 	}

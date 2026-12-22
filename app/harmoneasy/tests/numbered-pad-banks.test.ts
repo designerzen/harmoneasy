@@ -1,5 +1,11 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import {
+	closeDialog,
+	createDialogGadget,
+	loadDialogGadget,
+	openDialog
+} from "control-surface/dialog"
 import InputStreamDeck from "../../../packages/audiobus/io/inputs/input-stream-deck"
 import InputPads from "../../../packages/audiobus/io/inputs/input-pads"
 import { deckNavigationHotkey } from "../../../packages/audiobus/io/stream-deck-keys"
@@ -36,6 +42,15 @@ const ons = (received: any[]) =>
 		.filter((command) => command.type === NOTE_ON)
 		.map((command) => [command.number, command.channel])
 
+beforeAll(loadDialogGadget)
+/** Open a real dialog and wait for its panel, as another part of the app would. */
+async function openOtherDialog() {
+	const gadget = createDialogGadget({ title: "Other" })
+	document.body.append(gadget.host)
+	openDialog(gadget.host)
+	await new Promise((resolve) => setTimeout(resolve))
+	return gadget
+}
 afterEach(() => {
 	cleanup
 		.splice(0)
@@ -130,18 +145,19 @@ describe("numbered pad banks", () => {
 		expect(input.options.mode).toBe("notes")
 	})
 
-	it("protects text editing, dialogs and modifiers, and suppresses repeat notes", () => {
+	it("protects text editing, dialogs and modifiers, and suppresses repeat notes", async () => {
 		const { received } = setup()
 		const field = document.body.appendChild(document.createElement("input"))
 		field.focus()
 		down("1")
 		up("1")
 		field.remove()
-		const dialog = document.body.appendChild(document.createElement("dialog"))
-		dialog.setAttribute("open", "")
+		const dialog = await openOtherDialog()
 		down("1")
 		up("1")
-		dialog.remove()
+		closeDialog(dialog.host)
+		dialog.host.remove()
+		await new Promise((resolve) => setTimeout(resolve))
 		for (const extra of [
 			{ ctrlKey: true },
 			{ altKey: true },
@@ -180,16 +196,12 @@ describe("numbered pad banks", () => {
 		const { input } = setup()
 		const panel = await input.createGui()
 		document.body.append(panel)
-		vi.spyOn(HTMLDialogElement.prototype, "showModal").mockImplementation(function (
-			this: HTMLDialogElement
-		) {
-			this.open = true
-		})
 		panel
 			.querySelector("ui-switch")!
 			.dispatchEvent(new CustomEvent(EVENT_CHECKED_CHANGE, { detail: { value: true } }))
 		input.press("edit", 0, 2)
-		const dialog = document.querySelector("dialog")!
+		await new Promise((resolve) => setTimeout(resolve))
+		const dialog = document.querySelector<HTMLElement>("ui-dialog-content[data-open]")!
 		expect(dialog.querySelectorAll("ag-input")).toHaveLength(3)
 		const fields = dialog.querySelectorAll<HTMLInputElement>("ag-input input")
 		fields[0].value = "Bell"

@@ -1,11 +1,13 @@
 // @vitest-environment happy-dom
 import { EVENT_KEY_DOWN, EVENT_FOCUS_IN } from "../../../packages/control-surface/src/events"
-import { afterEach, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, expect, it, vi } from "vitest"
+import { loadDialogGadget } from "control-surface/dialog"
 import { createNodeMenu } from "../source/components/graph/node-menu"
 import { transformerActions } from "../source/components/graph/transformer-actions"
 import { TransformerHarmoniser } from "../../../packages/audiobus/io/transformers/transformer-harmoniser"
 import { tranformerFactory } from "../../../packages/audiobus/io/transformer-factory"
 
+beforeAll(loadDialogGadget)
 afterEach(() => document.body.replaceChildren())
 
 it("opens actions by keyboard, dismisses with Escape and outside clicks, and runs actions", () => {
@@ -34,7 +36,7 @@ it("opens actions by keyboard, dismisses with Escape and outside clicks, and run
 	}
 })
 
-it("clones next to the original with independent MIDI identity and persists renamed and recolored settings", () => {
+it("clones next to the original with independent MIDI identity and persists renamed and recolored settings", async () => {
 	const original = new TransformerHarmoniser({ root: 5, enabled: false }),
 		next = new TransformerHarmoniser()
 	let transformers = [original, next]
@@ -48,9 +50,10 @@ it("clones next to the original with independent MIDI identity and persists rena
 	})
 	const manager = { isGlobalTransformer: () => false, setTransformerGlobal: () => {} }
 	const actions = transformerActions(chain as any, original, manager as any)
-	const edit = (label: string, value: string) => {
+	const edit = async (label: string, value: string) => {
 		actions.find((action) => action.label === label)!.run()
-		const dialog = document.querySelector("dialog")!,
+		await new Promise((resolve) => setTimeout(resolve))
+		const dialog = document.querySelector("ui-dialog-content")!,
 			input = dialog.querySelector("input")!
 		input.value = value
 		dialog
@@ -58,8 +61,8 @@ it("clones next to the original with independent MIDI identity and persists rena
 			.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
 	}
 	try {
-		edit("Rename", "Lead harmony")
-		edit("Recolor", "#ffcc44")
+		await edit("Rename", "Lead harmony")
+		await edit("Recolor", "#ffcc44")
 		const saved = JSON.parse(original.exportConfig())
 		expect(saved).toMatchObject({ displayName: "Lead harmony", displayColor: "#ffcc44" })
 		const restored = tranformerFactory(original.type, saved)

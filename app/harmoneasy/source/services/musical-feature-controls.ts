@@ -1,10 +1,11 @@
+import { onDialogClose } from "control-surface/dialog"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
 import type AudioEventRecorder from "audiobus/events/audio-event-recorder"
 import type { IAudioCommand } from "audiobus/commands/audio-command-interface"
 import { NOTE_ON, NOTE_OFF, INPUT_EVENT } from "audiobus/commands/commands"
 import {
+	EVENT_ABORT,
 	EVENT_ADD_DAW_LINK,
-	EVENT_CLOSE,
 	EVENT_PAGE_HIDE,
 	EVENT_TRANSPORT_CHANGED,
 	EVENT_CHAINS_UPDATED,
@@ -314,7 +315,10 @@ export function createMusicalFeatureControls(options: MusicalFeatureOptions) {
 		options.canFollow
 	)
 	const projectHost =
-		group(document.getElementById("export-dialog"), "Portable project") ?? element("div")
+		group(
+			document.querySelector<HTMLElement>("#export-dialog ui-dialog-content"),
+			"Portable project"
+		) ?? element("div")
 	const projectStatus = element("p")
 	projectStatus.setAttribute("role", "status")
 	projectHost.append(projectStatus)
@@ -327,20 +331,18 @@ export function createMusicalFeatureControls(options: MusicalFeatureOptions) {
 	document
 		.getElementById("btn-midi")
 		?.addEventListener(EVENT_CLICK, () => performance?.refresh(), { signal: abort.signal })
-	document.getElementById("settings-dialog")?.addEventListener(
-		EVENT_CLOSE,
-		() => {
-			diagnostics?.stop()
-		},
-		{ signal: abort.signal }
-	)
-	document.getElementById("midi-dialog")?.addEventListener(
-		EVENT_CLOSE,
-		() => {
-			options.midi.learning = null
-		},
-		{ signal: abort.signal }
-	)
+	const closed = (id: string, listener: () => void) => {
+		const dialog = document.getElementById(id)
+		if (dialog) {
+			abort.signal.addEventListener(EVENT_ABORT, onDialogClose(dialog, listener), {
+				once: true
+			})
+		}
+	}
+	closed("settings-dialog", () => diagnostics?.stop())
+	closed("midi-dialog", () => {
+		options.midi.learning = null
+	})
 	document.getElementById("clock-source")?.addEventListener(
 		EVENT_VALUE_CHANGE,
 		() => {

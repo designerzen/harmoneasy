@@ -86,11 +86,13 @@ function createFakeManager(harmony: HarmonicState = DEFAULT_HARMONY) {
 		chains: [chain],
 		activeChain: chain,
 		deviceOptions: { now: () => 0, getBpm: () => 120 },
-		addDevice: vi.fn((targetChain: typeof chain, device: any, direction: "input" | "output") => {
-			if (direction === "output") {
-				targetChain.outputs.push(device)
+		addDevice: vi.fn(
+			(targetChain: typeof chain, device: any, direction: "input" | "output") => {
+				if (direction === "output") {
+					targetChain.outputs.push(device)
+				}
 			}
-		})
+		)
 	}) as unknown as IOChainManager & {
 		harmony: HarmonicState
 		addDevice: ReturnType<typeof vi.fn>
@@ -273,7 +275,9 @@ describe("Accessibility preferences and sensory presets", () => {
 			fontScale: "large",
 			focusIndicator: "enhanced"
 		})
-		expect(document.getElementById("a11y-status")!.textContent).toBe("Applied low-vision outputs.")
+		expect(document.getElementById("a11y-status")!.textContent).toBe(
+			"Applied low-vision outputs."
+		)
 
 		// Reloading restores every refinement & override
 		controls.destroy()
@@ -342,7 +346,9 @@ describe("Focus Stage instrument view", () => {
 	it("emits NOTE_ON/NOTE_OFF for pointer, keyboard shortcuts, roving arrows, step mode, and closes cleanly", () => {
 		const controls = createAccessibilityControls(document)
 		const { manager, received } = createFakeManager()
-		const stage = hostedStage(createFocusStage({ manager, doc: document, accessibility: controls }))
+		const stage = hostedStage(
+			createFocusStage({ manager, doc: document, accessibility: controls })
+		)
 
 		document.getElementById("btn-focus-stage")!.dispatchEvent(new Event(EVENT_CLICK))
 		expect(stage.isActive()).toBe(true)
@@ -405,7 +411,9 @@ describe("Focus Stage instrument view", () => {
 		vi.useFakeTimers()
 		const controls = createAccessibilityControls(document)
 		const { manager, received } = createFakeManager()
-		const stage = hostedStage(createFocusStage({ manager, doc: document, accessibility: controls }))
+		const stage = hostedStage(
+			createFocusStage({ manager, doc: document, accessibility: controls })
+		)
 
 		stage.open()
 		const scanSelect = stage.element.querySelector<HTMLSelectElement>("#focus-stage-scan")!
@@ -446,7 +454,9 @@ describe("Focus Stage instrument view", () => {
 		vi.useFakeTimers()
 		const controls = createAccessibilityControls(document)
 		const { manager, received } = createFakeManager()
-		const stage = hostedStage(createFocusStage({ manager, doc: document, accessibility: controls }))
+		const stage = hostedStage(
+			createFocusStage({ manager, doc: document, accessibility: controls })
+		)
 
 		stage.open()
 
@@ -512,25 +522,23 @@ describe("WCAG 2.2 document landmarks, skip links, headings, and modal helpers",
 		expect(skipLink?.getAttribute("href")).toBe("#main-content")
 		expect(doc.querySelector("header#action-bar")).not.toBeNull()
 		expect(doc.querySelector("main#main-content h1")).not.toBeNull()
-		expect(doc.querySelectorAll("dialog header h5")).toHaveLength(0)
+		expect(doc.querySelectorAll("dialog")).toHaveLength(0)
 		expect(doc.querySelector("#a11y-shortcuts")).not.toBeNull()
-		expect(doc.querySelector("#export-overlay")?.getAttribute("aria-labelledby")).toBe(
+		expect(doc.querySelector("#export-overlay ui-dialog-title")?.id).toBe(
 			"export-overlay-title"
 		)
 
-		for (const id of [
-			"add-input-overlay-template",
-			"add-output-overlay-template",
-			"add-instrument-overlay-template",
-			"error-overlay-template"
-		]) {
-			const template = doc.getElementById(id) as HTMLTemplateElement
-			const dialog = template.content.querySelector("dialog")!
-			const labelledBy = dialog.getAttribute("aria-labelledby")
-			expect(labelledBy, `${id} dialog aria-labelledby`).toBeTruthy()
+		const template = doc.getElementById("midi-device-connected-template") as HTMLTemplateElement
+		const hosts = [
+			...doc.querySelectorAll("ag-dialog"),
+			...template.content.querySelectorAll("ag-dialog")
+		]
+		expect(hosts.length).toBeGreaterThan(10)
+		for (const host of hosts) {
+			// Every dialog is named by its title, which the component binds to the panel.
 			expect(
-				template.content.getElementById(labelledBy!),
-				`${id} referenced heading exists inside template`
+				host.querySelector(":scope > ui-dialog > ui-dialog-content > ui-dialog-title"),
+				`${host.id || host.className} dialog title`
 			).not.toBeNull()
 		}
 	})

@@ -3,18 +3,22 @@ import type { IAudioOutput } from "audiobus/io/outputs/output-interface"
 import {
 	EVENT_CLICK,
 	EVENT_INPUT,
-	EVENT_CLOSE,
-	EVENT_CANCEL,
 	EVENT_VISIBILITY_CHANGE,
 	EVENT_CHAINS_UPDATED,
 	EVENT_DESTROYED,
 	EVENT_PAGE_HIDE,
-	EVENT_KEY_DOWN,
 	EVENT_POINTER_DOWN,
 	EVENT_POINTER_MOVE,
 	EVENT_POINTER_UP,
 	EVENT_POINTER_CANCEL
 } from "audiobus/events/event-constants"
+import {
+	closeDialog,
+	createDialogGadget,
+	isDialogOpen,
+	onDialogClose,
+	openDialog
+} from "control-surface/dialog"
 import { createMixerChannels } from "./mixer-channel"
 import { isConfigurationUpdate } from "audiobus/io/configuration-events"
 import { createMixerMeter } from "./mixer-meter"
@@ -35,18 +39,13 @@ export function createMixer(manager: IOChainManager, master: GainNode, root: Doc
 	const button = root.querySelector<HTMLButtonElement>("#btn-mixer")!
 	const lifetime = new AbortController()
 	const mixChannels = createMixerChannels([manager.outputMixer, master])
-	const dialog = element("dialog")
-	dialog.id = "mixer-dialog"
-	dialog.className = "mixer-dialog"
-	dialog.setAttribute("aria-labelledby", "mixer-title")
-	const header = element("header")
-	const title = element("h2", "Mixer")
-	title.id = "mixer-title"
-	const close = element("button")
-	close.type = "button"
-	close.className = "btn-close"
-	close.setAttribute("aria-label", "Close Mixer")
-	header.append(title, close)
+	const { host: dialog, content } = createDialogGadget({
+		title: "Mixer",
+		id: "mixer-dialog",
+		className: "mixer-dialog",
+		closeLabel: "Close Mixer",
+		closeOnOutsidePress: false
+	})
 	const channels = element("div")
 	channels.className = "mixer-channels"
 	const hint = element(
@@ -54,7 +53,7 @@ export function createMixer(manager: IOChainManager, master: GainNode, root: Doc
 		"Post-fader RMS levels · peak hold · CLIP badge indicates clipping · meters run only while visible"
 	)
 	hint.className = "mixer-hint"
-	dialog.append(header, channels, hint)
+	content.append(channels, hint)
 	root.body.append(dialog)
 	const states = new WeakMap<object, { muted: boolean; restore: number }>()
 	let strips: { meter: ReturnType<typeof createMixerMeter>; update(): void }[] = []
@@ -62,7 +61,7 @@ export function createMixer(manager: IOChainManager, master: GainNode, root: Doc
 	let rendered: { device: IAudioOutput; name: string; node: AudioNode | undefined }[] = []
 	let frame = 0,
 		previous = 0
-	const visible = () => dialog.open && !dialog.hidden && !root.hidden
+	const visible = () => isDialogOpen(dialog) && !root.hidden
 	const stop = () => {
 		cancelAnimationFrame(frame)
 		frame = previous = 0
@@ -252,22 +251,6 @@ export function createMixer(manager: IOChainManager, master: GainNode, root: Doc
 			return
 		}
 		watching = new AbortController()
-
-		root.addEventListener(
-			EVENT_KEY_DOWN,
-			(event) => {
-				if (
-					event.key === "Escape" &&
-					!event.defaultPrevented &&
-					(!root.activeElement?.closest("dialog") || dialog.contains(root.activeElement))
-				) {
-					event.preventDefault()
-					stop()
-					dialog.close()
-				}
-			},
-			{ signal: watching.signal }
-		)
 		render()
 		frame = requestAnimationFrame(animate)
 	}
@@ -296,28 +279,30 @@ export function createMixer(manager: IOChainManager, master: GainNode, root: Doc
 				root.activeElement instanceof HTMLElement && root.activeElement !== root.body
 					? root.activeElement
 					: button
-			if (!dialog.open) {
-				dialog.showModal()
-			}
+			openDialog(dialog)
 			sync()
-			;(dialog.querySelector<HTMLElement>(".mixer-fader:not(:disabled)") ?? close).focus()
+			// The faders exist only once drawn, so name the first one after the open.
+			openDialog(dialog, content.querySelector<HTMLElement>(".mixer-fader:not(:disabled)"))
 		},
 		{ signal: lifetime.signal }
 	)
-	// Drag the panel by its header; the close button keeps its own click.
-	header.addEventListener(
+	// Drag the panel by its title bar; the close button keeps its own click.
+	content.addEventListener(
 		EVENT_POINTER_DOWN,
 		(event) => {
-			if (event.button !== 0 || (event.target as Element).closest("button")) {
+			const onTitleBar = event
+				.composedPath()
+				.some((node) => node instanceof Element && node.getAttribute("part") === "header")
+			if (!onTitleBar || event.button !== 0 || (event.target as Element).closest("button")) {
 				return
 			}
-			const rect = dialog.getBoundingClientRect()
+			const rect = content.getBoundingClientRect()
 			const offsetX = event.clientX - rect.left
 			const offsetY = event.clientY - rect.top
 			const drag = new AbortController()
-			header.setPointerCapture(event.pointerId)
-			dialog.classList.add("mixer-dragging")
-			header.addEventListener(
+			content.setPointerCapture(event.pointerId)
+			content.classList.add("mixer-dragging")
+			content.addEventListener(
 				EVENT_POINTER_MOVE,
 				(move) => {
 					const view = root.documentElement
@@ -329,37 +314,26 @@ export function createMixer(manager: IOChainManager, master: GainNode, root: Doc
 						Math.max(0, move.clientY - offsetY),
 						view.clientHeight - rect.height
 					)
-					dialog.style.inset = `${Math.max(0, top)}px auto auto ${Math.max(0, left)}px`
+					content.style.inset = `${Math.max(0, top)}px auto auto ${Math.max(0, left)}px`
 				},
 				{ signal: drag.signal }
 			)
 			const end = () => {
 				drag.abort()
-				dialog.classList.remove("mixer-dragging")
+				content.classList.remove("mixer-dragging")
 			}
-			header.addEventListener(EVENT_POINTER_UP, end, { signal: drag.signal })
-			header.addEventListener(EVENT_POINTER_CANCEL, end, { signal: drag.signal })
+			content.addEventListener(EVENT_POINTER_UP, end, { signal: drag.signal })
+			content.addEventListener(EVENT_POINTER_CANCEL, end, { signal: drag.signal })
 			event.preventDefault()
 		},
 		{ signal: lifetime.signal }
 	)
-	close.addEventListener(
-		EVENT_CLICK,
-		() => {
-			stop()
-			dialog.close()
-		},
-		{ signal: lifetime.signal }
-	)
-	dialog.addEventListener(
-		EVENT_CLOSE,
-		() => {
-			stop()
-			restoreFocus()
-		},
-		{ signal: lifetime.signal }
-	)
-	dialog.addEventListener(EVENT_CANCEL, stop, { signal: lifetime.signal })
+	const stopListening = onDialogClose(dialog, () => {
+		stop()
+		// The component has returned focus to the opener by now; the volume panel is closed.
+		setTimeout(restoreFocus)
+	})
+	lifetime.signal.addEventListener("abort", stopListening, { once: true })
 	root.addEventListener(EVENT_VISIBILITY_CHANGE, sync, { signal: lifetime.signal })
 	root.defaultView?.addEventListener(EVENT_PAGE_HIDE, stop, { signal: lifetime.signal })
 	manager.addEventListener(
@@ -379,6 +353,9 @@ export function createMixer(manager: IOChainManager, master: GainNode, root: Doc
 		stop()
 		lifetime.abort()
 		mixChannels.destroy()
+		if (isDialogOpen(dialog)) {
+			closeDialog(dialog)
+		}
 		dialog.remove()
 		button.disabled = true
 	}

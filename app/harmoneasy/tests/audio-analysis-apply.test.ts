@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { loadDialogGadget } from "control-surface/dialog"
 import { alignLoopToBeats } from "../../../packages/audiobus/io/outputs/loop-alignment"
 import { loopSourceBpm } from "../../../packages/audiobus/io/outputs/loop-player-settings"
 import OutputLoopPlayer from "../../../packages/audiobus/io/outputs/output-loop-player"
@@ -346,20 +347,10 @@ describe("analysis dialog plan", () => {
 	})
 })
 
+beforeAll(loadDialogGadget)
+const settled = () => new Promise((resolve) => setTimeout(resolve))
+
 describe("analysis dialog", () => {
-	beforeEach(() => {
-		vi.spyOn(HTMLDialogElement.prototype, "showModal").mockImplementation(function (
-			this: HTMLDialogElement
-		) {
-			this.setAttribute("open", "")
-		})
-		vi.spyOn(HTMLDialogElement.prototype, "close").mockImplementation(function (
-			this: HTMLDialogElement
-		) {
-			this.removeAttribute("open")
-			this.dispatchEvent(new Event("close"))
-		})
-	})
 	const plan = () =>
 		planAnalysis(analysis(), { tempo: tempoControl(98), duration: 10, keyTransformers: 2 })
 	const button = (name: string) =>
@@ -367,8 +358,9 @@ describe("analysis dialog", () => {
 
 	it("labels every choice, explains disabled ones and focuses Apply", async () => {
 		const result = askAnalysisChoices(plan())
-		const dialog = document.querySelector("dialog")!
-		expect(dialog.getAttribute("aria-labelledby")).toBe(dialog.querySelector("h2")!.id)
+		await settled()
+		const dialog = document.querySelector("ui-dialog-content")!
+		expect(dialog.getAttribute("aria-labelledby")).toBe(dialog.querySelector("ui-dialog-title")!.id)
 		expect(dialog.textContent).toContain(
 			"Detected 98 BPM (good confidence) · D minor (strength 0.72)"
 		)
@@ -386,6 +378,7 @@ describe("analysis dialog", () => {
 	})
 	it("resolves with the ticked choices on Apply and removes the dialog", async () => {
 		const result = askAnalysisChoices(plan())
+		await settled()
 		document
 			.querySelectorAll("ui-checkbox")[2]
 			.dispatchEvent(new CustomEvent("checkedchange", { detail: { value: false } }))
@@ -396,17 +389,19 @@ describe("analysis dialog", () => {
 			key: false,
 			harmony: false
 		})
-		expect(document.querySelector("dialog")).toBeNull()
+		expect(document.querySelector("ag-dialog")).toBeNull()
 	})
 	it("resolves with nothing on Dismiss or Escape", async () => {
 		const dismissed = askAnalysisChoices(plan())
+		await settled()
 		button("Keep current settings").click()
 		await expect(dismissed).resolves.toBeUndefined()
 		const escaped = askAnalysisChoices(plan())
-		// Escape cancels the modal dialog, which closes it without a button
-		document.querySelector("dialog")!.close()
+		await settled()
+		// Escape closes the modal dialog without a button
+		document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
 		await expect(escaped).resolves.toBeUndefined()
-		expect(document.querySelector("dialog")).toBeNull()
+		expect(document.querySelector("ag-dialog")).toBeNull()
 	})
 })
 
@@ -611,7 +606,8 @@ describe("shared harmony from the detected key", () => {
 	it("offers only project choices for a recording and applies the selected measurements", async () => {
 		const controls = { ...context(harmonyControl()), isCurrent: () => true }
 		const pending = applyRecordedAnalysis(analysis(), controls)
-		const dialog = document.querySelector("dialog")!
+		await settled()
+		const dialog = document.querySelector("ui-dialog-content")!
 		expect(dialog.textContent).toContain("Measured from the recorded take by Essentia")
 		const boxes = [...dialog.querySelectorAll("ui-checkbox")]
 		expect(boxes).toHaveLength(2)
@@ -713,7 +709,8 @@ describe("shared harmony from the detected key", () => {
 	})
 	it("shows the source in the dialog", async () => {
 		const result = askAnalysisChoices(planAnalysis(analysis(), context(harmonyControl())))
-		expect(document.querySelector("dialog")!.textContent).toContain(
+		await settled()
+		expect(document.querySelector("ui-dialog-content")!.textContent).toContain(
 			"Measured from “groove.wav”"
 		)
 		;[...document.querySelectorAll("button")]
@@ -759,7 +756,7 @@ describe("shared harmony from the detected key", () => {
 	})
 	it("shows the choice in the dialog", async () => {
 		const result = askAnalysisChoices(planAnalysis(analysis(), context(harmonyControl())))
-		const boxes = [...document.querySelectorAll("dialog ui-checkbox")]
+		const boxes = [...document.querySelectorAll("ui-dialog-content ui-checkbox")]
 		expect(boxes).toHaveLength(4)
 		expect(boxes[3].hasAttribute("default-checked")).toBe(false)
 		expect(boxes[3].closest("label")!.textContent).toContain("shared harmony to D minor")

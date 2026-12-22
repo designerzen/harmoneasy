@@ -1,11 +1,13 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it, vi } from "vitest"
-import { createPlayerStart, screenPlayerPreset } from "../source/services/player-start"
+import { afterEach, beforeAll, expect, it, vi } from "vitest"
 import {
-	EVENT_GAMEPAD_CONNECTED,
-	EVENT_DEVICE_LIST_CHANGED,
-	EVENT_CLOSE
-} from "audiobus/events/event-constants"
+	closeDialog,
+	createDialogGadget,
+	loadDialogGadget,
+	openDialog
+} from "control-surface/dialog"
+import { createPlayerStart, screenPlayerPreset } from "../source/services/player-start"
+import { EVENT_GAMEPAD_CONNECTED, EVENT_DEVICE_LIST_CHANGED } from "audiobus/events/event-constants"
 import { sharedWebMidi } from "audiobus/midi/shared-webmidi"
 import type { PresetPage } from "../source/services/preset-page"
 import { requestAppFullscreen } from "../source/services/app-fullscreen"
@@ -15,8 +17,12 @@ vi.mock("audiobus/midi/shared-webmidi", () => ({
 }))
 vi.mock("../source/services/app-fullscreen", () => ({ requestAppFullscreen: vi.fn() }))
 
+beforeAll(loadDialogGadget)
 afterEach(() => {
-	document.querySelector("dialog")?.dispatchEvent(new Event(EVENT_CLOSE))
+	const host = document.querySelector<HTMLElement>("ag-dialog")
+	if (host) {
+		closeDialog(host)
+	}
 	document.body.replaceChildren()
 	vi.unstubAllGlobals()
 	vi.restoreAllMocks()
@@ -29,11 +35,20 @@ const preset = (requires?: string[]) =>
 		catalogue: requires ? { audience: { requires, blurb: "Tap along" } } : undefined
 	}) as PresetPage
 function setup(reload?: () => void) {
-	const dialog = document.createElement("dialog")
-	document.body.append(dialog)
+	const { host, content: dialog } = createDialogGadget({
+		title: "Harmoneasy",
+		mode: "bare",
+		id: "start-dialog",
+		dismissible: false,
+		closeOnOutsidePress: false
+	})
+	document.body.append(host)
 	const start = vi.fn()
-	const player = createPlayerStart(dialog, start, reload)
+	const player = createPlayerStart(host, start, reload)
+	openDialog(host)
+	// The open panel can move out of its host, so the tests hold the panel itself.
 	return {
+		host,
 		dialog,
 		start,
 		player,
@@ -130,7 +145,7 @@ it("asks for a music keyboard from the tap, then re-runs the check", async () =>
 	vi.stubGlobal("navigator", { requestMIDIAccess: vi.fn() })
 	const release = vi.fn()
 	vi.mocked(sharedWebMidi.acquire).mockResolvedValue(release)
-	const { dialog, player } = setup()
+	const { host, dialog, player } = setup()
 	player.setPreset(preset(["midi"]))
 	const keyboard = button(dialog, "Use my music keyboard")
 	expect(shown(keyboard)).toBe(true)
@@ -141,7 +156,7 @@ it("asks for a music keyboard from the tap, then re-runs the check", async () =>
 	sharedWebMidi.dispatchEvent(new Event(EVENT_DEVICE_LIST_CHANGED))
 	expect(dialog.querySelector<HTMLElement>(".player-device")!.hidden).toBe(true)
 	sharedWebMidi.inputs.length = 0
-	dialog.dispatchEvent(new Event(EVENT_CLOSE))
+	closeDialog(host)
 	expect(release).toHaveBeenCalledOnce()
 })
 it("explains a refused MIDI request and keeps the button, also for optional keyboards", async () => {

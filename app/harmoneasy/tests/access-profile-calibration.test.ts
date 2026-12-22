@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { loadDialogGadget } from "control-surface/dialog"
 import { Storage } from "happy-dom"
 import {
 	EVENT_CHANGE,
@@ -171,6 +172,7 @@ describe("Portable Access Profile URLs & classroom seat integration", () => {
 })
 
 describe("Guided calibration dialog & Setup Wizard entry point", () => {
+	beforeAll(loadDialogGadget)
 	beforeEach(() => {
 		vi.useFakeTimers()
 		vi.setSystemTime(new Date("2026-01-01T00:00:00Z"))
@@ -195,11 +197,9 @@ describe("Guided calibration dialog & Setup Wizard entry point", () => {
 			baseUrl: "/",
 			onApply
 		})
-		cal.dialog.showModal = vi.fn(() => cal.dialog.setAttribute("open", ""))
-		cal.dialog.close = vi.fn(() => cal.dialog.removeAttribute("open"))
 		cal.open()
 
-		const tapPad = cal.dialog.querySelector<HTMLButtonElement>("#cal-tap-pad")!
+		const tapPad = document.querySelector<HTMLButtonElement>("#cal-tap-pad")!
 		// Tap 3 times with a fast bounce between taps 1 and 2
 		tapPad.dispatchEvent(new Event(EVENT_POINTER_DOWN))
 		vi.advanceTimersByTime(60)
@@ -214,24 +214,24 @@ describe("Guided calibration dialog & Setup Wizard entry point", () => {
 		tapPad.dispatchEvent(new Event(EVENT_POINTER_UP))
 
 		expect(cal.getProfile().stabilizerEnabled).toBe(true)
-		expect(cal.dialog.querySelector("#cal-tap-result")!.textContent).toContain("Calibrated")
+		expect(document.querySelector("#cal-tap-result")!.textContent).toContain("Calibrated")
 
 		// Hover dwell pad for ~900ms
-		const dwellPad = cal.dialog.querySelector<HTMLButtonElement>("#cal-dwell-pad")!
+		const dwellPad = document.querySelector<HTMLButtonElement>("#cal-dwell-pad")!
 		dwellPad.dispatchEvent(new Event(EVENT_POINTER_OVER))
 		vi.advanceTimersByTime(880)
 		dwellPad.dispatchEvent(new Event(EVENT_POINTER_OUT))
 		expect(cal.getProfile().dwellMs).toBe(900)
 
 		// Set profile label and choose sensory preset
-		const labelInput = cal.dialog.querySelector<HTMLInputElement>("#cal-label")!
+		const labelInput = document.querySelector<HTMLInputElement>("#cal-label")!
 		labelInput.value = "Alex"
 		labelInput.dispatchEvent(new Event(EVENT_INPUT))
-		const sensorySelect = cal.dialog.querySelector<HTMLSelectElement>("#cal-sensory")!
+		const sensorySelect = document.querySelector<HTMLSelectElement>("#cal-sensory")!
 		sensorySelect.value = "deaf-tactile"
 		sensorySelect.dispatchEvent(new Event(EVENT_CHANGE))
 
-		const link = cal.dialog.querySelector<HTMLInputElement>("#cal-url")!.value
+		const link = document.querySelector<HTMLInputElement>("#cal-url")!.value
 		expect(parsePartsUrl(link, "/")).toBeDefined()
 		expect(readAccessProfileFromUrl(link)).toMatchObject({
 			label: "Alex",
@@ -240,7 +240,7 @@ describe("Guided calibration dialog & Setup Wizard entry point", () => {
 			stabilizerEnabled: true
 		})
 
-		cal.dialog
+		document
 			.querySelector<HTMLButtonElement>("#cal-apply")!
 			.dispatchEvent(new Event(EVENT_CLICK))
 		expect(onApply).toHaveBeenCalledWith(
@@ -257,14 +257,12 @@ describe("Guided calibration dialog & Setup Wizard entry point", () => {
 		document.body.append(trigger)
 		const onCalibrate = vi.fn()
 		const wizard = createSetupWizard(trigger, vi.fn(), { onCalibrate })
-		wizard.element.showModal = vi.fn(() => wizard.element.setAttribute("open", ""))
-		wizard.element.close = vi.fn(() => wizard.element.removeAttribute("open"))
 		trigger.click()
 		for (let step = 0; step < 3; step++) {
-			wizard.element.querySelector<HTMLButtonElement>("[data-next]")!.click()
+			document.querySelector<HTMLButtonElement>("[data-next]")!.click()
 		}
 
-		const calBtn = wizard.element.querySelector<HTMLButtonElement>("[data-wizard-calibrate]")
+		const calBtn = document.querySelector<HTMLButtonElement>("[data-wizard-calibrate]")
 		expect(calBtn).not.toBeNull()
 		calBtn!.click()
 		expect(onCalibrate).toHaveBeenCalledOnce()

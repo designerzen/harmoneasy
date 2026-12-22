@@ -1,5 +1,11 @@
-import { EVENT_CLOSE, EVENT_KEY_DOWN } from "audiobus/events/event-constants"
-import { captureFocusReturn } from "../../libs/dialog-utils"
+import { EVENT_KEY_DOWN } from "audiobus/events/event-constants"
+import {
+	closeDialog,
+	createDialogGadget,
+	isDialogOpen,
+	onDialogClose,
+	openDialog
+} from "control-surface/dialog"
 import { createDevicePicker } from "./DevicePicker"
 import { createTransformerPicker } from "./Transformers"
 import type AbstractInput from "audiobus/io/inputs/abstract-input"
@@ -7,7 +13,6 @@ import type { IAudioOutput } from "audiobus/io/outputs/output-interface"
 import type { Transformer } from "audiobus/io/transformers/abstract-transformer"
 import type { ChainUIContext } from "./chain-ui-context"
 import { element, type NativeView } from "./dom"
-import { createPickerHeader } from "./picker-header"
 
 function createPickerDialog(
 	title: string,
@@ -19,45 +24,50 @@ function createPickerDialog(
 		close: () => void
 	) => NativeView
 ) {
-	const restoreFocus = captureFocusReturn()
-	const dialog = element("dialog", `${className} nodrag nopan nowheel`)
-	dialog.setAttribute("aria-label", title)
-	dialog.setAttribute("closedby", "any")
-	const { header, titleBar } = createPickerHeader(title)
+	const gadget = createDialogGadget({
+		title,
+		className: `${className} nodrag nopan nowheel`,
+		closeLabel: cancelLabel
+	})
+	const { host: dialog } = gadget
+	// The global switch and the search and filter row stay in view above the scrolling results.
+	const header = element("header", "picker-header")
+	const titleBar = element("div", "picker-title-bar")
+	header.append(titleBar)
 	const content = element("div", "dialog-content")
 	// Trying a choice shows its play and add bar here, pinned below the list.
 	const footer = element("footer", "picker-footer")
-	const picker = createPicker({ header, titleBar, footer }, () => dialog.close())
+	footer.slot = "footer"
+	const picker = createPicker({ header, titleBar, footer }, () => closeDialog(dialog))
 	content.append(picker.element)
-	const form = element("form")
-	form.method = "dialog"
-	const cancel = element("button", "btn-close")
-	cancel.type = "submit"
-	cancel.title = "Cancel"
-	cancel.setAttribute("aria-label", cancelLabel)
-	form.append(cancel)
-	dialog.append(header, content, footer, form)
-	const stopPropagation = (event: Event) => event.stopPropagation()
-	dialog.addEventListener(EVENT_KEY_DOWN, stopPropagation)
+	gadget.content.append(header, content, footer)
+	// Typing in the picker must not reach the app's shortcuts, but Escape still closes the dialog.
+	const stopPropagation = (event: KeyboardEvent) => {
+		if (event.key !== "Escape") {
+			event.stopPropagation()
+		}
+	}
+	gadget.content.addEventListener(EVENT_KEY_DOWN, stopPropagation)
 	let destroyed = false
 	const destroy = () => {
 		if (destroyed) {
 			return
 		}
 		destroyed = true
-		dialog.removeEventListener(EVENT_CLOSE, closed)
-		dialog.removeEventListener(EVENT_KEY_DOWN, stopPropagation)
+		stopListening()
+		if (isDialogOpen(dialog)) {
+			closeDialog(dialog)
+		}
+		gadget.content.removeEventListener(EVENT_KEY_DOWN, stopPropagation)
 		picker.destroy()
 		dialog.remove()
 	}
-	const closed = () => {
+	const stopListening = onDialogClose(dialog, () => {
 		destroy()
-		restoreFocus()
 		onClose()
-	}
-	dialog.addEventListener(EVENT_CLOSE, closed)
+	})
 	document.body.append(dialog)
-	dialog.showModal()
+	openDialog(dialog)
 	return { element: dialog, destroy }
 }
 export function createDeviceDialog(

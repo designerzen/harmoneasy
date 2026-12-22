@@ -1,26 +1,49 @@
 @use "./contrast" as *;
 #start-dialog {
-	width: 100%;
-	min-width: 0;
-	max-width: 100%;
-	height: 100dvh;
-	max-height: 100dvh;
-	margin: 0;
-	padding: 0;
-	inset: 0;
-	border: 0;
-	border-radius: 0;
-	background: var(--col-bg);
-	color: var(--col-fg);
-	overflow: auto;
-	overscroll-behavior: contain;
-	scrollbar-gutter: stable;
-	font-size: var(--text-lg);
-	line-height: 1.55;
 	--start-gutter: clamp(1.25rem, 5vw, 4rem);
-	&[open] {
+	// The page paints this open before the gadget is defined, then upgrades it in place, so the
+	// full-screen panel is styled by what it is rather than by whether it has upgraded.
+	ui-dialog-content {
+		position: fixed;
+		inset: 0;
+		z-index: 9009;
 		display: flex;
 		flex-direction: column;
+		width: 100%;
+		min-width: 0;
+		max-width: 100%;
+		height: 100dvh;
+		max-height: 100dvh;
+		margin: 0;
+		padding: 0;
+		transform: none;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+		@include readable(var(--col-bg));
+		overflow: auto;
+		overscroll-behavior: contain;
+		scrollbar-gutter: stable;
+		font-size: var(--text-lg);
+		line-height: 1.55;
+		overflow-wrap: normal;
+	}
+	// Once upgraded the page lives in the body part, which must add nothing of its own.
+	ui-dialog-content::part(body) {
+		flex: 1 0 auto;
+		display: flex;
+		flex-direction: column;
+		gap: 0;
+		overflow-wrap: normal;
+	}
+	// The title names the dialog for assistive tech only, before and after the upgrade.
+	&:not(:defined) ui-dialog-title {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 	*,
 	*::before,

@@ -8,7 +8,6 @@ import {
 import {
 	EVENT_CLICK,
 	EVENT_CHANGE,
-	EVENT_CLOSE,
 	EVENT_ABORT,
 	EVENT_DRAG_OVER,
 	EVENT_DRAG_LEAVE,
@@ -16,6 +15,13 @@ import {
 } from "audiobus/events/event-constants"
 
 import { MAX_AUDIO_LOOP_BYTES } from "audiobus/io/media/audio-limits"
+import {
+	closeDialog,
+	createDialogGadget,
+	isDialogOpen,
+	onDialogClose,
+	openDialog
+} from "control-surface/dialog"
 
 type ImportKind = ImportFormat["kind"]
 
@@ -68,7 +74,7 @@ export function installImportMenu(
 	trigger: HTMLElement,
 	receive: (file: File) => void,
 	signal: AbortSignal
-): HTMLDialogElement {
+): HTMLElement {
 	const make = <K extends keyof HTMLElementTagNameMap>(
 		tag: K,
 		className?: string,
@@ -84,31 +90,15 @@ export function installImportMenu(
 		return element
 	}
 
-	const dialog = root.createElement("dialog")
-	dialog.id = "import-file-dialog"
-	dialog.className = "file-dialog"
+	const { host: dialog, content } = createDialogGadget({
+		title: "Import files",
+		id: "import-file-dialog"
+	})
 	dialog.dataset.importMenu = ""
-	dialog.setAttribute("closedby", "any")
-	dialog.setAttribute("aria-labelledby", "import-file-title")
-	dialog.setAttribute("aria-describedby", "import-file-description")
-
-	const header = make("header"),
-		title = make("h2", undefined, "Import files"),
-		description = make(
-			"p",
-			"file-dialog-lede",
-			"Bring in music, audio loops, instruments and soundfonts. Each file is checked by its contents, so it loads in the right place even if it has been renamed."
-		)
-	title.id = "import-file-title"
-	description.id = "import-file-description"
-	header.append(title, description)
-
-	const closeForm = make("form"),
-		closeIcon = make("button", "btn-close close-icon")
-	closeForm.method = "dialog"
-	closeIcon.type = "submit"
-	closeIcon.setAttribute("aria-label", "Close")
-	closeForm.append(closeIcon)
+	const description = root.createElement("ui-dialog-description")
+	description.className = "file-dialog-lede"
+	description.textContent =
+		"Bring in music, audio loops, instruments and soundfonts. Each file is checked by its contents, so it loads in the right place even if it has been renamed."
 
 	// Drop zone: the whole dialog accepts drops, this panel shows where and how.
 	const input = make("input")
@@ -192,7 +182,7 @@ export function installImportMenu(
 	}
 	details.append(summary, formats, scope)
 
-	const footer = make("footer"),
+	const footer = make("footer", "file-dialog-footer"),
 		status = make("p", "file-dialog-status", "No files selected."),
 		cancel = make("button", "secondary", "Cancel"),
 		load = make("button", "primary", "Import files")
@@ -200,9 +190,10 @@ export function installImportMenu(
 	cancel.type = "button"
 	load.type = "button"
 	load.disabled = true
+	footer.slot = "footer"
 	footer.append(status, cancel, load)
 
-	dialog.append(header, closeForm, zone, queue, guide, details, footer)
+	content.append(description, zone, queue, guide, details, footer)
 	root.body.append(dialog)
 
 	let generation = 0
@@ -289,14 +280,12 @@ export function installImportMenu(
 	trigger.addEventListener(
 		EVENT_CLICK,
 		() => {
-			if (!dialog.open) {
-				dialog.showModal()
-			}
+			openDialog(dialog)
 		},
 		{ signal }
 	)
 	browse.addEventListener(EVENT_CLICK, () => input.click(), { signal })
-	cancel.addEventListener(EVENT_CLICK, () => dialog.close(), { signal })
+	cancel.addEventListener(EVENT_CLICK, () => closeDialog(dialog), { signal })
 	input.addEventListener(
 		EVENT_CHANGE,
 		() => {
@@ -342,23 +331,23 @@ export function installImportMenu(
 				return
 			}
 			const selected = ready.slice()
-			dialog.close()
+			closeDialog(dialog)
 			selected.forEach((file) => receive(file))
 		},
 		{ signal }
 	)
-	dialog.addEventListener(
-		EVENT_CLOSE,
-		() => {
-			delete dialog.dataset.dragging
-			reset()
-		},
-		{ signal }
-	)
+	const stopListening = onDialogClose(dialog, () => {
+		delete dialog.dataset.dragging
+		reset()
+	})
 	signal.addEventListener(
 		EVENT_ABORT,
 		() => {
 			generation++
+			stopListening()
+			if (isDialogOpen(dialog)) {
+				closeDialog(dialog)
+			}
 			dialog.remove()
 		},
 		{ once: true }

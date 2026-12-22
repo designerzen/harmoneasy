@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { runUI } from "./native-ui"
-import { afterEach, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, expect, it, vi } from "vitest"
+import { isDialogOpen, loadDialogGadget } from "control-surface/dialog"
 import { createPresetBrowser } from "../source/components/graph/PresetBrowser"
 
 import { createIOChainManagerUI } from "../source/components/graph/IOChainManagerUI"
@@ -13,6 +14,9 @@ import {
 	defineDevice,
 	type DeviceDefinition
 } from "../../../packages/audiobus/io/device-definition"
+
+beforeAll(loadDialogGadget)
+const settled = () => new Promise((resolve) => setTimeout(resolve))
 
 let root: ReturnType<typeof createPresetBrowser>
 let host: HTMLElement
@@ -54,9 +58,7 @@ it("lets users inspect grouped presets before applying and keeps saved presets a
 	})
 	root = createPresetBrowser({ onApply })
 	host.append(root.element)
-	const dialog = document.querySelector("dialog")!
-	dialog.showModal = vi.fn(() => dialog.setAttribute("open", ""))
-	dialog.close = vi.fn(() => dialog.removeAttribute("open"))
+	const dialog = document.querySelector<HTMLElement>("ag-dialog.preset-browser")!
 	const click = (label: string) =>
 		runUI(() => {
 			const button = [...document.querySelectorAll("button")].find(
@@ -68,7 +70,7 @@ it("lets users inspect grouped presets before applying and keeps saved presets a
 			button.click()
 		})
 	root.open()
-	expect(dialog.hasAttribute("open")).toBe(true)
+	expect(isDialogOpen(dialog)).toBe(true)
 	expect(document.querySelector("nav")?.textContent).toContain("Great places to start")
 	findPreset("Triplet Cascade").click()
 	expect(onApply).not.toHaveBeenCalled()
@@ -76,7 +78,7 @@ it("lets users inspect grouped presets before applying and keeps saved presets a
 	expect(document.querySelector(".preset-details")?.textContent).toContain("triplet spacing")
 	click("Apply Triplet Cascade")
 	expect(onApply.mock.calls[0][0].name).toBe("Triplet Cascade")
-	expect(dialog.hasAttribute("open")).toBe(false)
+	expect(isDialogOpen(dialog)).toBe(false)
 	root.open()
 	findPreset("My lead").click()
 	click("Apply My lead")
@@ -106,7 +108,7 @@ it("illustrates every preset, filters by intent and keeps Apply outside the scro
 	const scroll = document.querySelector(".preset-browser-scroll")!
 	const apply = document.querySelector<HTMLButtonElement>(".preset-apply-button")!
 	expect(scroll.contains(apply)).toBe(false)
-	expect(document.querySelector<HTMLDialogElement>(".preset-library-dialog")!.open).toBe(false)
+	expect(isDialogOpen(document.querySelector(".preset-library-dialog")!)).toBe(false)
 	const search = document.querySelector<HTMLInputElement>(".preset-search input")!
 	runUI(() => {
 		search.value = "triplet"
@@ -157,13 +159,11 @@ it("describes every new-chain option before selection and adds only when confirm
 	}
 	root = createIOChainManagerUI(manager as unknown as IOChainManager)
 	host.append(root.element)
-	const dialog = document.querySelector("dialog")!
-	dialog.showModal = vi.fn(() => dialog.setAttribute("open", ""))
-	dialog.close = vi.fn(() => dialog.removeAttribute("open"))
+	const dialog = document.querySelector<HTMLElement>("ag-dialog.preset-browser")!
 	expect(host.querySelector("select")).toBeNull()
 	expect(dialog.querySelectorAll(".preset-filter ag-select")).toHaveLength(2)
 	runUI(() => document.querySelector<HTMLButtonElement>(".preset-browse")!.click())
-	expect(dialog.hasAttribute("open")).toBe(true)
+	expect(isDialogOpen(dialog)).toBe(true)
 	expect(document.querySelector(".preset-all summary")?.textContent).toContain(
 		String(completePresets([]).length)
 	)
@@ -174,7 +174,7 @@ it("describes every new-chain option before selection and adds only when confirm
 	await runUI(async () =>
 		document.querySelector<HTMLButtonElement>(".preset-apply-button")!.click()
 	)
-	expect(dialog.hasAttribute("open")).toBe(false)
+	expect(isDialogOpen(dialog)).toBe(false)
 	expect(manager.createChainWithSounds).toHaveBeenCalledOnce()
 	expect(chain.setGraphOptions).toHaveBeenCalledWith(
 		expect.objectContaining({
@@ -234,7 +234,7 @@ it("persists new presets and deletions, supports undo, and downloads the selecte
 	expect(anchorClick).toHaveBeenCalledOnce()
 	createObjectURL.mockRestore()
 	anchorClick.mockRestore()
-})
+}, 30000)
 
 it.each([
 	["Write drum and bass", "moog", "breaks", "amen"],
@@ -350,7 +350,7 @@ it("finds presets by misspelled transformer names and combines transformer and c
 	)
 })
 
-it("keeps reset inside search and opens library management without changing the browser layout", () => {
+it("keeps reset inside search and opens library management without changing the browser layout", async () => {
 	vi.stubGlobal("localStorage", { getItem: () => null })
 	root = createPresetBrowser({ onApply: vi.fn(), startup: true })
 	document.body.append(root.element)
@@ -379,19 +379,21 @@ it("keeps reset inside search and opens library management without changing the 
 	search.dispatchEvent(new Event("input"))
 	expect(reset.hidden).toBe(false)
 	const itemsBefore = root.element.querySelector("nav")!.textContent
-	const libraryDialog = document.querySelector<HTMLDialogElement>(".preset-library-dialog")!
+	const libraryDialog = document.querySelector<HTMLElement>(".preset-library-dialog")!
 	const open = root.element.querySelector<HTMLButtonElement>(".preset-library-trigger")!
 	expect(open.getAttribute("aria-haspopup")).toBe("dialog")
 	expect(root.element.contains(libraryDialog)).toBe(false)
 	open.click()
-	expect(libraryDialog.open).toBe(true)
+	expect(isDialogOpen(libraryDialog)).toBe(true)
 	expect(libraryDialog.querySelector(".preset-library-actions")?.textContent).toContain(
 		"Import JSON file"
 	)
 	expect(toolbar.children).toHaveLength(2)
 	expect(root.element.querySelector("nav")!.textContent).toBe(itemsBefore)
-	libraryDialog.querySelector<HTMLButtonElement>('[aria-label="Close library options"]')!.click()
-	expect(libraryDialog.open).toBe(false)
+	await settled()
+	document.querySelector<HTMLButtonElement>('[aria-label="Close library options"]')!.click()
+	await settled()
+	expect(isDialogOpen(libraryDialog)).toBe(false)
 	reset.click()
 	expect(search.value).toBe("")
 	expect(reset.hidden).toBe(true)

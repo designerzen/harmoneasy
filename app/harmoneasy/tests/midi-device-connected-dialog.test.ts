@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs"
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest"
+import { closeDialog, isDialogOpen, loadDialogGadget } from "control-surface/dialog"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
 import {
 	chooseChainsForMidiDevice,
@@ -21,11 +22,12 @@ const chain = (name: string) => ({
 	outputs: [{ name: "Synth" }]
 })
 const manager = (chains: ReturnType<typeof chain>[]) => ({ chains }) as unknown as IOChainManager
-const dialog = () => document.querySelector<HTMLDialogElement>("dialog")!
+const dialog = () => document.querySelector<HTMLElement>("ag-dialog")!
 const add = () => document.querySelector<HTMLButtonElement>("#midi-device-add")!
 const choices = () => [...document.querySelectorAll<HTMLInputElement>(".midi-chain-option input")]
 const all = () => document.querySelector<HTMLInputElement>(".midi-chain-all input")!
 
+beforeAll(loadDialogGadget)
 beforeEach(() => {
 	const page = new DOMParser().parseFromString(readFileSync("index.html", "utf8"), "text/html")
 	document.body.append(page.querySelector("#midi-device-connected-template")!.cloneNode(true))
@@ -47,12 +49,12 @@ it("selects an arbitrary subset without closing and only adds on confirmation", 
 	expect(document.querySelectorAll(".midi-chain-option img")).toHaveLength(3)
 	choices()[0].click()
 	choices()[2].click()
-	expect(dialog().open).toBe(true)
+	expect(isDialogOpen(dialog())).toBe(true)
 	expect(all().indeterminate).toBe(true)
 	expect(add().textContent).toBe("Add to 2 chains")
 	add().click()
 	expect(await result).toEqual([chains[0], chains[2]])
-	expect(document.querySelector("dialog")).toBeNull()
+	expect(document.querySelector("ag-dialog")).toBeNull()
 })
 
 it("toggles all and clears selection, disabling confirmation", async () => {
@@ -63,7 +65,7 @@ it("toggles all and clears selection, disabling confirmation", async () => {
 	all().click()
 	expect(choices().some((input) => input.checked)).toBe(false)
 	expect(add().disabled).toBe(true)
-	dialog().close()
+	closeDialog(dialog())
 	expect(await result).toEqual([])
 })
 
@@ -87,12 +89,12 @@ it("excludes chains destroyed while the dialog is open", async () => {
 
 it("does not open a dialog when there are no live chains", async () => {
 	expect(await chooseChainsForMidiDevice(manager([]), device)).toEqual([])
-	expect(document.querySelector("dialog")).toBeNull()
+	expect(document.querySelector("ag-dialog")).toBeNull()
 })
 it("adds to the only chain without a dialog by default", async () => {
 	const lead = chain("Lead")
 	expect(await chooseChainsForMidiDevice(manager([lead]), device)).toEqual([lead])
-	expect(document.querySelector("dialog")).toBeNull()
+	expect(document.querySelector("ag-dialog")).toBeNull()
 })
 
 it("adds to the active chain without a dialog in player mode, even with several chains", async () => {
@@ -100,12 +102,12 @@ it("adds to the active chain without a dialog in player mode, even with several 
 	const chains = [chain("Lead"), chain("Bass")]
 	const active = { ...manager(chains), activeChain: chains[1] } as unknown as IOChainManager
 	expect(await chooseChainsForMidiDevice(active, device)).toEqual([chains[1]])
-	expect(document.querySelector("dialog")).toBeNull()
+	expect(document.querySelector("ag-dialog")).toBeNull()
 })
 
 it("still asks with several chains outside player mode", async () => {
 	const result = chooseChainsForMidiDevice(manager([chain("Lead"), chain("Bass")]), device)
-	expect(dialog().open).toBe(true)
-	dialog().close()
+	expect(isDialogOpen(dialog())).toBe(true)
+	closeDialog(dialog())
 	expect(await result).toEqual([])
 })

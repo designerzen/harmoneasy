@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, expect, it, vi } from "vitest"
+import { loadDialogGadget, OPEN_DIALOG } from "control-surface/dialog"
 import {
 	EVENT_CHAINS_UPDATED,
 	EVENT_CONFIGURATION_CHANGED,
@@ -197,7 +198,10 @@ it("restores solo state, follows active chains, and releases removed graphs and 
 	expect(graphs.get("two")!.update).toHaveBeenCalledTimes(updates)
 })
 
-it("saves from the chain menu and offers overwrite or rename for duplicate names", () => {
+beforeAll(loadDialogGadget)
+const settled = () => new Promise((resolve) => setTimeout(resolve))
+
+it("saves from the chain menu and offers overwrite or rename for duplicate names", async () => {
 	const { manager } = mount()
 	const storage = new Map<string, string>()
 	vi.stubGlobal("localStorage", {
@@ -213,22 +217,27 @@ it("saves from the chain menu and offers overwrite or rename for duplicate names
 	].find((item) => item.textContent === "Save as a preset")!
 	expect(action.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true")
 	expect(panel.querySelector(".save-preset")).toBeNull()
-	const open = () => {
+	const open = async () => {
 		trigger.click()
 		action.click()
-		return document.querySelector<HTMLDialogElement>(".save-preset-dialog[open]")!
+		await settled()
+		return document.querySelector<HTMLElement>(OPEN_DIALOG)!
 	}
-	const submit = (dialog: HTMLDialogElement) =>
+	const submit = (dialog: HTMLElement) =>
 		dialog.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }))
-	let dialog = open()
+	const isOpen = async () => {
+		await settled()
+		return document.querySelector(OPEN_DIALOG) !== null
+	}
+	let dialog = await open()
 	expect(dialog.querySelector("input")!.value).toBe("one")
 	submit(dialog)
-	expect(dialog.open).toBe(false)
+	expect(await isOpen()).toBe(false)
 	const original = readPresets().find((item) => item.name === "one")!
 	chain.options.graphLayout = "horizontal"
-	dialog = open()
+	dialog = await open()
 	submit(dialog)
-	expect(dialog.open).toBe(true)
+	expect(await isOpen()).toBe(true)
 	expect(dialog.querySelector('[type="submit"]')!.textContent).toBe("Overwrite")
 	expect(readPresets().find((item) => item.id === original.id)?.options?.graphLayout).toBe(
 		"vertical"
@@ -237,7 +246,7 @@ it("saves from the chain menu and offers overwrite or rename for duplicate names
 	expect(readPresets().find((item) => item.id === original.id)?.options?.graphLayout).toBe(
 		"horizontal"
 	)
-	dialog = open()
+	dialog = await open()
 	submit(dialog)
 	Array.from(dialog.querySelectorAll("button"))
 		.find((item) => item.textContent === "Rename")!
@@ -249,13 +258,13 @@ it("saves from the chain menu and offers overwrite or rename for duplicate names
 	submit(dialog)
 	expect(readPresets().find((item) => item.name === "Another preset")).toBeDefined()
 	expect(readPresets().filter((item) => item.name === "one")).toHaveLength(1)
-	expect(dialog.open).toBe(false)
-	dialog = open()
+	expect(await isOpen()).toBe(false)
+	dialog = await open()
 	submit(dialog)
 	Array.from(dialog.querySelectorAll("button"))
 		.find((item) => item.textContent === "Cancel")!
 		.click()
-	expect(dialog.open).toBe(false)
+	expect(await isOpen()).toBe(false)
 	expect(
 		readPresets().filter((item) => ["one", "Another preset"].includes(item.name))
 	).toHaveLength(2)

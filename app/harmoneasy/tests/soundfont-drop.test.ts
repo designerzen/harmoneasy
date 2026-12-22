@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest"
+import { closeDialog, loadDialogGadget } from "control-surface/dialog"
 import { createMediaImporter } from "../source/services/media-import"
 import { detectImportFile } from "../../../packages/audiobus/importers/file-import"
 
@@ -36,13 +37,16 @@ beforeEach(() => {
 		addDevice: vi.fn()
 	}
 })
-afterEach(() => document.querySelectorAll("dialog").forEach((dialog) => dialog.remove()))
+beforeAll(loadDialogGadget)
+afterEach(() => document.querySelectorAll("ag-dialog").forEach((dialog) => dialog.remove()))
 
 const dialogReady = async () => {
 	for (let i = 0; i < 20 && !document.querySelector("#soundfont-dialog"); i++) {
 		await new Promise((resolve) => setTimeout(resolve, 0))
 	}
-	return document.querySelector<HTMLDialogElement>("#soundfont-dialog")!
+	await new Promise((resolve) => setTimeout(resolve))
+	// The open panel can leave its host, so work with the panel itself.
+	return document.querySelector<HTMLElement>("ui-dialog-content")!
 }
 const button = (dialog: HTMLElement, text: string) =>
 	[...dialog.querySelectorAll("button")].find((item) => item.textContent === text)!
@@ -112,8 +116,8 @@ it("changes nothing when the dialog is cancelled", async () => {
 	manager.chains = [{ options: {}, outputs: [existing] }]
 	manager.activeChain = manager.chains[0]
 	const loading = createMediaImporter(manager)(soundfont("Keys.sf2"))
-	const dialog = await dialogReady()
-	dialog.close()
+	await dialogReady()
+	closeDialog(document.querySelector<HTMLElement>("#soundfont-dialog")!)
 	await loading
 	expect(existing.setSoundFont).not.toHaveBeenCalled()
 	expect(manager.addDevice).not.toHaveBeenCalled()

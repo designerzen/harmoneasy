@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { runUI } from "./native-ui"
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest"
+import { OPEN_DIALOG, loadDialogGadget } from "control-surface/dialog"
 import { createChainSidebar } from "../source/components/graph/ChainSidebar"
 import { createTransformerPicker } from "../source/components/graph/Transformers"
 import { createDeviceDialog } from "../source/components/graph/DeviceDialog"
@@ -64,6 +65,12 @@ const context = {
 		discardDevice() {}
 	})
 } as any
+beforeAll(loadDialogGadget)
+/** A dialog's panel shows a moment after it opens, and may leave its host while open. */
+const openPanel = async () => {
+	await new Promise((resolve) => setTimeout(resolve))
+	return document.querySelector<HTMLElement>(OPEN_DIALOG)!
+}
 /** Confirm the trial a dialog card opened */
 const addTried = () =>
 	runUI(async () => document.querySelector<HTMLButtonElement>(".audition-commit")!.click())
@@ -323,20 +330,10 @@ it.each(["input", "output"] as const)(
 	"uses the grouped picker and dropdown in the %s dialog",
 	async (direction) => {
 		outputCatalogue()
-		const show = vi
-			.spyOn(HTMLDialogElement.prototype, "showModal")
-			.mockImplementation(function () {
-				this.setAttribute("open", "")
-			})
-		const close = vi
-			.spyOn(HTMLDialogElement.prototype, "close")
-			.mockImplementation(function () {
-				this.removeAttribute("open")
-			})
-		await runUI(async () => mount(createDeviceDialog(context, { direction, onClose: vi.fn() })))
-		const dialog = document.querySelector("dialog")!
-		expect(show).toHaveBeenCalledOnce()
-		expect(dialog.getAttribute("aria-label")).toBe(
+		const onClose = vi.fn()
+		await runUI(async () => mount(createDeviceDialog(context, { direction, onClose })))
+		const dialog = await openPanel()
+		expect(dialog.querySelector("ui-dialog-title")?.textContent).toBe(
 			`Add new ${direction === "input" ? "input" : "output"}`
 		)
 		await selectFilter(
@@ -352,9 +349,11 @@ it.each(["input", "output"] as const)(
 		)
 		await runUI(async () => cards[0].click())
 		expect(direction === "input" ? mocks.input : mocks.instrument).toHaveBeenCalled()
-		expect(close).not.toHaveBeenCalled()
+		expect(onClose).not.toHaveBeenCalled()
 		await addTried()
-		expect(close).toHaveBeenCalledOnce()
+		await openPanel()
+		expect(document.querySelector(OPEN_DIALOG)).toBeNull()
+		expect(onClose).toHaveBeenCalledOnce()
 	}
 )
 
@@ -384,7 +383,7 @@ it.each(["input", "output"] as const)(
 		const factory = direction === "input" ? mocks.input : mocks.output
 		factory.mockResolvedValue(created)
 		await runUI(async () => mount(createDeviceDialog(context, { direction, onClose: vi.fn() })))
-		const dialog = document.querySelector("dialog")!
+		const dialog = await openPanel()
 		const expectedName = direction === "input" ? "MiniLab 3" : "reface CS"
 		const card = [...dialog.querySelectorAll<HTMLButtonElement>(".grid-item")].find(
 			(button) => button.querySelector(".item-name")?.textContent === expectedName
@@ -437,7 +436,7 @@ it.each(["input", "output"] as const)(
 		mocks.midi.inputs = []
 		mocks.midi.outputs = []
 		await runUI(async () => mount(createDeviceDialog(context, { direction, onClose: vi.fn() })))
-		const dialog = document.querySelector("dialog")!
+		const dialog = await openPanel()
 		expect(dialog.textContent).toContain(`No MIDI ${direction} devices connected.`)
 		expect(
 			[...dialog.querySelectorAll(".item-name")].some(
@@ -482,7 +481,7 @@ it.each(["input", "output"] as const)(
 		).toBe(false)
 		// A successful selection closes and disposes the native picker. Reopening reads the latest ports.
 		await runUI(async () => mount(createDeviceDialog(context, { direction, onClose: vi.fn() })))
-		expect(document.querySelector("dialog")!.textContent).toContain(
+		expect(document.querySelector(OPEN_DIALOG)!.textContent).toContain(
 			`No MIDI ${direction} devices connected.`
 		)
 	}
@@ -501,7 +500,7 @@ it("cleans up a MIDI device disconnected during creation and keeps the dialog av
 	await runUI(async () =>
 		mount(createDeviceDialog(context, { direction: "output", onClose: vi.fn() }))
 	)
-	const dialog = document.querySelector("dialog")!
+	const dialog = await openPanel()
 	const card = [...dialog.querySelectorAll<HTMLButtonElement>(".grid-item")].find(
 		(button) => button.querySelector(".item-name")?.textContent === "MIDI output"
 	)!
@@ -511,7 +510,7 @@ it("cleans up a MIDI device disconnected during creation and keeps the dialog av
 	)
 	expect(mocks.addDevice).not.toHaveBeenCalled()
 	expect(destroy).toHaveBeenCalledOnce()
-	expect(dialog.open).toBe(true)
+	expect(document.querySelector(OPEN_DIALOG)).not.toBeNull()
 })
 
 it("filters transformer groups in both the sidebar and dialog", async () => {
@@ -736,7 +735,7 @@ it("discovers input categories from registry metadata and clears combined fuzzy 
 	await runUI(async () =>
 		mount(createDeviceDialog(context, { direction: "input", onClose: vi.fn() }))
 	)
-	const dialog = document.querySelector("dialog")!
+	const dialog = await openPanel()
 	const category = [...dialog.querySelectorAll<HTMLOptionElement>("option")].find(
 		(item) => item.value === "category:device"
 	)

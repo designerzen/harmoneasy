@@ -116,20 +116,6 @@ try {
 	await trigger.click()
 	await page.getByRole("button", { name: "Outside", exact: true }).click()
 	assert.equal(await trigger.getAttribute("aria-expanded"), "false")
-	assert.equal(
-		await page.evaluate(() => {
-			const dialog = document.createElement("dialog")
-			dialog.textContent = "Modal check"
-			document.body.append(dialog)
-			dialog.showModal()
-			const blur = getComputedStyle(dialog, "::backdrop").backdropFilter
-			dialog.close()
-			dialog.remove()
-			return blur
-		}),
-		"blur(20px)",
-		"Real modal dialogs retain their backdrop"
-	)
 	assert.deepEqual(errors, [])
 	console.log(
 		JSON.stringify({

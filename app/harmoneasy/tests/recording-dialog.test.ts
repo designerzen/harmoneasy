@@ -4,7 +4,8 @@ import type IOChainManager from "../../../packages/audiobus/io/IO-chain-manager"
 import { EVENT_CHAINS_UPDATED } from "../../../packages/audiobus/events/event-constants"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest"
+import { isDialogOpen, loadDialogGadget } from "control-surface/dialog"
 import { RECORDING_STATE_CHANGED } from "../../../packages/audiobus/io/recording/recording-format"
 import { createRecordingControls } from "../source/services/recording-dialog"
 
@@ -50,6 +51,7 @@ vi.mock("../../../packages/audiobus/io/recording/audio-recording", () => ({
 
 const button = (id: string) => document.querySelector<HTMLButtonElement>(`#${id}`)!
 const status = () => document.querySelector("#recording-status")!.textContent
+beforeAll(loadDialogGadget)
 let createURL: ReturnType<typeof vi.spyOn>
 let revokeURL: ReturnType<typeof vi.spyOn>
 beforeEach(() => {
@@ -91,7 +93,7 @@ it("flashes only while recording and opens a playable take on stop", async () =>
 	expect(button("btn-record").classList.contains("is-recording")).toBe(false)
 	expect(clock.classList.contains("is-recording")).toBe(false)
 	expect(document.activeElement).toBe(button("recording-save"))
-	expect(document.querySelector<HTMLDialogElement>("#recording-dialog")!.open).toBe(true)
+	expect(isDialogOpen(document.querySelector<HTMLElement>("#recording-dialog")!)).toBe(true)
 	expect(document.querySelector<HTMLAudioElement>("#recording-playback")!.src).toBe("blob:take")
 	expect(createURL).toHaveBeenCalled()
 	button("recording-close").click()

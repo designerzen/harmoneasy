@@ -1,7 +1,13 @@
 import type IOChainManager from "audiobus/io/IO-chain-manager"
 import type { TransformerPreset, PresetSetup, PresetLibrary } from "audiobus/io/preset-library"
 import {
-	EVENT_CLOSE,
+	closeDialog,
+	createDialogGadget,
+	isDialogOpen,
+	onDialogClose,
+	openDialog
+} from "control-surface/dialog"
+import {
 	EVENT_CHECKED_CHANGE,
 	EVENT_GAMEPAD_CONNECTED,
 	EVENT_GAMEPAD_DISCONNECTED,
@@ -108,31 +114,25 @@ export function createPresetBrowser({
 		startup ? "section" : createChain ? "button" : "span",
 		startup ? "preset-browser preset-browser-inline" : ""
 	)
-	const dialog = startup ? null : element("dialog", "preset-browser")
-	const surface = dialog ?? host
-	const titleId = `preset-title-${crypto.randomUUID()}`
-	surface.setAttribute("aria-labelledby", titleId)
-	const close = () => dialog?.close()
-	const header = element("header")
-	const heading = element("div")
-	const title = element("h2", "", "Browse presets")
-	title.id = titleId
-	heading.append(
-		title,
-		element(
-			"p",
-			"",
-			createChain
-				? "Choose a preset for your new chain, or start with a blank chain."
-				: "Choose a preset, explore its pattern, then apply it to your chain."
-		)
-	)
-	header.append(heading)
-	if (!startup) {
-		const dismiss = button("", close, "close-icon tertiary")
-		dismiss.setAttribute("aria-label", "Close presets")
-		header.append(dismiss)
+	const gadget = startup
+		? null
+		: createDialogGadget({
+				title: "Browse presets",
+				className: "preset-browser",
+				closeLabel: "Close presets"
+			})
+	const dialog = gadget?.host ?? null
+	const surface = gadget?.content ?? host
+	if (startup) {
+		host.setAttribute("aria-label", "Browse presets")
 	}
+	const close = () => dialog && closeDialog(dialog)
+	const header = element("header", "preset-browser-intro")
+	const description = document.createElement("ui-dialog-description")
+	description.textContent = createChain
+		? "Choose a preset for your new chain, or start with a blank chain."
+		: "Choose a preset, explore its pattern, then apply it to your chain."
+	header.append(description)
 	const scroll = element("div", "preset-browser-scroll")
 	const toolbar = element("div", "preset-browser-toolbar")
 	const run = (action: () => void) => {
@@ -274,26 +274,17 @@ export function createPresetBrowser({
 	})
 	const resultCount = element("p", "preset-library-note")
 	resultCount.setAttribute("role", "status")
-	const tools = element("dialog", "preset-library-dialog")
-	const toolsTitle = element("h2", "", "Library options")
-	toolsTitle.id = `library-title-${crypto.randomUUID()}`
-	tools.setAttribute("aria-labelledby", toolsTitle.id)
-	const toolsHeader = element("header")
-	const dismissTools = button("", () => tools.close(), "close-icon tertiary")
-	dismissTools.setAttribute("aria-label", "Close library options")
-	toolsHeader.append(toolsTitle, dismissTools)
-	const openTools = button("Library options", () => tools.showModal(), "preset-library-trigger")
+	const toolsGadget = createDialogGadget({
+		title: "Library options",
+		className: "preset-library-dialog",
+		closeLabel: "Close library options"
+	})
+	const tools = toolsGadget.host
+	const openTools = button("Library options", () => openDialog(tools), "preset-library-trigger")
 	openTools.setAttribute("aria-haspopup", "dialog")
-	tools.addEventListener(EVENT_CLOSE, () => {
-		if (!destroyed && openTools.isConnected) {
-			openTools.focus()
-		}
-	})
-	dialog?.addEventListener(EVENT_CLOSE, () => {
-		if (tools.open) {
-			tools.close()
-		}
-	})
+	if (dialog) {
+		onDialogClose(dialog, () => closeDialog(tools))
+	}
 	const toolActions = element("div", "preset-library-actions")
 	const importFile = gadgetFile("Import JSON file", ".json,application/json", async ([file]) => {
 		if (busy) {
@@ -360,7 +351,7 @@ export function createPresetBrowser({
 				steps: []
 			}
 			editor = { kind: "presets", id: item.id, json: JSON.stringify(item, null, 2) }
-			tools.close()
+			closeDialog(tools)
 			message = ""
 			render()
 		})
@@ -460,7 +451,7 @@ export function createPresetBrowser({
 			"Saved in this browser. Export your library to keep a portable copy; imports are added to your existing presets."
 		)
 	)
-	tools.append(toolsHeader, toolsBody)
+	toolsGadget.content.append(toolsBody)
 	const status = element("p", "preset-library-note")
 	status.setAttribute("role", "status")
 	const content = element("div", "preset-browser-content")
@@ -482,13 +473,20 @@ export function createPresetBrowser({
 		"preset-apply-button primary"
 	)
 	footer.append(applyText, apply)
-	surface.append(header, scroll, footer)
+	if (dialog) {
+		footer.slot = "footer"
+		surface.append(header)
+	}
+	surface.append(scroll, footer)
 	const open = () => {
 		if (lazy) {
 			refresh()
 		}
-		dialog?.showModal()
-		search.focus({ preventScroll: true })
+		if (dialog) {
+			openDialog(dialog, search)
+		} else {
+			search.focus({ preventScroll: true })
+		}
 	}
 	if (dialog) {
 		if (createChain) {
@@ -500,7 +498,7 @@ export function createPresetBrowser({
 			trigger.setAttribute("aria-label", "Add new chain")
 		}
 		if (lazy) {
-			dialog.addEventListener(EVENT_CLOSE, () => {
+			onDialogClose(dialog, () => {
 				nav.replaceChildren()
 				preview.replaceChildren()
 			})
@@ -1132,7 +1130,7 @@ export function createPresetBrowser({
 		render()
 	}
 	const onExternalRefresh = () => {
-		if (lazy && dialog && !dialog.open) {
+		if (lazy && dialog && !isDialogOpen(dialog)) {
 			return
 		}
 		refresh()
@@ -1166,6 +1164,11 @@ export function createPresetBrowser({
 			window.removeEventListener(EVENT_GAMEPAD_CONNECTED, updateDevices)
 			window.removeEventListener(EVENT_GAMEPAD_DISCONNECTED, updateDevices)
 			navigator.mediaDevices?.removeEventListener(EVENT_DEVICE_CHANGE, updateDevices)
+			for (const gadget of [tools, dialog]) {
+				if (gadget && isDialogOpen(gadget)) {
+					closeDialog(gadget)
+				}
+			}
 			tools.remove()
 			dialog?.remove()
 			host.remove()

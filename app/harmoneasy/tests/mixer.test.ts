@@ -1,15 +1,14 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest"
+import { closeDialog, loadDialogGadget } from "control-surface/dialog"
 import { createMixer } from "../source/services/mixer"
 import { createMixerMeter } from "../source/services/mixer-meter"
 import type { SliderGadget } from "../source/libs/gadget-controls"
 import { defineGadgetStubs } from "./gadget-stubs"
-import {
-	EVENT_CHAINS_UPDATED,
-	EVENT_VISIBILITY_CHANGE,
-	EVENT_CANCEL,
-	EVENT_CLOSE
-} from "audiobus/events/event-constants"
+import { EVENT_CHAINS_UPDATED, EVENT_VISIBILITY_CHANGE } from "audiobus/events/event-constants"
+
+beforeAll(loadDialogGadget)
+const settled = () => new Promise((resolve) => setTimeout(resolve))
 
 let dispose: () => void
 let hidden = false
@@ -74,16 +73,10 @@ function setup() {
 		devices: [{ device: output, direction: "output" }]
 	})
 	dispose = createMixer(manager, master)
-	const dialog = document.querySelector<HTMLDialogElement>("#mixer-dialog")!
-	dialog.show = () => {
-		dialog.open = true
-	}
-	dialog.close = () => {
-		dialog.open = false
-		dialog.dispatchEvent(new Event(EVENT_CLOSE))
-	}
-	const open = () => {
+	const dialog = document.querySelector<HTMLElement>("#mixer-dialog")!
+	const open = async () => {
 		document.querySelector<HTMLButtonElement>("#btn-mixer")!.click()
+		await settled()
 		next()
 	}
 	return { source, master, manager, dialog, open, output }
@@ -109,11 +102,11 @@ afterEach(() => {
 	vi.unstubAllGlobals()
 })
 
-it("allocates no meter taps or frames until opened, and places stereo meters to the right of every fader", () => {
+it("allocates no meter taps or frames until opened, and places stereo meters to the right of every fader", async () => {
 	const { open, source } = setup()
 	expect(analysers).toHaveLength(0)
 	expect(frames.size).toBe(0)
-	open()
+	await open()
 	expect(document.querySelectorAll(".mixer-channel")).toHaveLength(2)
 	expect(analysers).toHaveLength(4)
 	expect(source.connect).toHaveBeenCalledExactlyOnceWith(source.context.gains[0])
@@ -125,19 +118,19 @@ it("allocates no meter taps or frames until opened, and places stereo meters to 
 	// Opposite stereo polarity still registers and clips: the taps never downmix.
 	expect(document.querySelectorAll(".mixer-meter.is-clipping")).toHaveLength(2)
 })
-it("removes only meter connections and cancels frames on close, escape, visibility loss and disposal", () => {
+it("removes only meter connections and cancels frames on close, escape, visibility loss and disposal", async () => {
 	const { open, dialog, source } = setup()
-	open()
-	dialog.close()
+	await open()
+	closeDialog(dialog)
 	expect(source.context.gains[0].disconnect).toHaveBeenCalledExactlyOnceWith(splitters[0])
 	expect(splitters[0].disconnect).toHaveBeenCalledOnce()
 	expect(analysers.every((analyser) => analyser.disconnect.mock.calls.length === 1)).toBe(true)
 	expect(frames.size).toBe(0)
-	open()
-	dialog.dispatchEvent(new Event(EVENT_CANCEL))
+	await open()
+	document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
+	await settled()
 	expect(frames.size).toBe(0)
-	dialog.open = false
-	open()
+	await open()
 	hidden = true
 	document.dispatchEvent(new Event(EVENT_VISIBILITY_CHANGE))
 	expect(frames.size).toBe(0)
@@ -152,9 +145,9 @@ it("removes only meter connections and cancels frames on close, escape, visibili
 	expect(frames.size).toBe(0)
 	expect(document.getElementById("mixer-dialog")).toBeNull()
 })
-it("tracks newly added and removed audio Outputs and excludes MIDI-only devices", () => {
+it("tracks newly added and removed audio Outputs and excludes MIDI-only devices", async () => {
 	const { open, manager, source } = setup()
-	open()
+	await open()
 	const oldSplitter = splitters[0]
 	manager.devices.push({
 		direction: "output",
@@ -173,9 +166,9 @@ it("tracks newly added and removed audio Outputs and excludes MIDI-only devices"
 	next(300)
 	expect(document.querySelector('[aria-label="Piano channel"]')).toBeNull()
 })
-it("adjusts Output gain, preserves mute while closed, and synchronizes master with the existing volume control", () => {
+it("adjusts Output gain, preserves mute while closed, and synchronizes master with the existing volume control", async () => {
 	const { open, source, master, dialog } = setup()
-	open()
+	await open()
 	const fader = document.querySelector<HTMLInputElement>('[aria-label="Piano volume"]')!
 	fader.value = "-6"
 	fader.dispatchEvent(new Event("input"))
@@ -183,9 +176,9 @@ it("adjusts Output gain, preserves mute while closed, and synchronizes master wi
 	expect(source.gain.value).toBe(0.5)
 	document.querySelector<HTMLButtonElement>('[aria-label="Mute Piano"]')!.click()
 	expect(source.context.gains[0].gain.value).toBe(0)
-	dialog.close()
+	closeDialog(dialog)
 	expect(source.context.gains[0].gain.value).toBe(0)
-	open()
+	await open()
 	document.querySelector<HTMLButtonElement>('[aria-label="Mute Piano"]')!.click()
 	expect(source.context.gains[0].gain.value).toBeCloseTo(10 ** (-6 / 20))
 	expect(source.gain.value).toBe(0.5)

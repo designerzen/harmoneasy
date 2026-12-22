@@ -1,5 +1,11 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import {
+	OPEN_DIALOG,
+	createDialogGadget,
+	loadDialogGadget,
+	openDialog
+} from "control-surface/dialog"
 import InputCosmoDots from "../../../packages/audiobus/io/inputs/input-cosmo-dots"
 import { createInputById } from "../../../packages/audiobus/io/input-factory"
 import { deviceDefinition } from "../../../packages/audiobus/io/device-definition"
@@ -14,6 +20,10 @@ import {
 	PLAYBACK_TOGGLE
 } from "../../../packages/audiobus/commands/commands"
 
+beforeAll(loadDialogGadget)
+/** The dialog panel opens a moment after it is asked to; fake timers are on, so advance them. */
+const panelOpen = () => vi.advanceTimersByTimeAsync(10)
+const openPanel = () => document.querySelector<HTMLElement>(OPEN_DIALOG)!
 const devices: InputCosmoDots[] = []
 function setup(options = {}) {
 	vi.useFakeTimers()
@@ -164,16 +174,17 @@ describe("Cosmo Dots input", () => {
 		key("1")
 		expect(receive).toHaveBeenCalledTimes(2)
 	})
-	it("ignores typing, shortcuts and keys while another dialog is open", () => {
+	it("ignores typing, shortcuts and keys while another dialog is open", async () => {
 		const { receive } = setup()
 		const field = document.createElement("input")
 		document.body.append(field)
 		field.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true }))
 		key("1", { ctrlKey: true })
 		key("1", { isComposing: true })
-		const dialog = document.createElement("dialog")
-		document.body.append(dialog)
-		dialog.showModal()
+		const other = createDialogGadget({ title: "Other" })
+		document.body.append(other.host)
+		openDialog(other.host)
+		await panelOpen()
 		key("1")
 		expect(receive).not.toHaveBeenCalled()
 	})
@@ -192,7 +203,8 @@ describe("Cosmo Dots input", () => {
 		key("1")
 		buttons[0].click()
 		expect(receive).not.toHaveBeenCalled()
-		const dialog = document.querySelector("dialog")!
+		await panelOpen()
+		const dialog = openPanel()
 		const trigger = dialog.querySelector("input")!
 		trigger.dispatchEvent(
 			new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true })
@@ -221,12 +233,14 @@ describe("Cosmo Dots input", () => {
 		edit.checked = true
 		edit.dispatchEvent(new Event("change"))
 		panel.querySelector("button")!.click()
-		const dialog = document.querySelector("dialog")!
+		await panelOpen()
+		const dialog = openPanel()
 		dialog.querySelector("input")!.value = "9"
 		Array.from(dialog.querySelectorAll("button"))
 			.find((button) => button.textContent === "Cancel")!
 			.click()
-		await Promise.resolve()
+		await panelOpen()
+		expect(openPanel()).toBeNull()
 		expect(input.configuration[0].trigger).toBe("1")
 		await input.destroyGui()
 		key("2")

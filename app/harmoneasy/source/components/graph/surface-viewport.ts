@@ -17,6 +17,7 @@ import { playerMode, editorUrl, EVENT_PLAYER_UNLOCKED } from "../../services/pla
 import { createPlayerUnlock, openPlayerShare, playerButton } from "../../services/player-controls"
 import { readAccessibilityPreferences } from "../../services/accessibility"
 import { createDropdown } from "control-surface/dropdown"
+import { OPEN_DIALOG } from "control-surface/dialog"
 import { EVENT_FULLSCREEN_CHANGE, requestAppFullscreen } from "../../services/app-fullscreen"
 
 const FOCUSABLE =
@@ -398,9 +399,9 @@ export function createSurfaceViewport(
 	 * unrelated open dialog elsewhere in the page must not switch the Tab trap off.
 	 */
 	const dialogHasFocus = (event: KeyboardEvent) =>
-		event.composedPath().some((node) => node instanceof HTMLDialogElement && node.open) ||
-		Array.from(document.querySelectorAll<HTMLDialogElement>("dialog[open]")).some(
-			(dialog) => viewport.contains(dialog) || dialog.classList.contains("player-dialog")
+		event.composedPath().some((node) => node instanceof Element && node.matches(OPEN_DIALOG)) ||
+		Array.from(document.querySelectorAll<HTMLElement>(OPEN_DIALOG)).some(
+			(panel) => viewport.contains(panel) || panel.closest(".player-dialog")
 		)
 	const keydown = (event: KeyboardEvent) => {
 		if (!view || dialogHasFocus(event)) {

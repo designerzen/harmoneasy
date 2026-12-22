@@ -2,37 +2,39 @@
 	--command-line: var(--col-line);
 	--command-muted: var(--col-muted);
 	--command-accent: var(--col-accent);
-	width: 38rem;
-	max-height: min(40rem, calc(100dvh - 2rem));
-	padding: 0;
-	overflow: hidden;
-	&[open] {
+	--dialog-width: 38rem;
+	ui-dialog-content {
+		max-height: min(40rem, calc(100dvh - 2rem));
+		overflow: hidden;
+	}
+	ui-dialog-content::part(body) {
 		display: flex;
+		flex: 1;
 		flex-direction: column;
+		gap: 0;
+		min-height: 0;
 	}
 	[hidden] {
 		display: none !important;
 	}
-	> header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		margin: 0;
-		padding: 0.5rem 0.75rem 0.5rem 1rem;
-	}
 	#command-search,
 	#command-value {
 		display: block;
-		width: 100%;
+		box-sizing: border-box;
+		min-height: var(--control-height);
 		margin: 0;
 		padding: 0.75rem 1rem;
-		border: 0;
-		border-block: var(--border);
-		border-radius: 0;
+		border: var(--border);
+		border-radius: var(--radius-sm);
 		background: var(--col-surface-sunken);
 		outline-offset: -2px;
 	}
+	// The search field is first; the floating close button sits beside it, not over it.
+	#command-search {
+		margin: 0.75rem calc(var(--control-height) + 1.5rem) 0.75rem 0.75rem;
+	}
 	#command-results {
+		flex: 1 1 auto;
 		min-height: 0;
 		overflow-y: auto;
 		overscroll-behavior: contain;
@@ -92,8 +94,8 @@
 		font-size: var(--text-md);
 	}
 	#command-value {
-		border: 1px solid var(--col-line-strong);
-		border-radius: var(--radius-sm);
+		width: 100%;
+		border-color: var(--col-line-strong);
 	}
 	textarea#command-value {
 		min-height: 6rem;
@@ -113,7 +115,7 @@
 		font-size: var(--text-xs);
 		color: var(--command-muted);
 	}
-	> footer {
+	#command-help {
 		border-top: 1px solid var(--command-line);
 		padding: 0.65rem 1rem;
 		color: var(--command-muted);

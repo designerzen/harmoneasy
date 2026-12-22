@@ -1,13 +1,12 @@
 import {
 	EVENT_INPUT,
 	EVENT_CHANGE,
-	EVENT_CLOSE,
-	EVENT_TOGGLE,
 	EVENT_CLICK,
 	EVENT_CHAINS_UPDATED,
 	EVENT_WORKSPACE_RESTORED,
 	EVENT_CONFIGURATION_CHANGED
 } from "audiobus/events/event-constants"
+import { onDialogClose, openDialog } from "control-surface/dialog"
 import { element, field } from "./music-tools-dom"
 import { gadgetLabel } from "./command-palette"
 import {
@@ -404,23 +403,20 @@ export function createMidiControlPanel(
 			status.textContent = String(error)
 		}
 	}
-	const dialog = document.getElementById("midi-dialog") as HTMLDialogElement | null
+	const dialog = document.getElementById("midi-dialog")
 	document.getElementById("btn-midi")?.addEventListener(EVENT_CLICK, () => {
 		refresh()
-		dialog?.showModal()
+		if (dialog) {
+			openDialog(dialog)
+		}
 	})
 	const cancelLearning = () => {
 		controls.learning = null
 		renderBindings()
 	}
-	dialog?.addEventListener(EVENT_CLOSE, cancelLearning)
-	dialog?.addEventListener(EVENT_TOGGLE, (event) => {
-		if ((event as ToggleEvent).newState === "closed") {
-			cancelLearning()
-		} else {
-			refresh()
-		}
-	})
+	if (dialog) {
+		onDialogClose(dialog, cancelLearning)
+	}
 	manager.addEventListener(EVENT_CHAINS_UPDATED, (event) => {
 		if (!isConfigurationUpdate(event)) {
 			refresh()

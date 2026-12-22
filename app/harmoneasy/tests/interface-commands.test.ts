@@ -19,7 +19,7 @@ function setup() {
 			<button type="button" hidden>Hidden action</button>
 		</section>
 		<section data-midi-label="Mixer"><button type="button">Play</button></section>
-		<dialog id="command-palette"><button type="button">Palette only</button></dialog>`
+		<ag-dialog id="command-palette"><button type="button">Palette only</button></ag-dialog>`
 	const registry = new CommandRegistry()
 	const remove = registerInterfaceCommands(document, registry)
 	return { registry, remove }

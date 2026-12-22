@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { PadLight, noteColor } from "../../../packages/control-surface/src/pad"
 import { beatPulse } from "../../../packages/control-surface/src/beat"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { OPEN_DIALOG, closeDialog, isDialogOpen, loadDialogGadget } from "control-surface/dialog"
 import {
 	ControlSurface,
 	createDialControl,
@@ -94,6 +95,11 @@ afterEach(() => {
 	document.body.replaceChildren()
 	vi.unstubAllGlobals()
 })
+beforeAll(loadDialogGadget)
+/** The panel of the open dialog; outside a browser the component moves it out of its host. */
+const openPanel = () => document.querySelector<HTMLElement>(OPEN_DIALOG)!
+/** A dialog opens and closes a moment after it is asked to, so wait a task. */
+const dialogTask = () => new Promise((resolve) => setTimeout(resolve))
 const settle = async () => {
 	for (let i = 0; i < 12; i++) {
 		for (const view of views) {
@@ -1030,7 +1036,7 @@ describe("surface interaction and bindings", () => {
 		handle.click()
 		expect(saved.widgets[0]).toEqual({ key: binding.key })
 		expect(change).not.toHaveBeenCalled()
-		expect(document.querySelector("dialog")).toBeNull()
+		expect(document.querySelector("ag-dialog")).toBeNull()
 	})
 	it("restores automatic sizing when a resize drag is cancelled", async () => {
 		const binding = bind("a"),
@@ -1228,22 +1234,18 @@ describe("surface interaction and bindings", () => {
 		views.push(surface)
 		document.body.append(surface.element)
 		await settle()
-		HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
-			this.open = true
-		}
 		const buttons = () => [...document.querySelectorAll<HTMLButtonElement>("button")]
 		buttons()
 			.find((b) => b.getAttribute("aria-label") === "Trigger go")!
 			.click()
+		await dialogTask()
 		buttons()
 			.find((b) => b.textContent === "Learn")!
 			.click()
 		await settle()
 		expect(saved.widgets[0].trigger).toEqual({ key: "1" })
 		expect(change).toHaveBeenCalled()
-		expect(document.querySelector(".cs-trigger-dialog [role=status]")!.textContent).toBe(
-			"Key 1"
-		)
+		expect(openPanel().querySelector("[role=status]")!.textContent).toBe("Key 1")
 		buttons()
 			.find((b) => b.textContent === "Clear")!
 			.click()
@@ -1269,9 +1271,6 @@ describe("surface interaction and bindings", () => {
 		views.push(surface)
 		document.body.append(surface.element)
 		await settle()
-		HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
-			this.open = true
-		}
 		const buttons = () => [...document.querySelectorAll<HTMLButtonElement>("button")]
 		const learn = async (label: string) => {
 			buttons()
@@ -1282,23 +1281,25 @@ describe("surface interaction and bindings", () => {
 		buttons()
 			.find((b) => b.getAttribute("aria-label") === "Control level")!
 			.click()
+		await dialogTask()
 		await learn("Learn")
 		expect(learnTrigger).toHaveBeenLastCalledWith(expect.any(AbortSignal), "cc")
 		expect(saved.widgets[0].trigger).toEqual({
 			midi: { type: "cc", number: 16, channel: 0 }
 		})
-		document.querySelector<HTMLDialogElement>(".cs-trigger-dialog")!.close()
+		closeDialog(document.querySelector<HTMLElement>(".cs-trigger-dialog")!)
 		buttons()
 			.find((b) => b.getAttribute("aria-label") === "Control x / y")!
 			.click()
+		await dialogTask()
 		await learn("Learn X")
 		await learn("Learn Y")
 		expect(saved.widgets[1].trigger?.midi?.number).toBe(17)
 		expect(saved.widgets[1].yTrigger?.midi?.number).toBe(18)
-		expect(document.querySelector(".cs-trigger-dialog [role=status]")!.textContent).toBe(
+		expect(openPanel().querySelector("[role=status]")!.textContent).toBe(
 			"X: MIDI CC 17 · Y: MIDI CC 18"
 		)
-		document.querySelector<HTMLDialogElement>(".cs-trigger-dialog")!.close()
+		closeDialog(document.querySelector<HTMLElement>(".cs-trigger-dialog")!)
 		await settle()
 		expect(surface.follow(level.key, "x", 0.5)).toBe(true)
 		expect(surface.follow(x.key, "y", 1)).toBe(true)
@@ -1545,7 +1546,7 @@ describe("surface interaction and bindings", () => {
 		other.focus()
 		expect(entry.visual.focused).toBe(false)
 	})
-	it("edits the title and opens control settings from the external title bar", () => {
+	it("edits the title and opens control settings from the external title bar", async () => {
 		const toolbarHost = document.body.appendChild(document.createElement("header"))
 		const saved = state(),
 			change = vi.fn(),
@@ -1609,9 +1610,12 @@ describe("surface interaction and bindings", () => {
 		expect(menu.textContent).toContain("Remove control surface")
 		settings.dispatchEvent(new KeyboardEvent(EVENT_KEY_DOWN, { key: "Escape", bubbles: true }))
 		add.click()
-		const chooser = document.querySelector<HTMLDialogElement>(".cs-add-dialog")!
-		expect(chooser.open).toBe(true)
-		expect(chooser.getAttribute("aria-labelledby")).toBe(chooser.querySelector("h2")!.id)
+		await dialogTask()
+		expect(isDialogOpen(document.querySelector<HTMLElement>(".cs-add-dialog")!)).toBe(true)
+		const chooser = openPanel()
+		expect(chooser.getAttribute("aria-labelledby")).toBe(
+			chooser.querySelector("ui-dialog-title")!.id
+		)
 		Array.from(chooser.querySelectorAll<HTMLButtonElement>("button"))
 			.find((button) => button.textContent === "Add Synth controls…")!
 			.click()
@@ -1994,7 +1998,8 @@ describe("TouchOSC-style gadget properties", () => {
 		expect(undo.disabled).toBe(true)
 		buttonNamed(surface.element, "level options").click()
 		buttonNamed(surface.element, "Properties of level").click()
-		const dialog = document.querySelector<HTMLDialogElement>(".cs-properties-dialog")!
+		await dialogTask()
+		const dialog = openPanel()
 		expect(dialog.textContent).toContain("Touch response")
 		expect(dialog.textContent).toContain("Steps")
 		expect(dialog.textContent).not.toContain("Momentary")
@@ -2006,7 +2011,7 @@ describe("TouchOSC-style gadget properties", () => {
 		const lock = [...dialog.querySelectorAll("ui-switch")].at(-1)!
 		lock.dispatchEvent(new CustomEvent("checkedchange", { detail: { value: true } }))
 		expect(saved.widgets[0].locked).toBe(true)
-		buttonNamed(dialog, "Done").click()
+		closeDialog(document.querySelector<HTMLElement>(".cs-properties-dialog")!)
 		const widget = surface.element.querySelector(".cs-widget")!
 		expect(widget.classList.contains("cs-locked")).toBe(true)
 		expect(widget.querySelector(".cs-widget-move")).toBeNull()
@@ -2065,13 +2070,16 @@ describe("TouchOSC-style editing tools", () => {
 		const { saved, surface } = await editing([{ key: level.key }], [level])
 		buttonNamed(surface.element, "Add").click()
 		buttonNamed(document.body, "Add label").click()
-		const dialog = document.querySelector<HTMLDialogElement>(".cs-properties-dialog")!
-		expect(dialog.open).toBe(true)
+		await dialogTask()
+		await dialogTask()
+		const dialog = openPanel()
+		expect(dialog.matches(OPEN_DIALOG)).toBe(true)
 		expect(dialog.textContent).not.toContain("Style")
 		const name = dialog.querySelector<HTMLInputElement>("ag-input input")!
 		name.value = "Filters"
 		name.dispatchEvent(new Event("change"))
-		buttonNamed(dialog, "Done").click()
+		dialog.querySelector<HTMLButtonElement>('[slot="close"] button')!.click()
+		await dialogTask()
 		const label = saved.widgets.at(-1)!
 		expect(label).toMatchObject({ widget: "label", label: "Filters" })
 		expect(label.key.startsWith("label:")).toBe(true)
@@ -2090,7 +2098,8 @@ describe("TouchOSC-style editing tools", () => {
 		buttonNamed(surface.element, "level options").click()
 		expect(surface.element.querySelector(".cs-widget-menu-panel select")).toBeNull()
 		buttonNamed(surface.element, "Properties of level").click()
-		let dialog = document.querySelector<HTMLDialogElement>(".cs-properties-dialog")!
+		await dialogTask()
+		let dialog = openPanel()
 		const style = [...dialog.querySelectorAll("ag-select")].find((s) =>
 			s.textContent!.includes("Style")
 		)!
@@ -2098,8 +2107,9 @@ describe("TouchOSC-style editing tools", () => {
 			.querySelector("ui-select")!
 			.dispatchEvent(new CustomEvent("valuechange", { detail: { value: "dial" } }))
 		expect(saved.widgets[0].widget).toBe("dial")
-		dialog = document.querySelector<HTMLDialogElement>(".cs-properties-dialog")!
-		expect(dialog.open).toBe(true)
+		await dialogTask()
+		dialog = openPanel()
+		expect(dialog.matches(OPEN_DIALOG)).toBe(true)
 		expect(dialog.textContent).not.toContain("Touch response")
 		expect(dialog.textContent).toContain("Steps")
 	})
@@ -2108,7 +2118,8 @@ describe("TouchOSC-style editing tools", () => {
 		const { saved, surface } = await editing([{ key: level.key }], [level])
 		buttonNamed(surface.element, "level options").click()
 		buttonNamed(surface.element, "Resize options for level").click()
-		const dialog = document.querySelector<HTMLDialogElement>(".cs-size-dialog")!
+		await dialogTask()
+		const dialog = openPanel()
 		expect(dialog.querySelector("input, select")).toBeNull()
 		const [width, column] = dialog.querySelectorAll("ag-radio ui-radio-group")
 		width.dispatchEvent(new CustomEvent("valuechange", { detail: { value: "2" } }))
@@ -2189,12 +2200,12 @@ describe("graph control connections", () => {
 		const dialog = selectSurfaceControls(chain, "surface", componentId)
 		views.push(dialog)
 		await settle()
-		const checkbox = document.querySelector("dialog ui-checkbox")!
+		const checkbox = openPanel().querySelector("ui-checkbox")!
 		expect(checkbox.hasAttribute("default-checked")).toBe(true)
 		checkbox.dispatchEvent(new CustomEvent("checkedchange", { detail: { value: false } }))
 		expect(chain.options.controlSurfaces).toEqual(original)
-		document
-			.querySelector("dialog form")!
+		openPanel()
+			.querySelector("form")!
 			.dispatchEvent(new Event("submit", { cancelable: true }))
 		expect(chain.options.controlSurfaces[0].connections).toEqual([])
 	})
@@ -2205,7 +2216,7 @@ describe("graph control connections", () => {
 		expect(action.label).toBe("Add to control surface")
 		action.run()
 		await settle()
-		const dialog = document.querySelector("dialog")!
+		const dialog = openPanel()
 		expect(dialog.querySelector("ag-select")).not.toBeNull()
 		dialog
 			.querySelector("ui-checkbox")!
@@ -2232,7 +2243,7 @@ describe("graph control connections", () => {
 			)!
 			.click()
 		await settle()
-		const dialog = document.querySelector("dialog")!
+		const dialog = openPanel()
 		expect(dialog.textContent).toContain("Full Synth panel")
 		const select = dialog.querySelector("ui-select")!
 		select.dispatchEvent(new CustomEvent("valuechange", { detail: { value: "second" } }))
@@ -2248,7 +2259,7 @@ describe("graph control connections", () => {
 		chain.options.mainSurfaceId = "second"
 		surfaceControlsAction(chain, output).run()
 		await settle()
-		const reopened = document.querySelector("dialog[open]")!
+		const reopened = openPanel()
 		expect(reopened.textContent).toContain("already on this surface")
 		reopened
 			.querySelector("fieldset ui-checkbox")!
@@ -2271,7 +2282,7 @@ describe("graph control connections", () => {
 		surface.connections[0].controlIds.push("volume")
 		surfaceControlsAction(chain, output).run()
 		await settle()
-		const dialog = document.querySelector("dialog")!
+		const dialog = openPanel()
 		dialog
 			.querySelector("ui-checkbox")!
 			.dispatchEvent(new CustomEvent("checkedchange", { detail: { value: true } }))
@@ -2291,7 +2302,7 @@ describe("graph control connections", () => {
 		const save = vi.spyOn(chain, "setGraphOptions")
 		surfaceControlsAction(chain, output).run()
 		await settle()
-		const dialog = document.querySelector("dialog")!
+		const dialog = openPanel()
 		expect(dialog.querySelector("ui-checkbox")!.hasAttribute("default-checked")).toBe(true)
 		expect(save).not.toHaveBeenCalled()
 		dialog.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }))

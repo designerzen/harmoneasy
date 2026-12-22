@@ -1,7 +1,8 @@
 import { EVENT_CLICK } from "audiobus/events/event-constants"
+import { closeDialog, openDialog } from "control-surface/dialog"
 
 export function createOpenDAWExportDialog(root: Document, signal: AbortSignal) {
-	const dialog = root.querySelector<HTMLDialogElement>("#opendaw-export-dialog")!
+	const dialog = root.querySelector<HTMLElement>("#opendaw-export-dialog")!
 	const code = root.querySelector<HTMLTextAreaElement>("#opendaw-export-code")!
 	const copy = root.querySelector<HTMLButtonElement>("#opendaw-copy-code")!
 	const status = root.querySelector<HTMLElement>("#opendaw-export-status")!
@@ -43,10 +44,10 @@ export function createOpenDAWExportDialog(root: Document, signal: AbortSignal) {
 		copy.textContent = "Copy code"
 		copy.disabled = false
 		status.textContent = ""
-		root.querySelector<HTMLDialogElement>("#export-dialog")?.close()
-		dialog.hidden = false
-		if (!dialog.open) {
-			dialog.showModal()
+		const exportDialog = root.querySelector<HTMLElement>("#export-dialog")
+		if (exportDialog) {
+			closeDialog(exportDialog)
 		}
+		openDialog(dialog, copy)
 	}
 }

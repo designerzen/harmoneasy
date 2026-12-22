@@ -1,11 +1,13 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { isDialogOpen, loadDialogGadget } from "control-surface/dialog"
 import { createMasterMute } from "../source/services/export-wiring"
 import { parseInitialTempo, parseInitialVolumePercent } from "../source/services/transport-wiring"
 import { installExportMenu } from "../source/services/export-menu"
 import { renderVexFlowModal } from "../source/services/vexflow-modal"
 import { readFileSync } from "node:fs"
 
+beforeAll(loadDialogGadget)
 afterEach(() => {
 	document.body.replaceChildren()
 	vi.restoreAllMocks()
@@ -102,15 +104,17 @@ describe("extracted UI export helpers", () => {
 
 	it("renders VexFlow modal and triggers HTML download on button click", async () => {
 		document.body.innerHTML = `
-			<dialog id="info-dialog" hidden>
-				<h5>Information</h5>
-				<pre id="info-message"></pre>
-			</dialog>
+			<ag-dialog id="info-dialog">
+				<ui-dialog>
+					<ui-dialog-backdrop hidden></ui-dialog-backdrop>
+					<ui-dialog-content hidden>
+						<ui-dialog-title slot="title" id="info-dialog-title">Information</ui-dialog-title>
+						<pre id="info-message"></pre>
+					</ui-dialog-content>
+				</ui-dialog>
+			</ag-dialog>
 		`
-		const dialog = document.getElementById("info-dialog") as HTMLDialogElement
-		const showModal = vi.spyOn(dialog, "showModal").mockImplementation(() => {
-			dialog.open = true
-		})
+		const dialog = document.getElementById("info-dialog")!
 		const saved: { blob: Blob; filename: string }[] = []
 		await renderVexFlowModal(
 			document,
@@ -126,8 +130,8 @@ describe("extracted UI export helpers", () => {
 			(blob, filename) => saved.push({ blob, filename })
 		)
 
-		expect(showModal).toHaveBeenCalledOnce()
-		expect(document.querySelector("#info-dialog h5")!.textContent).toBe("Musical Score")
+		expect(isDialogOpen(dialog)).toBe(true)
+		expect(document.querySelector("#info-dialog-title")!.textContent).toBe("Musical Score")
 		const download = document.querySelector<HTMLButtonElement>("#info-message button")!
 		download.click()
 		await vi.waitFor(() => expect(saved).toHaveLength(1))

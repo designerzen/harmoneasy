@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest"
+import { closeDialog, loadDialogGadget, openDialog } from "control-surface/dialog"
 import { createMidiDevicesDialog, type MidiChainLink } from "../source/services/midi-devices-dialog"
 import * as registry from "audiobus/hardware/midi-devices/device-profiles"
 import {
@@ -10,7 +11,6 @@ import {
 	EVENT_DEVICE_LIST_CHANGED,
 	EVENT_MIDI_CHANNELS_CHANGED,
 	EVENT_READY,
-	EVENT_TOGGLE,
 	EVENT_VISIBILITY_CHANGE
 } from "audiobus/events/event-constants"
 
@@ -36,16 +36,17 @@ const link = (name: string, state: MidiChainLink["state"] = "none") => ({
 	state,
 	toggle: vi.fn(async () => {})
 })
-const dialog = () => document.querySelector<HTMLDialogElement>("#midi-dialog")!
+const settled = () => new Promise((resolve) => setTimeout(resolve))
+const dialog = () => document.querySelector<HTMLElement>("#midi-dialog")!
 const rows = () => document.querySelector<HTMLUListElement>("#midi-devices-list")!
 const status = () => document.querySelector<HTMLElement>("#midi-devices-status")!
-const open = () => {
-	dialog().showModal()
-	dialog().dispatchEvent(new Event(EVENT_TOGGLE))
+const open = async () => {
+	openDialog(dialog())
+	await settled()
 }
-const close = () => {
-	dialog().close()
-	dialog().dispatchEvent(new Event(EVENT_TOGGLE))
+const close = async () => {
+	closeDialog(dialog())
+	await settled()
 }
 function port(id: string, type = "input") {
 	const events = new Map<string, Set<() => void>>()
@@ -72,6 +73,7 @@ function port(id: string, type = "input") {
 		}
 	}
 }
+beforeAll(loadDialogGadget)
 beforeEach(() => {
 	vi.clearAllMocks()
 	mock.service.observedChannels.mockReturnValue([3])
@@ -95,13 +97,13 @@ afterEach(() => {
 	document.body.replaceChildren()
 })
 
-it("lists devices inside the MIDI dialog with ports, channels, chains and capabilities while visible", () => {
+it("lists devices inside the MIDI dialog with ports, channels, chains and capabilities while visible", async () => {
 	expect(document.querySelector("#action-bar #btn-midi")).not.toBeNull()
 	expect(document.querySelector("#btn-midi-devices")).toBeNull()
 	connections.mockImplementation((port) =>
 		port.id === "Synth" ? [link("Lead", "linked"), link("Bass")] : []
 	)
-	open()
+	await open()
 	expect(rows().children).toHaveLength(2)
 	expect(rows().textContent).toContain("Keys <b>")
 	expect(rows().querySelector("b")).toBeNull()
@@ -127,10 +129,10 @@ it("lists devices inside the MIDI dialog with ports, channels, chains and capabi
 	expect(rows().children).toHaveLength(3)
 })
 
-it("groups a device's input and output ports and keeps unplugged devices listed as disconnected", () => {
+it("groups a device's input and output ports and keeps unplugged devices listed as disconnected", async () => {
 	mock.service.inputs = [{ ...port("in-1"), name: "Keystation" }]
 	mock.service.outputs = [{ ...port("out-1", "output"), name: "Keystation" }]
-	open()
+	await open()
 	expect(rows().textContent).toContain("Keystation")
 	const keystation = [...rows().children].find((item) =>
 		item.textContent!.includes("Keystation")
@@ -151,7 +153,7 @@ it("groups a device's input and output ports and keeps unplugged devices listed 
 	expect(status().textContent).toBe("1 connected · 3 disconnected")
 })
 
-it("remembers ports that come and go while closed but does no rendering work until opened", () => {
+it("remembers ports that come and go while closed but does no rendering work until opened", async () => {
 	expect(mock.service.inputs[0].addListener).not.toHaveBeenCalled()
 	expect(registry.loadMidiProfilesForPorts).not.toHaveBeenCalled()
 	mock.service.inputs = [port("Brief visit")]
@@ -160,9 +162,9 @@ it("remembers ports that come and go while closed but does no rendering work unt
 	mock.service.dispatchEvent(new Event(EVENT_DEVICE_LIST_CHANGED))
 	expect(rows().children).toHaveLength(0)
 	expect(mock.service.observedChannels).not.toHaveBeenCalled()
-	open()
+	await open()
 	expect(rows().textContent).toContain("Brief visit")
-	close()
+	await close()
 	const snapshot = rows().innerHTML
 	const oldPort = mock.service.outputs[0]
 	expect([...oldPort.events.values()].every((listeners) => listeners.size === 0)).toBe(true)
@@ -171,7 +173,7 @@ it("remembers ports that come and go while closed but does no rendering work unt
 	mock.service.dispatchEvent(new Event(EVENT_MIDI_CHANNELS_CHANGED))
 	expect(rows().innerHTML).toBe(snapshot)
 	expect(registry.loadMidiProfilesForPorts).not.toHaveBeenCalled()
-	open()
+	await open()
 	expect(rows().textContent).toContain("New controller")
 })
 
@@ -195,7 +197,7 @@ function profile(id: string, extra: Partial<registry.MidiDeviceProfile> = {}) {
 	}
 }
 
-it("shows profile artwork, abilities and product links for matching IDs and exact port names", () => {
+it("shows profile artwork, abilities and product links for matching IDs and exact port names", async () => {
 	profile("test-keys", {
 		name: "Test Keys",
 		icon: "/test-keys.svg",
@@ -212,7 +214,7 @@ it("shows profile artwork, abilities and product links for matching IDs and exac
 	mock.service.inputs = [{ ...port("host-assigned-id"), name: "Keys MKII" }, port("unknown")]
 	mock.service.outputs = [port("test-synth", "output")]
 	try {
-		open()
+		await open()
 		expect(registry.loadMidiProfilesForPorts).toHaveBeenCalledTimes(1)
 		const profiled = rows().querySelectorAll<HTMLElement>("[data-midi-profile]")
 		expect([...profiled].map((item) => item.dataset.midiProfile).sort()).toEqual([
@@ -242,7 +244,7 @@ it("shows profile artwork, abilities and product links for matching IDs and exac
 	}
 })
 
-it("shows profiles arriving after opening and ignores registry notifications after closing", () => {
+it("shows profiles arriving after opening and ignores registry notifications after closing", async () => {
 	let notify = () => {}
 	const unsubscribe = vi.fn()
 	vi.spyOn(registry, "onMidiDeviceProfilesChanged").mockImplementation((listener) => {
@@ -253,28 +255,28 @@ it("shows profiles arriving after opening and ignores registry notifications aft
 	mock.service.inputs = [port(id)]
 	mock.service.outputs = []
 	try {
-		open()
+		await open()
 		expect(rows().querySelector("[data-midi-profile]")).toBeNull()
 		profile(id, { name: "Newly loaded preview" })
 		notify()
 		expect(rows().querySelector("[data-midi-profile]")!.textContent).toContain(
 			"Newly loaded preview"
 		)
-		close()
+		await close()
 		expect(unsubscribe).toHaveBeenCalledOnce()
 		registry.MIDI_DEVICE_PROFILES[id].name = "Updated while closed"
 		const snapshot = rows().innerHTML
 		notify()
 		expect(rows().innerHTML).toBe(snapshot)
-		open()
+		await open()
 		expect(rows().textContent).toContain("Updated while closed")
 	} finally {
 		delete registry.MIDI_DEVICE_PROFILES[id]
 	}
 })
 
-it("suspends updates in a hidden browser tab and resumes when visible", () => {
-	open()
+it("suspends updates in a hidden browser tab and resumes when visible", async () => {
+	await open()
 	hidden = true
 	document.dispatchEvent(new Event(EVENT_VISIBILITY_CHANGE))
 	const snapshot = rows().innerHTML
@@ -286,19 +288,19 @@ it("suspends updates in a hidden browser tab and resumes when visible", () => {
 	hidden = false
 	document.dispatchEvent(new Event(EVENT_VISIBILITY_CHANGE))
 	expect(rows().textContent).toContain("While away")
-	close()
+	await close()
 	expect(
 		[...mock.service.inputs[0].events.values()].every((listeners) => listeners.size === 0)
 	).toBe(true)
 })
 
-it("shows readiness and empty states without requesting access and releases listeners when disposed", () => {
+it("shows readiness and empty states without requesting access and releases listeners when disposed", async () => {
 	dispose()
 	mock.service.inputs = []
 	mock.service.outputs = []
 	mock.service.isReady = false
 	dispose = createMidiDevicesDialog(document, connections)
-	open()
+	await open()
 	expect(status().textContent).toContain("starts with the session")
 	mock.service.isReady = true
 	mock.service.dispatchEvent(new Event(EVENT_READY))
@@ -315,7 +317,7 @@ it("links and unlinks a device from chains with its profile ID and shows chains 
 	const all = link("Omni", "all")
 	connections.mockImplementation((port) => (port.type === "input" ? [bass, all] : []))
 	mock.service.outputs = []
-	open()
+	await open()
 	const boxes = [...rows().querySelectorAll<HTMLInputElement>(".midi-chain-toggle input")]
 	expect(boxes.map((box) => [box.checked, box.disabled])).toEqual([
 		[false, false],

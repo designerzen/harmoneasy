@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { closeDialog, loadDialogGadget } from "control-surface/dialog"
+import { agDialog, settled } from "./dialog-fixture"
 import React, { act } from "react"
-import { EVENT_INPUT, EVENT_CLOSE } from "audiobus/events/event-constants"
+import { EVENT_INPUT } from "audiobus/events/event-constants"
 import { createRoot } from "react-dom/client"
 import { MidiControls, scaleMidiValue } from "../source/services/midi-controls"
 import { createMidiControlPanel, domMidiTargets } from "../source/services/midi-control-panel"
@@ -21,6 +23,7 @@ const cc = (value: number, options = {}) =>
 		value,
 		...options
 	}) as any
+beforeAll(loadDialogGadget)
 beforeEach(defineGadgetStubs)
 afterEach(() => {
 	document.body.replaceChildren()
@@ -296,8 +299,10 @@ describe("MIDI control routing and persistence", () => {
 		const { manager, chain } = workspace()
 		const transformer = new TransformerHarmoniser()
 		chain.setTransformers([transformer])
-		document.body.innerHTML =
-			'<dialog id="settings-dialog"><div id="midi-control-settings"></div></dialog>'
+		document.body.innerHTML = agDialog(
+			"settings-dialog",
+			'<div id="midi-control-settings"></div>'
+		)
 		const persist = vi.fn()
 		const controls = createMidiControlPanel(manager, undefined, persist)
 		const targetSelect = document.querySelector<HTMLSelectElement>('[data-role="target"]')!
@@ -322,9 +327,12 @@ describe("global MIDI assignment editor", () => {
 	function panel() {
 		const { manager } = workspace()
 		document.body.innerHTML = `<menu><button id="btn-midi">MIDI</button></menu>
-		<dialog id="midi-dialog"><div id="midi-control-settings"></div>
+		${agDialog(
+			"midi-dialog",
+			`<div id="midi-control-settings"></div>
 		<section data-midi-scope="performance-macro-0" data-midi-label="Global / Group">
-		<label>Grouped parameters<input type="range" data-midi-control="value"></label></section></dialog>
+		<label>Grouped parameters<input type="range" data-midi-control="value"></label></section>`
+		)}
 		<ag-slider id="volume" label="Volume" min="0" max="100" value="50"></ag-slider>
 		<ag-slider id="tempo" label="Tempo" min="20" max="300" value="120"></ag-slider>`
 		const persist = vi.fn()
@@ -352,8 +360,10 @@ describe("global MIDI assignment editor", () => {
 		expect((document.getElementById("volume") as SliderGadget).value).toBe(50)
 		manager.destroy()
 	})
-	it("searches controls, includes grouped controls, and cancels learning on MIDI menu close", () => {
+	it("searches controls, includes grouped controls, and cancels learning on MIDI menu close", async () => {
 		const { manager, controls, get } = panel()
+		document.getElementById("btn-midi")!.click()
+		await settled()
 		expect(
 			[...get<HTMLSelectElement>("target").options].some(
 				(option) => option.value === "performance-macro-0:INPUT:value"
@@ -366,7 +376,7 @@ describe("global MIDI assignment editor", () => {
 		)
 		get<HTMLButtonElement>("learn").click()
 		expect(controls.learning).toBe("app:tempo")
-		document.getElementById("midi-dialog")!.dispatchEvent(new Event(EVENT_CLOSE))
+		closeDialog(document.getElementById("midi-dialog")!)
 		expect(controls.learning).toBeNull()
 		expect(controls.handle(cc(127))).toBe(false)
 		manager.destroy()

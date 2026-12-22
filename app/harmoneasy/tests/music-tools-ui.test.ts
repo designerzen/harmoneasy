@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { closeDialog, loadDialogGadget, openDialog } from "control-surface/dialog"
+import { agDialog } from "./dialog-fixture"
 import InputEventLoop from "../../../packages/audiobus/io/inputs/input-event-loop"
 import InputScaleExplorer from "../../../packages/audiobus/io/inputs/input-scale-explorer"
 import { defineDevice } from "../../../packages/audiobus/io/device-definition"
@@ -29,6 +31,7 @@ import { domMidiTargets } from "../source/services/midi-control-panel"
 import { AcousticTempoFollower } from "../source/services/acoustic-tempo"
 
 const cleanups: (() => void)[] = []
+beforeAll(loadDialogGadget)
 afterEach(() => {
 	cleanups
 		.splice(0)
@@ -45,7 +48,15 @@ class Input extends AbstractInput {
 function setup() {
 	defineGadgetStubs()
 	document.body.innerHTML =
-		'<nav><button id="btn-settings">Settings</button><button id="btn-midi">MIDI</button></nav><dialog id="settings-dialog"><form id="settings-form"></form></dialog><dialog id="midi-dialog"><div id="midi-control-settings"></div><div id="midi-macro-controls"></div></dialog><div id="clock-controls"><ui-select id="clock-source"></ui-select></div><dialog id="export-dialog"></dialog><ag-slider id="volume" label="Volume" min="0" max="100" value="50"></ag-slider><ag-slider id="tempo" label="Tempo" min="20" max="303" value="120"></ag-slider><ag-slider id="swing" label="Swing" min="0" max="100" value="0"></ag-slider>'
+		'<nav><button id="btn-settings">Settings</button><button id="btn-midi">MIDI</button></nav>' +
+		agDialog("settings-dialog", '<form id="settings-form"></form>') +
+		agDialog(
+			"midi-dialog",
+			'<div id="midi-control-settings"></div><div id="midi-macro-controls"></div>'
+		) +
+		'<div id="clock-controls"><ui-select id="clock-source"></ui-select></div>' +
+		agDialog("export-dialog", "") +
+		'<ag-slider id="volume" label="Volume" min="0" max="100" value="50"></ag-slider><ag-slider id="tempo" label="Tempo" min="20" max="303" value="120"></ag-slider><ag-slider id="swing" label="Swing" min="0" max="100" value="0"></ag-slider>'
 	const timer = {
 		now: 0,
 		BPM: 120,
@@ -177,7 +188,9 @@ describe("contextual musical controls", () => {
 		details.open = true
 		details.dispatchEvent(new Event("toggle"))
 		expect(s.chain.diagnosticsEnabled).toBe(true)
-		document.getElementById("settings-dialog")!.dispatchEvent(new Event("close"))
+		const settings = document.getElementById("settings-dialog")!
+		openDialog(settings)
+		closeDialog(settings)
 		expect(s.chain.diagnosticsEnabled).toBe(false)
 	})
 	it("captures the next bar, retains releases and saves a usable groove", async () => {
