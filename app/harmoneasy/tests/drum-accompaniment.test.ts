@@ -222,4 +222,14 @@ describe("Global-clock drum accompaniment", () => {
 		tick(0, 120)
 		expect(percussion.trigger.mock.calls.some(([hit]) => hit.part === "kick")).toBe(true)
 	})
+	it("applies bar-4 phrase colour substitution on breaks and configures kit character presets", () => {
+		const { device, percussion, tick } = setup()
+		device.configure({ genre: "funk", groove: "funky-drummer", kitPreset: "909", feel: 1 })
+		expect(device.options.kitPreset).toBe("909")
+		// Bar 3 (4th bar, steps 48..63) replaces weak snare strokes with breaks' rimshot colour.
+		for (let step = 48; step < 64; step++) {
+			tick(step, 120)
+		}
+		expect(percussion.trigger.mock.calls.some(([hit]) => hit.part === "rimshot")).toBe(true)
+	})
 })

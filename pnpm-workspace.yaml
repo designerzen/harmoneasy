@@ -22,6 +22,7 @@ allowBuilds:
 overrides:
     audiobus-input-composer: "workspace:*"
     audiobus-output-chimera: "workspace:*"
+    audiobus-output-percussion: "workspace:*"
     control-surface: "workspace:*"
     netronome: "workspace:*"
     pitfalls: "workspace:*"

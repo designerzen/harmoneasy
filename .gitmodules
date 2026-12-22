@@ -54,3 +54,7 @@
 	path = packages/lyrics-generator
 	url = https://github.com/designerzen/lyrics-generator.git
 	branch = main
+[submodule "packages/audiobus-output-percussion"]
+	path = packages/audiobus-output-percussion
+	url = https://github.com/designerzen/audiobus-output-percussion.git
+	branch = main

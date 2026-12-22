@@ -190,7 +190,8 @@ describe("Playable synthesized drum kit", () => {
 			decay: 0.1,
 			channel: 16,
 			snareReverb: 0.18,
-			panningPreset: "modern"
+			panningPreset: "modern",
+			kitPreset: "default"
 		})
 		device.configure({ volume: NaN, decay: Infinity })
 		device.options.volume = 0

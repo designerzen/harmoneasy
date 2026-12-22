@@ -216,10 +216,124 @@ it("applies stereo panning presets and snare room reverb cleanly", () => {
 	)
 	synth.setStereoEnabled(false)
 	expect(panners.every((p) => p.pan.setValueAtTime.mock.lastCall?.[0] === 0)).toBe(true)
+	const convolversBeforeSnare = convolvers.length
 	synth.setSnareReverb(0.4)
-	expect(convolvers).toHaveLength(1)
-	expect(convolvers[0].buffer).not.toBeNull()
+	expect(convolvers).toHaveLength(convolversBeforeSnare + 1)
+	expect(convolvers.at(-1)!.buffer).not.toBeNull()
 	synth.destroy()
 	expect(panners.every((p) => p.disconnect.mock.calls.length > 0)).toBe(true)
-	expect(convolvers[0].disconnect).toHaveBeenCalled()
+	expect(convolvers.every((c) => c.disconnect.mock.calls.length > 0)).toBe(true)
+})
+
+it("shares hi-hat/cowbell filter chains, noise buffers, saturation, convolver, and caps voice polyphony", () => {
+	const parameter = () => ({
+		value: 0,
+		setValueAtTime: vi.fn(),
+		linearRampToValueAtTime: vi.fn(),
+		exponentialRampToValueAtTime: vi.fn(),
+		setTargetAtTime: vi.fn()
+	})
+	const node = () => ({ connect: vi.fn(), disconnect: vi.fn() })
+	let filterCount = 0
+	let shaperCount = 0
+	let convolverCount = 0
+	let bufferCount = 0
+	const sources: Array<
+		ReturnType<typeof node> & {
+			start: ReturnType<typeof vi.fn>
+			stop: ReturnType<typeof vi.fn>
+			frequency: ReturnType<typeof parameter>
+		}
+	> = []
+	const context = {
+		currentTime: 5,
+		sampleRate: 48000,
+		destination: node(),
+		createGain: () => ({ ...node(), gain: parameter() }),
+		createDynamicsCompressor: () => ({
+			...node(),
+			threshold: parameter(),
+			ratio: parameter(),
+			knee: parameter(),
+			attack: parameter(),
+			release: parameter()
+		}),
+		createBuffer: (_c: number, length: number) => {
+			bufferCount++
+			return { getChannelData: () => new Float32Array(length) }
+		},
+		createOscillator: () => {
+			const osc = {
+				...node(),
+				frequency: parameter(),
+				start: vi.fn(),
+				stop: vi.fn(),
+				type: "sine"
+			}
+			sources.push(osc)
+			return osc
+		},
+		createBufferSource: () => {
+			const src = {
+				...node(),
+				frequency: parameter(),
+				buffer: null,
+				start: vi.fn(),
+				stop: vi.fn()
+			}
+			sources.push(src)
+			return src
+		},
+		createBiquadFilter: () => {
+			filterCount++
+			return { ...node(), frequency: parameter(), Q: parameter(), type: "highpass" }
+		},
+		createWaveShaper: () => {
+			shaperCount++
+			return { ...node(), curve: null, oversample: "none" }
+		},
+		createDelay: () => ({ ...node(), delayTime: parameter() }),
+		createConvolver: () => {
+			convolverCount++
+			return { ...node(), buffer: null, normalize: true }
+		}
+	}
+	const synthA = new PercussionSynth(context as unknown as AudioContext)
+	const synthB = new PercussionSynth(context as unknown as AudioContext)
+	// Noise buffer is shared per AudioContext; triangle impulse + saturation shaper are created once per synth.
+	const buffersAfterInit = bufferCount
+	expect(shaperCount).toBe(2)
+	expect(convolverCount).toBe(2)
+
+	const filtersBeforeHat = filterCount
+	synthA.trigger({ part: "hatClosed", velocity: 1, triggerAt: 6 })
+	// 6 metallic oscillators share a single bandpass + highpass + lowpass chain (3 filters, not 18).
+	expect(filterCount - filtersBeforeHat).toBe(3)
+
+	// Snare and triangle strikes reuse the persistent saturation and room convolver buses.
+	synthA.trigger({ part: "snare", velocity: 1, triggerAt: 6.1 })
+	synthA.trigger({ part: "triangleOpen", velocity: 1, triggerAt: 6.2 })
+	expect(shaperCount).toBe(2)
+	expect(convolverCount).toBe(2)
+	expect(bufferCount).toBe(buffersAfterInit)
+
+	// Kit character preset switches kick tuning/character cleanly.
+	synthA.setKitPreset("808")
+	expect(synthA.getKitPreset()).toBe("808")
+	const before808 = sources.length
+	synthA.trigger({ part: "kick", velocity: 1, triggerAt: 7 })
+	expect(sources[before808].frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(
+		34,
+		expect.any(Number)
+	)
+
+	// Rapid overlapping kicks trigger voice stealing once active voices exceed the per-part cap.
+	const firstKickIdx = sources.length
+	for (let i = 0; i < 8; i++) {
+		synthA.trigger({ part: "kick", velocity: 1, triggerAt: 8 + i * 0.01 })
+	}
+	expect(sources[firstKickIdx].stop).toHaveBeenCalledWith(expect.any(Number))
+
+	synthA.destroy()
+	synthB.destroy()
 })
