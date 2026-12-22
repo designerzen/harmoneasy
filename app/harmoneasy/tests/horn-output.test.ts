@@ -214,3 +214,59 @@ it("uses a longer slide on the trombone without transposing concert MIDI", async
 	expect(processor.pitch).toBeCloseTo(53, 1)
 	output.destroy()
 })
+
+// Level of one partial, from a Hann-windowed correlation.
+function partial(samples: Float32Array, hz: number, rate = 48000) {
+	let re = 0
+	let im = 0
+	samples.forEach((x, i) => {
+		const windowed = x * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / samples.length))
+		re += windowed * Math.cos((2 * Math.PI * hz * i) / rate)
+		im += windowed * Math.sin((2 * Math.PI * hz * i) / rate)
+	})
+	return Math.hypot(re, im)
+}
+
+it("radiates a bell formant that brightens with breath and brilliance", async () => {
+	const { output, render } = fixture()
+	output.configure({ model: "Trombone" })
+	const hz = 440 * 2 ** ((46 - 69) / 12)
+	const spectrum = async (velocity: number, brilliance = 0.55) => {
+		output.configure({ brilliance })
+		await output.noteOn(46, velocity)
+		const samples = render(0.6).slice(-14400)
+		output.allNotesOff()
+		return Array.from({ length: 30 }, (_, i) => partial(samples, hz * (i + 1)))
+	}
+	const share = (levels: number[]) =>
+		rms(new Float32Array(levels.slice(14))) / rms(new Float32Array(levels))
+	const soft = await spectrum(32)
+	const loud = await spectrum(118)
+	// Low brass radiates its fundamental far more weakly than the partials near the bell cutoff.
+	expect(Math.max(...loud) / loud[0]).toBeGreaterThan(2)
+	expect(share(loud)).toBeGreaterThan(3 * share(soft))
+	expect(share(await spectrum(90, 0))).toBeLessThan(share(await spectrum(90, 0.55)))
+	expect(share(await spectrum(90, 0.55))).toBeLessThan(share(await spectrum(90, 1)))
+	output.destroy()
+})
+
+it("keeps low tuba notes in tune", async () => {
+	vi.spyOn(Math, "random").mockReturnValue(0.5)
+	const { output, render } = fixture()
+	output.configure({ model: "Tuba" })
+	await output.noteOn(29, 80)
+	const samples = render(1.5).slice(-48000)
+	const hz = 440 * 2 ** ((29 - 69) / 12)
+	// The tenth partial magnifies any pitch error tenfold.
+	let best = 0
+	let found = 0
+	for (let cents = -40; cents <= 40; cents++) {
+		const level = partial(samples, 10 * hz * 2 ** (cents / 1200))
+		if (level > best) {
+			best = level
+			found = cents
+		}
+	}
+	expect(Math.abs(found)).toBeLessThan(12)
+	output.destroy()
+})
