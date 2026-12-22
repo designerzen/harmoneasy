@@ -16,6 +16,9 @@ import {
 	PLAYBACK_STOP
 } from "../../../packages/audiobus/commands/commands.ts"
 import { setAudioDestination } from "../../../packages/audiobus/io/audio-destination.ts"
+import { defineGadgetStubs } from "./gadget-stubs.ts"
+
+defineGadgetStubs()
 
 const devices: OutputDrumKit[] = []
 function setup() {
@@ -82,6 +85,14 @@ describe("Playable synthesized drum kit", () => {
 		devices.push(device)
 		expect(gains[0].connect).toHaveBeenCalledWith(mixer)
 		expect(gains[0].gain.setTargetAtTime).toHaveBeenLastCalledWith(0.7, 10, 0.01)
+		// Edits to single drums and the compressor are saved with the device and restored from it.
+		device.configure({
+			voices: { snare: { level: 0.5 } },
+			compressor: { ...device.options.compressor!, compressorRatio: 8 }
+		})
+		device.configure({ tuning: 0 })
+		expect(device.options.voices).toEqual({ snare: { level: 0.5 } })
+		expect(device.options.compressor?.compressorRatio).toBe(8)
 		device.noteOn(36, 127)
 		expect(oscillator.start).toHaveBeenCalledWith(10)
 		expect(oscillator.frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(
@@ -230,17 +241,28 @@ describe("Playable synthesized drum kit", () => {
 		pads[1].click()
 		await Promise.resolve()
 		expect(percussion.trigger.mock.lastCall![0].part).toBe("snare")
-		const tuning = gui.querySelector<HTMLInputElement>('[name="tuning"]')!
-		tuning.value = "7"
+		const tuning = gui.querySelector<HTMLElement & { value: number }>('[name="tuning"]')!
+		tuning.value = 7
 		tuning.dispatchEvent(new Event("change"))
 		expect(device.options.tuning).toBe(7)
 		device.configure({ tuning: -12 })
-		expect(tuning.value).toBe("-12")
+		expect(tuning.value).toBe(-12)
 		await device.destroyGui()
 		expect(gui.isConnected).toBe(false)
 		pads[0].click()
 		await Promise.resolve()
 		expect(percussion.trigger).toHaveBeenCalledTimes(2)
+	})
+	it("plays the pad's own drum when several share a MIDI note", async () => {
+		const { device, percussion } = setup()
+		const gui = await device.createGui()
+		document.body.append(gui)
+		gui.querySelector('ui-segmented-control[aria-label="Drum group"]')!.dispatchEvent(
+			new CustomEvent("valuechange", { detail: { value: "toms" } })
+		)
+		gui.querySelector<HTMLButtonElement>('[data-part="crossStick"]')!.click()
+		await Promise.resolve()
+		expect(percussion.trigger.mock.lastCall![0].part).toBe("crossStick")
 	})
 	it("registers in the output browser and restores saved settings through the factory", async () => {
 		const { device, context, percussion } = setup()
