@@ -1,7 +1,7 @@
 [
 	{
 		"name": "@audiotool/nexus",
-		"version": "0.0.22",
+		"version": "0.0.24",
 		"authors": ["Audiotool Inc."],
 		"license": "MIT",
 		"url": "https://developer.audiotool.com/js-package-documentation/"
@@ -183,7 +183,7 @@
 	},
 	{
 		"name": "@mediapipe/tasks-vision",
-		"version": "1.4.0",
+		"version": "1.5.0",
 		"authors": ["mediapipe@google.com"],
 		"license": "Apache-2.0",
 		"url": "http://mediapipe.dev"
@@ -1246,7 +1246,7 @@
 	},
 	{
 		"name": "chiptune3",
-		"version": "0.8.10",
+		"version": "0.8.11",
 		"authors": ["drsnuggles"],
 		"license": "MIT",
 		"url": "https://github.com/DrSnuggles/chiptune#readme"
@@ -2688,14 +2688,14 @@
 	},
 	{
 		"name": "playwright",
-		"version": "1.65.2",
+		"version": "1.66.1",
 		"authors": ["Microsoft Corporation"],
 		"license": "Apache-2.0",
 		"url": "https://playwright.dev"
 	},
 	{
 		"name": "playwright-core",
-		"version": "1.65.2",
+		"version": "1.66.1",
 		"authors": ["Microsoft Corporation"],
 		"license": "Apache-2.0",
 		"url": "https://playwright.dev"
@@ -3432,35 +3432,35 @@
 	},
 	{
 		"name": "supersonic-scsynth",
-		"version": "0.103.1",
+		"version": "0.106.3",
 		"authors": ["Sam Aaron"],
 		"license": "AGPL-3.0-or-later",
 		"url": "https://github.com/samaaron/supersonic#readme"
 	},
 	{
 		"name": "supersonic-scsynth-bundle",
-		"version": "0.103.1",
+		"version": "0.106.3",
 		"authors": ["Sam Aaron"],
 		"license": "AGPL-3.0-or-later AND MIT AND CC0-1.0",
 		"url": "https://github.com/samaaron/supersonic/tree/main/packages/supersonic-scsynth-bundle#readme"
 	},
 	{
 		"name": "supersonic-scsynth-core",
-		"version": "0.103.1",
+		"version": "0.106.3",
 		"authors": ["Sam Aaron"],
 		"license": "AGPL-3.0-or-later",
 		"url": "https://github.com/samaaron/supersonic#readme"
 	},
 	{
 		"name": "supersonic-scsynth-samples",
-		"version": "0.103.1",
+		"version": "0.106.3",
 		"authors": ["Sam Aaron"],
 		"license": "CC0-1.0",
 		"url": "https://github.com/samaaron/supersonic/tree/main/packages/supersonic-scsynth-samples#readme"
 	},
 	{
 		"name": "supersonic-scsynth-synthdefs",
-		"version": "0.103.1",
+		"version": "0.106.3",
 		"authors": ["Sam Aaron"],
 		"license": "MIT",
 		"url": "https://github.com/samaaron/supersonic/tree/main/packages/supersonic-scsynth-synthdefs#readme"
@@ -3488,7 +3488,7 @@
 	},
 	{
 		"name": "three",
-		"version": "0.187.0",
+		"version": "0.188.0",
 		"authors": ["mrdoob"],
 		"license": "MIT",
 		"url": "https://threejs.org/"
@@ -3600,7 +3600,7 @@
 	},
 	{
 		"name": "tone",
-		"version": "15.5.86",
+		"version": "15.5.87",
 		"authors": ["Yotam Mann (https://yotammann.info/)"],
 		"license": "MIT",
 		"url": "https://github.com/Tonejs/Tone.js.git"
@@ -3717,13 +3717,6 @@
 		"authors": ["Piotr Witek (http://piotrwitek.github.io)"],
 		"license": "MIT",
 		"url": "https://github.com/piotrwitek/utility-types"
-	},
-	{
-		"name": "uuid",
-		"version": "14.0.3",
-		"authors": [],
-		"license": "MIT",
-		"url": "https://github.com/uuidjs/uuid.git"
 	},
 	{
 		"name": "vexflow",
@@ -3941,7 +3934,7 @@
 	},
 	{
 		"name": "zustand",
-		"version": "5.1.0",
+		"version": "5.1.1",
 		"authors": [
 			"Paul Henschel",
 			"Jeremy Holcomb (https://github.com/JeremyRH)",
@@ -3949,12 +3942,5 @@
 		],
 		"license": "MIT",
 		"url": "https://github.com/pmndrs/zustand"
-	},
-	{
-		"name": "zxing-wasm",
-		"version": "3.1.9",
-		"authors": ["Ze-Zheng Wu"],
-		"license": "MIT",
-		"url": "https://github.com/Sec-ant/zxing-wasm"
 	}
 ]
