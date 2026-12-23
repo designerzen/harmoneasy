@@ -119,6 +119,7 @@ const OUTPUT_ICONS: Record<
 	fm: "synth",
 	guitar: "synth",
 	horn: "synth",
+	violin: "synth",
 	zeta: "synth",
 	monotron: "synth",
 	pde: "synth",

@@ -466,6 +466,12 @@ export const OUTPUT_GUIDANCE: Record<
 		"Shape sustained notes with breath (CC2), aftertouch and mod wheel vibrato.",
 		audio + " AudioWorklet support."
 	),
+	violin: guide(
+		"Vln",
+		"Play a bowed violin, viola, cello or double bass. Overlap notes to slur between them.",
+		"Swell held notes with breath (CC2), expression (CC11) or aftertouch, or switch to tremolo and pizzicato.",
+		audio + " AudioWorklet support."
+	),
 	guitar: guide(
 		"Gtr",
 		"Play a physically modelled guitar that frets, strums and rings like the real thing.",
