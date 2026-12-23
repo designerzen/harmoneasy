@@ -110,9 +110,13 @@ describe("folder preset pages", () => {
 			linearRampToValueAtTime: vi.fn(),
 			setValueAtTime: vi.fn()
 		})
+		const voiceBuilt = vi.fn()
 		vi.stubGlobal(
 			"BiquadFilterNode",
 			class {
+				constructor() {
+					voiceBuilt()
+				}
 				frequency = param()
 				Q = param()
 				connect = vi.fn()
@@ -143,6 +147,8 @@ describe("folder preset pages", () => {
 					expect.arrayContaining(connection.controlIds)
 				)
 			}
+			// The synth builds its voices after a lazy import, which must finish before the stubs go.
+			await vi.waitFor(() => expect(voiceBuilt).toHaveBeenCalled(), 5000)
 		} finally {
 			manager.destroy()
 		}

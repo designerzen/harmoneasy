@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs"
+import { PulseGrid } from "../../../packages/netronome/src/pulse-grid.js"
 import { runInNewContext } from "node:vm"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import OutputAmenator from "../../../packages/audiobus/io/outputs/output-amenator"
@@ -372,6 +373,7 @@ describe("Amenator worklet", () => {
 		let Processor: any
 		const ticks: number[] = []
 		const globals = {
+			PulseGrid,
 			sampleRate: rate,
 			currentTime: 0,
 			currentFrame: 0,
@@ -380,7 +382,9 @@ describe("Amenator worklet", () => {
 					onmessage: (_event: any) => {},
 					postMessage: (data: any) => {
 						if (data.event === "tick") {
-							ticks.push(data.scheduledContextTimeSeconds)
+							ticks.push(
+								...data.ticks.map((tick: any) => tick.scheduledContextTimeSeconds)
+							)
 						}
 					}
 				}
@@ -389,11 +393,13 @@ describe("Amenator worklet", () => {
 				Processor = value
 			}
 		}
+		// Netronome loads these as one module, with PulseGrid ahead of them.
 		runInNewContext(
-			readFileSync(
-				"../../packages/netronome/src/worklets/timing.audioworklet-processor.js",
-				"utf8"
-			),
+			["timing-base", "timing.audioworklet-processor"]
+				.map((file) =>
+					readFileSync(`../../packages/netronome/src/worklets/${file}.js`, "utf8")
+				)
+				.join(";"),
 			globals
 		)
 		const processor = new Processor()
