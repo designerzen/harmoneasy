@@ -1,0 +1,136 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Gentle dream lullaby",
+	"description": "A slow ambient melody with dreamy words, sung softly by Chimera's child voice in its Gentle mood. The subtitles sit at the top of the screen.",
+	"clock": {
+		"bpm": 68,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 8
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "singing-chain",
+		"devices": [
+			{
+				"id": "composer",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "composer",
+					"options": {
+						"composer": {
+							"energy": 0.25,
+							"algorithm": "motif",
+							"parts": ["melody"],
+							"seed": "moon-garden",
+							"emotion": "trust",
+							"intensity": 0.5,
+							"genre": "ambient"
+						}
+					}
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "chimera",
+					"options": {
+						"body": "child",
+						"breathiness": 0.3,
+						"tension": 0.35
+					}
+				}
+			},
+			{
+				"id": "lyrics",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "lyrics",
+					"options": {
+						"voice": "dream",
+						"subtitles": true,
+						"position": "top",
+						"size": "medium",
+						"echoes": false
+					}
+				}
+			},
+			{
+				"id": "reverb",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:reverb",
+					"options": {
+						"mix": 0.35,
+						"decay": 4,
+						"preDelay": 24,
+						"brightness": 5000
+					}
+				}
+			},
+			{
+				"id": "ui",
+				"direction": "output",
+				"definition": {
+					"factory": "external",
+					"type": "ui"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "singing-chain",
+				"options": {
+					"name": "Gentle dream lullaby",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "singing-performance",
+							"name": "Lullaby, voice and words",
+							"theme": "ice",
+							"connections": [],
+							"widgets": [],
+							"panels": ["composer", "voice", "lyrics"]
+						}
+					],
+					"mainSurfaceId": "singing-performance"
+				},
+				"inputs": ["composer"],
+				"outputs": ["voice", "lyrics", "reverb", "ui"],
+				"transformers": "[]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"category": "Singing",
+		"kind": "workspace",
+		"id": "singing:gentle-dream-lullaby",
+		"order": 333,
+		"useCase": "Press the shared Play control. The composer writes a melody, the Lyrics node writes words to it and shows them as karaoke subtitles, and Chimera sings them in the mood of the composer's feeling.",
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": ["child", "teen", "adult"],
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Press Play and listen to a sleepy song."
+		},
+		"stepSummaries": ["Write a gentle ambient melody, put words to it and sing them."]
+	}
+}

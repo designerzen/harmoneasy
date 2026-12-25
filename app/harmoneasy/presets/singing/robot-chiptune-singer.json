@@ -1,0 +1,137 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Robot chiptune singer",
+	"description": "A bouncy chiptune melody sung syllable by syllable by Klattsch's retro formant voice, with the words as karaoke subtitles.",
+	"clock": {
+		"bpm": 120,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 8
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "singing-chain",
+		"devices": [
+			{
+				"id": "composer",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "composer",
+					"options": {
+						"composer": {
+							"energy": 0.6,
+							"algorithm": "motif",
+							"parts": ["melody"],
+							"seed": "pixel-heart",
+							"emotion": "anticipation",
+							"intensity": 0.6,
+							"genre": "chiptune"
+						}
+					}
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "klattsch",
+					"options": {
+						"rate": 90,
+						"vibratoDepth": 4,
+						"effort": 0.6,
+						"volume": 0.9
+					}
+				}
+			},
+			{
+				"id": "lyrics",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "lyrics",
+					"options": {
+						"voice": "dance",
+						"subtitles": true,
+						"position": "bottom",
+						"size": "large",
+						"echoes": true
+					}
+				}
+			},
+			{
+				"id": "reverb",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:reverb",
+					"options": {
+						"mix": 0.15,
+						"decay": 1.5,
+						"preDelay": 24,
+						"brightness": 5000
+					}
+				}
+			},
+			{
+				"id": "ui",
+				"direction": "output",
+				"definition": {
+					"factory": "external",
+					"type": "ui"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "singing-chain",
+				"options": {
+					"name": "Robot chiptune singer",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "singing-performance",
+							"name": "Robot, voice and words",
+							"theme": "ice",
+							"connections": [],
+							"widgets": [],
+							"panels": ["composer", "voice", "lyrics"]
+						}
+					],
+					"mainSurfaceId": "singing-performance"
+				},
+				"inputs": ["composer"],
+				"outputs": ["voice", "lyrics", "reverb", "ui"],
+				"transformers": "[]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"category": "Singing",
+		"kind": "workspace",
+		"id": "singing:robot-chiptune-singer",
+		"order": 335,
+		"useCase": "Press the shared Play control. The composer writes a melody, the Lyrics node writes words to it, and Klattsch sings each syllable on its note, reading the words from the CMU Pronouncing Dictionary.",
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": ["child", "teen", "adult"],
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Press Play and hear a robot sing."
+		},
+		"stepSummaries": ["Write a chiptune melody, put words to it and sing them as phonemes."]
+	}
+}

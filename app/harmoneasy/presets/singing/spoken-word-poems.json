@@ -1,0 +1,149 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Spoken word poems",
+	"description": "A slow ambient piano piece while Readout reads each line of the Lyrics node's words aloud as it begins, with the words on screen.",
+	"clock": {
+		"bpm": 72,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 8
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "singing-chain",
+		"devices": [
+			{
+				"id": "composer",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "composer",
+					"options": {
+						"composer": {
+							"energy": 0.3,
+							"algorithm": "motif",
+							"parts": ["melody", "bass", "harmony"],
+							"seed": "quiet-tide",
+							"emotion": "trust",
+							"intensity": 0.4,
+							"genre": "ambient"
+						}
+					}
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "speech-synthesis",
+					"options": {
+						"rateMultiplier": 0.9,
+						"pitch": 1,
+						"volume": 1
+					}
+				}
+			},
+			{
+				"id": "lyrics",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "lyrics",
+					"options": {
+						"voice": "dream",
+						"subtitles": true,
+						"position": "bottom",
+						"size": "large",
+						"echoes": false
+					}
+				}
+			},
+			{
+				"id": "piano",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "rompler",
+					"options": {
+						"preset": 0,
+						"volume": 0.3,
+						"release": 0.4
+					}
+				}
+			},
+			{
+				"id": "reverb",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:reverb",
+					"options": {
+						"mix": 0.3,
+						"decay": 3.5,
+						"preDelay": 24,
+						"brightness": 5000
+					}
+				}
+			},
+			{
+				"id": "ui",
+				"direction": "output",
+				"definition": {
+					"factory": "external",
+					"type": "ui"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "singing-chain",
+				"options": {
+					"name": "Spoken word poems",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "singing-performance",
+							"name": "Poems, piano and words",
+							"theme": "ice",
+							"connections": [],
+							"widgets": [],
+							"panels": ["composer", "voice", "lyrics"]
+						}
+					],
+					"mainSurfaceId": "singing-performance"
+				},
+				"inputs": ["composer"],
+				"outputs": ["voice", "lyrics", "piano", "reverb", "ui"],
+				"transformers": "[]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"category": "Singing",
+		"kind": "workspace",
+		"id": "singing:spoken-word-poems",
+		"order": 336,
+		"useCase": "Press the shared Play control. The composer plays a piano piece, the Lyrics node writes words to its melody, and Readout speaks each line as its first note sounds.",
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": ["child", "teen", "adult"],
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Press Play and listen to a poem over piano."
+		},
+		"stepSummaries": ["Play an ambient piano piece and read words written to its melody."]
+	}
+}

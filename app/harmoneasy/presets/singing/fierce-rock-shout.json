@@ -1,0 +1,136 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Fierce rock shout",
+	"description": "A driving rock melody with angry words, sung pressed and rough in Chimera's Fierce mood.",
+	"clock": {
+		"bpm": 132,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 8
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "singing-chain",
+		"devices": [
+			{
+				"id": "composer",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "composer",
+					"options": {
+						"composer": {
+							"energy": 0.8,
+							"algorithm": "motif",
+							"parts": ["melody"],
+							"seed": "broken-amp",
+							"emotion": "anger",
+							"intensity": 0.8,
+							"genre": "rock"
+						}
+					}
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "chimera",
+					"options": {
+						"body": "male",
+						"tension": 0.6,
+						"roughness": 0.25
+					}
+				}
+			},
+			{
+				"id": "lyrics",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "lyrics",
+					"options": {
+						"voice": "rock",
+						"subtitles": true,
+						"position": "bottom",
+						"size": "large",
+						"echoes": true
+					}
+				}
+			},
+			{
+				"id": "reverb",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:reverb",
+					"options": {
+						"mix": 0.12,
+						"decay": 1.2,
+						"preDelay": 24,
+						"brightness": 5000
+					}
+				}
+			},
+			{
+				"id": "ui",
+				"direction": "output",
+				"definition": {
+					"factory": "external",
+					"type": "ui"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "singing-chain",
+				"options": {
+					"name": "Fierce rock shout",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "singing-performance",
+							"name": "Rock, voice and words",
+							"theme": "ice",
+							"connections": [],
+							"widgets": [],
+							"panels": ["composer", "voice", "lyrics"]
+						}
+					],
+					"mainSurfaceId": "singing-performance"
+				},
+				"inputs": ["composer"],
+				"outputs": ["voice", "lyrics", "reverb", "ui"],
+				"transformers": "[]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"category": "Singing",
+		"kind": "workspace",
+		"id": "singing:fierce-rock-shout",
+		"order": 332,
+		"useCase": "Press the shared Play control. The composer writes a melody, the Lyrics node writes words to it and shows them as karaoke subtitles, and Chimera sings them in the mood of the composer's feeling.",
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": ["child", "teen", "adult"],
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Press Play and hear a loud, angry rock song."
+		},
+		"stepSummaries": ["Write an angry rock melody, put words to it and sing them."]
+	}
+}

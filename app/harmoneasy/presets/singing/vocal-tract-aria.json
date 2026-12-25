@@ -1,0 +1,136 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Vocal tract aria",
+	"description": "A graceful melody sung by Voice Workshop's physically modelled voice, its tongue, jaw and lips shaped to each vowel of the Lyrics node's words.",
+	"clock": {
+		"bpm": 84,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 8
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "singing-chain",
+		"devices": [
+			{
+				"id": "composer",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "composer",
+					"options": {
+						"composer": {
+							"energy": 0.4,
+							"algorithm": "motif",
+							"parts": ["melody"],
+							"seed": "marble-hall",
+							"emotion": "trust",
+							"intensity": 0.5,
+							"genre": "galant"
+						}
+					}
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "voice-workshop",
+					"options": {
+						"voice": "sara",
+						"vibratoDepth": 30,
+						"glide": 80
+					}
+				}
+			},
+			{
+				"id": "lyrics",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "lyrics",
+					"options": {
+						"voice": "folk",
+						"subtitles": true,
+						"position": "bottom",
+						"size": "large",
+						"echoes": false
+					}
+				}
+			},
+			{
+				"id": "reverb",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:reverb",
+					"options": {
+						"mix": 0.3,
+						"decay": 3,
+						"preDelay": 24,
+						"brightness": 5000
+					}
+				}
+			},
+			{
+				"id": "ui",
+				"direction": "output",
+				"definition": {
+					"factory": "external",
+					"type": "ui"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "singing-chain",
+				"options": {
+					"name": "Vocal tract aria",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "singing-performance",
+							"name": "Aria, voice and words",
+							"theme": "ice",
+							"connections": [],
+							"widgets": [],
+							"panels": ["composer", "voice", "lyrics"]
+						}
+					],
+					"mainSurfaceId": "singing-performance"
+				},
+				"inputs": ["composer"],
+				"outputs": ["voice", "lyrics", "reverb", "ui"],
+				"transformers": "[]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"category": "Singing",
+		"kind": "workspace",
+		"id": "singing:vocal-tract-aria",
+		"order": 337,
+		"useCase": "Press the shared Play control. The composer writes a melody, the Lyrics node writes words to it, and Voice Workshop sings each note on the vowel of its syllable: watch the tract change shape.",
+		"audience": {
+			"requires": [],
+			"worksWith": [],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": ["child", "teen", "adult"],
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Press Play and watch a model throat sing."
+		},
+		"stepSummaries": ["Write a graceful melody, put words to it and sing their vowels."]
+	}
+}
