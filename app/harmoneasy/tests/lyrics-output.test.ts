@@ -25,7 +25,7 @@ import {
 } from "../source/libs/lyrics/lyric-follower"
 import OutputLyrics, { sanitizeLyricsSettings } from "../source/libs/lyrics/output-lyrics"
 import { EVENT_LYRICS_LINE, lyricsBus } from "../source/libs/lyrics/lyrics-bus"
-import { linkLyricsToVoices } from "../source/services/lyrics-voices"
+import { linkLyricsToVoices, type LyricsLine } from "../source/services/lyrics-voices"
 
 const SETTINGS: FollowerSettings = {
 	voice: "",
@@ -302,13 +302,10 @@ describe("Lyrics output on screen", () => {
 describe("Lyrics as the voices' input", () => {
 	function voice(own = "Hello there") {
 		let live: string | undefined
-		let feeling: { emotion?: string; intensity?: number } | undefined
+		let feeling: LyricsLine | undefined
 		return {
 			uuid: "voice",
-			singLyrics: (
-				text: string | undefined,
-				felt?: { emotion?: string; intensity?: number }
-			) => {
+			singLyrics: (text: string | undefined, felt?: LyricsLine) => {
 				live = text
 				feeling = felt
 			},
@@ -354,6 +351,42 @@ describe("Lyrics as the voices' input", () => {
 		output.destroy()
 	})
 
+	it("gives voices that sing only vowels a vowel a note, and their own colour back", async () => {
+		const output = new OutputLyrics({ lyricSeed: "vowels" })
+		const sung: (readonly string[] | undefined)[] = []
+		const trombone = {
+			uuid: "trombone",
+			singVowels: (vowels?: readonly string[]) => sung.push(vowels)
+		}
+		const unlink = linkLyricsToVoices({
+			entries: [["a", { outputs: [output, trombone] }]]
+		} as unknown as IOChainManager)
+		await settle()
+		lyricsBus.dispatchEvent(
+			new CustomEvent(EVENT_LYRICS_LINE, {
+				detail: {
+					source: output as IAudioOutput,
+					text: "Golden harbour -",
+					syllables: [
+						{ text: "gol", wordEnd: false, notes: 1, seconds: 0.5 },
+						{ text: "den", wordEnd: true, notes: 1, seconds: 0.5 },
+						{ text: "har", wordEnd: false, notes: 1, seconds: 0.5 },
+						{ text: "bour", wordEnd: true, notes: 2, seconds: 1 }
+					]
+				}
+			})
+		)
+		await settle()
+		const vowels = sung.at(-1)!
+		// a vowel for each note, the melisma's extra one too, in IPA
+		expect(vowels).toHaveLength(5)
+		expect(vowels.at(-1)).toBe(vowels.at(-2))
+		expect(vowels.every((vowel) => /^[iɪeɛæaɑɔoʊuʌəɜ]$/.test(vowel))).toBe(true)
+		unlink()
+		expect(sung.at(-1)).toBeUndefined()
+		output.destroy()
+	})
+
 	it("feeds the first line before the first note", async () => {
 		const output = new OutputLyrics({ lyricSeed: "first" })
 		const singer = voice()
@@ -367,6 +400,12 @@ describe("Lyrics as the voices' input", () => {
 		// with the feeling of its section, so a voice can sing it in that mood
 		expect(FAMILIES).toContain(singer.feeling?.emotion)
 		expect(singer.feeling?.intensity).toBeGreaterThanOrEqual(0)
+		// and its syllables, timed, for a voice that sings one a note
+		const syllables = singer.feeling?.syllables ?? []
+		expect(syllables.length).toBeGreaterThan(0)
+		expect(syllables.map((syllable) => syllable.text).join("")).toMatch(/[a-z]/i)
+		expect(syllables.at(-1)?.wordEnd).toBe(true)
+		expect(syllables.every((syllable) => syllable.seconds > 0)).toBe(true)
 		unlink()
 		expect(singer.lyrics).toBe("Hello there")
 		output.destroy()

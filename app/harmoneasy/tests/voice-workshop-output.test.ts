@@ -131,6 +131,28 @@ describe("Voice Workshop output", () => {
 		expect(device.heldNotes).toEqual([])
 	})
 
+	it("sings a lyric's vowels one a note, holds the last, keeps it gliding back, then its own again", async () => {
+		const { device, posted } = output({ vowelMode: "pitch" })
+		await device.connect()
+		device.singVowels(["i", "ʊ"])
+		await device.noteOn(60, 100)
+		await device.noteOn(62, 100)
+		device.noteOff(62)
+		await Promise.resolve()
+		await device.noteOn(64, 100)
+		const vowels = () => posted.filter((m) => m.type === "note").map((m) => m.vowel)
+		// [i] from the pad, [ʊ] between its marks; gliding back keeps the vowel; the last holds
+		expect(vowels()).toEqual([
+			{ x: 0, y: 0 },
+			{ x: 0.9, y: 0.15 },
+			undefined,
+			{ x: 0.9, y: 0.15 }
+		])
+		device.singVowels(undefined)
+		await device.noteOn(67, 100)
+		expect(vowels().at(-1)).toEqual({ x: 1, y: 0.66 }) // G: [ɔ] by pitch again
+	})
+
 	it("keeps settings in range and tells listeners", async () => {
 		const { device, posted } = output()
 		await device.connect()

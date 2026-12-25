@@ -25,3 +25,7 @@ declare module "klattsch" {
 		get(name: string): { displayName: string; phonemes: Record<string, unknown> } | undefined
 	}
 }
+declare module "klattsch/pronounce" {
+	/** A word's ARPABET phones from the CMU Pronouncing Dictionary, or null if it is not there. */
+	export function pronounce(word: string): { code: string; stressed: boolean }[] | null
+}

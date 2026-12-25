@@ -297,13 +297,20 @@ export default class OutputLyrics extends EventTarget implements IAudioOutput {
 		if (!this.#settings.feedVoices || !this.#connected) {
 			return
 		}
+		const secondsPerBeat = 60 / Math.max(1, this.#getBpm())
 		lyricsBus.dispatchEvent(
 			new CustomEvent<LyricsLineDetail>(EVENT_LYRICS_LINE, {
 				detail: {
 					source: this,
 					text: singableText(line.line),
 					emotion: line.section.emotion,
-					intensity: line.section.intensity
+					intensity: line.section.intensity,
+					syllables: line.line.syllables.map((syllable) => ({
+						text: syllable.text,
+						wordEnd: syllable.wordEnd,
+						notes: syllable.noteIds.length,
+						seconds: syllable.duration * secondsPerBeat
+					}))
 				}
 			})
 		)

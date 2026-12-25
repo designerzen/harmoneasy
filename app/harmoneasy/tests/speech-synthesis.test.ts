@@ -131,3 +131,29 @@ describe("speech readout", () => {
 		expect(source.start).toHaveBeenCalledOnce()
 	})
 })
+describe("reading a lyric input's lines", () => {
+	it("readies each line, reads it once from its first note, and goes back to note names", async () => {
+		const { source, generate, audio, context } = setup()
+		generate.mockResolvedValue(audio)
+		const output = new OutputSpeechSynthesis(
+			{ rateMultiplier: 1.2, interruption: true },
+			context as unknown as AudioContext
+		)
+		output.singLyrics("over - the hill")
+		// generated ahead, without the melisma marks
+		expect(generate).toHaveBeenCalledWith("over the hill")
+		output.noteOn(84)
+		await vi.waitFor(() => expect(source.start).toHaveBeenCalledOnce())
+		// the voice's own rate, not the note's
+		expect(source.playbackRate.value).toBe(1.2)
+		// the line's other notes say nothing, and releasing them does not cut it off
+		output.noteOff(84)
+		output.noteOn(86)
+		expect(source.stop).not.toHaveBeenCalled()
+		expect(generate).toHaveBeenCalledTimes(2)
+		output.singLyrics(undefined)
+		output.noteOn(60)
+		await vi.waitFor(() => expect(generate).toHaveBeenLastCalledWith("C4"))
+		await output.disconnect()
+	})
+})

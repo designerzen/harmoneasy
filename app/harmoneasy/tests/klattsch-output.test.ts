@@ -1,9 +1,19 @@
-import { afterEach, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { compileString, FormantSynth } from "klattsch"
 import OutputKlattsch from "../source/libs/output-klattsch"
 import workletSource from "../source/libs/klattsch.worklet.js?raw"
+import {
+	lyricUnits,
+	lyricVowels,
+	spell,
+	syllabify,
+	unitPhonemes
+} from "../source/libs/klattsch-lyrics"
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+	vi.restoreAllMocks()
+	vi.unstubAllGlobals()
+})
 
 function setup() {
 	const nodes: any[] = []
@@ -130,4 +140,97 @@ it("renders real formant audio in the worklet and terminates on completion or st
 	const stopped = new Processor({ processorOptions: compiled })
 	stopped.port.onmessage()
 	expect(stopped.process([], [[samples]])).toBe(false)
+})
+describe("singing a lyric input's words", () => {
+	const pronounce = (word: string) =>
+		({
+			hello: [
+				{ code: "HH", stressed: false },
+				{ code: "AH", stressed: false },
+				{ code: "L", stressed: false },
+				{ code: "OW", stressed: true }
+			],
+			night: [
+				{ code: "N", stressed: false },
+				{ code: "AY", stressed: true },
+				{ code: "T", stressed: false }
+			]
+		})[word.toLowerCase()] ?? null
+
+	it("cuts a word's phones into syllables at the consonants", () => {
+		expect(syllabify(["HH", "AH", "L", "OW"])).toEqual([
+			["HH", "AH"],
+			["L", "OW"]
+		])
+		expect(syllabify(["W", "IH", "N", "T", "ER"])).toEqual([
+			["W", "IH", "N"],
+			["T", "ER"]
+		])
+		expect(syllabify(["N", "AY", "T"])).toEqual([["N", "AY", "T"]])
+		// spelled out when the dictionary does not know it, with a vowel to sing
+		expect(spell("zork")).toContain("AA")
+		expect(spell("rhythm")).toContain("IH")
+	})
+
+	it("gives each note a syllable, holds a melisma's vowel and times it as the line plans", () => {
+		const units = lyricUnits(
+			"hello - night",
+			[
+				{ text: "hel", wordEnd: false, notes: 1, seconds: 0.5 },
+				{ text: "lo", wordEnd: true, notes: 2, seconds: 1 },
+				{ text: "night", wordEnd: true, notes: 1, seconds: 2 }
+			],
+			pronounce
+		)
+		expect(units.map((unit) => unit.phones)).toEqual([
+			["HH", "AH"],
+			["L", "OW"],
+			["OW"],
+			["N", "AY", "T"]
+		])
+		expect(units.map((unit) => unit.seconds)).toEqual([0.5, 0.5, 0.5, 2])
+		expect(unitPhonemes(units[3], 110)).toBe("r90 N r1820 AY r90 T")
+		// only the words: a syllable a note, "-" holds the vowel
+		expect(
+			lyricUnits("hello - night", undefined, pronounce).map((unit) => unit.phones)
+		).toEqual([["HH", "AH"], ["L", "OW"], ["OW"], ["N", "AY", "T"]])
+	})
+
+	it("gives voices that sing only vowels each note's vowel in IPA", () => {
+		expect(lyricVowels("hello - night", undefined, pronounce)).toEqual(["ʌ", "o", "o", "a"])
+	})
+
+	it("sings the next syllable on each onset, a chord's notes the same one, then its own words again", async () => {
+		const { context, nodes } = setup()
+		const output = new OutputKlattsch({ audioContext: context })
+		await output.connect()
+		output.singLyrics("hello", {
+			syllables: [
+				{ text: "hel", wordEnd: false, notes: 1, seconds: 0.4 },
+				{ text: "lo", wordEnd: true, notes: 1, seconds: 0.4 }
+			]
+		})
+		await vi.dynamicImportSettled()
+		// what was sung, whatever its pitch
+		const unpitched = (voices: unknown) =>
+			JSON.parse(JSON.stringify(voices, (key, value) => (key === "F0" ? undefined : value)))
+		const sung = () => unpitched(nodes.at(-1).options.processorOptions.voices)
+		const said = (phonemes: string) => unpitched(compileString(phonemes).voices)
+		let now = 1000
+		vi.spyOn(performance, "now").mockImplementation(() => now)
+		output.noteOn(60, 100)
+		// "hello" from the dictionary
+		expect(sung()).toEqual(said("r90 HH r310 AH"))
+		output.noteOn(64, 100)
+		// a chord: the same syllable
+		expect(sung()).toEqual(said("r90 HH r310 AH"))
+		now += 500
+		output.noteOn(62, 100)
+		expect(sung()).toEqual(said("r90 L r310 OW"))
+		output.singLyrics(undefined)
+		now += 500
+		output.noteOn(60, 100)
+		expect(sung()).toEqual(said("HH AH L OW"))
+		output.destroy()
+	})
 })
