@@ -1,10 +1,17 @@
 [
+	"previews/opendaw/openDAW-instruments-LICENSE.txt",
 	"webclap/plinken-wclap-LICENSE.txt",
 	"webclap/plugins/clack-LICENSE-APACHE.txt",
 	"webclap/plugins/clack-LICENSE-MIT.txt",
+	"webclap/plugins/open-webclap-coopiano-LICENSE.txt",
 	"webclap/plugins/open-webclap-droplets-LICENSE.txt",
+	"webclap/plugins/open-webclap-helm-LICENSE.txt",
 	"webclap/plugins/open-webclap-obxf-LICENSE.txt",
 	"webclap/plugins/open-webclap-odin2-LICENSE.txt",
+	"webclap/plugins/open-webclap-openrb-808-LICENSE.txt",
+	"webclap/plugins/open-webclap-openrb-909-LICENSE.txt",
+	"webclap/plugins/open-webclap-openrb-bass-LICENSE.txt",
+	"webclap/plugins/open-webclap-oxo-synth2-LICENSE.txt",
 	"webclap/plugins/open-webclap-radar-LICENSE.txt",
 	"webclap/plugins/open-webclap-ripplerx-LICENSE.txt",
 	"webclap/plugins/open-webclap-sc-dark-LICENSE.txt",
@@ -14,5 +21,6 @@
 	"webclap/plugins/pms-LICENSE-MIT.txt",
 	"webclap/plugins/signalsmith-basics-LICENSE.txt",
 	"webclap/plugins/signalsmith-clap-cpp-LICENSE.txt",
+	"webclap/plugins/wclap-909-LICENSE.txt",
 	"webclap/wasi.wasm-LICENSE.txt"
 ]

@@ -200,6 +200,14 @@ class WclapHost {
 					});
 					result = callback(...converted);
 				}
+				// During createPlugin the host requests clap.gui from the plugin.
+				// Keep that extension for editors requiring an explicit GUI lifecycle.
+				if (entry.captureGui && args.length === 2 && result && Number.isInteger(args[1])) {
+					const name = new Uint8Array(entry.memory.buffer).subarray(args[1], args[1] + 9);
+					if (String.fromCharCode(...name) === 'clap.gui\0') {
+						entry.gui = { plugin: args[0], extension: result };
+					}
+				}
 				if (result == null) {
 					dataView.setUint8(resultPtr, 0);
 					dataView.setUint32(resultPtr + 8, 0, true);
@@ -379,6 +387,40 @@ class WclapHost {
 		return {
 			ptr: instancePtr,
 			memory: entry.memory,
+			createWithGui(createPlugin) {
+				entry.captureGui = true;
+				try { return createPlugin(); }
+				finally { entry.captureGui = false; }
+			},
+			webviewGui(open) {
+				if (!entry.gui || !!entry.gui.created === open) return;
+				const { plugin, extension } = entry.gui;
+				// clap_plugin_gui_t is a table of wasm32 function pointers.
+				const call = (slot, ...args) => {
+					const index = new DataView(entry.memory.buffer).getUint32(extension + slot * 4, true);
+					return index ? entry.functionTable.get(index)(plugin, ...args) : 0;
+				};
+				if (!open) {
+					call(14); // hide
+					call(3); // destroy
+					entry.gui.created = false;
+					return;
+				}
+				const { malloc, free } = entry.instance.exports;
+				const api = malloc(16);
+				try {
+					new Uint8Array(entry.memory.buffer, api, 8).set([119, 101, 98, 118, 105, 101, 119, 0]); // webview
+					if (!call(0, api, 0) || !call(2, api, 0)) return; // is_api_supported, create
+					entry.gui.created = true;
+					const view = new DataView(entry.memory.buffer);
+					view.setUint32(api + 8, api, true);
+					view.setUint32(api + 12, 0, true);
+					call(10, api + 8); // set_parent with a clap_window_t
+					call(13); // show
+				} finally {
+					free(api);
+				}
+			},
 			shared: shared
 		};
 	}

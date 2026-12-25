@@ -58,7 +58,35 @@ it.each(CLAP_PATCHES)(
 		const info = processor.port.postMessage.mock.calls[0][0]
 		expect(info.initialError).toBeUndefined()
 		expect(info.desc.id).toBe(patch.id)
+		if (patch.id.startsWith("studio.opendaw.openrb.")) {
+			expect(info.webview).toMatch(/^file:.*\/index\.html\?device=/)
+		}
 		const methods = processor.remoteMethods
+		if (
+			[
+				"org.tytel.helm",
+				"com.oxo.music.oxosynth2",
+				"com.peterc.coopiano",
+				"andremichelle.wclap-909"
+			].includes(patch.id)
+		) {
+			// The editors request parameter values on opening. Without clap.gui.create
+			// the instruments still play but the plugin never sends the controls.
+			methods.webviewOpen.call(processor, true, true)
+			const hello =
+				patch.id === "com.peterc.coopiano"
+					? new TextEncoder().encode("hello")
+					: patch.id === "andremichelle.wclap-909"
+						? new Uint8Array([1, 0, 0, 0, 1, 0, 0, 0])
+						: new Uint8Array([1, 0, 0, 0])
+			await processor.port.onmessage({ data: hello.buffer })
+			expect(
+				processor.port.postMessage.mock.calls.some(
+					([frame]: [unknown]) => frame instanceof ArrayBuffer && frame.byteLength > 0
+				)
+			).toBe(true)
+			methods.webviewOpen.call(processor, false, false)
+		}
 		const params = methods.getParams.call(processor)
 		for (const param of params.filter((param: any) => !param.flags.readonly)) {
 			// Preserve the factory patch: parameter defaults can differ from its values.
@@ -75,7 +103,7 @@ it.each(CLAP_PATCHES)(
 		]
 		let energy = 0
 		try {
-			const note = patch.id === "com.plinken.pulze" ? 36 : 60
+			const note = patch.features?.includes("drum-machine") ? 36 : 60
 			if (patch.id === "com.andremichelle.radar") {
 				// Radar starts empty and in transport mode. Upload a mono sample using
 				// its editor's frame protocol, then select MIDI-triggered playback.
@@ -191,7 +219,9 @@ it("preserves FIFO order for same-block note-on/note-off bursts without sticking
 			pluginId: patch.factory
 		}
 	})
-	await vi.waitFor(() => expect(processor.port.postMessage).toHaveBeenCalled(), { timeout: 10000 })
+	await vi.waitFor(() => expect(processor.port.postMessage).toHaveBeenCalled(), {
+		timeout: 10000
+	})
 	const methods = processor.remoteMethods
 	const output = [[new Float32Array(128), new Float32Array(128)]]
 	const step = (blocks: number) => {

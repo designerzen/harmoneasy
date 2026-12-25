@@ -148,7 +148,14 @@ class ClapAudioWorkletProcessor extends AudioWorkletProcessor {
 			};
 			ClapAudioWorkletProcessor.#cleanup.register(this, this.routingId);
 			
-			this.pluginPtr = hostApi.createPlugin(this.hostedWclapPtr, this.encodeString(pluginId));
+			const create = () => hostApi.createPlugin(this.hostedWclapPtr, this.encodeString(pluginId));
+			// These ports only reply to their editor once clap.gui.create has run.
+			if (['org.tytel.helm', 'com.oxo.music.oxosynth2', 'com.peterc.coopiano', 'andremichelle.wclap-909'].includes(pluginId)) {
+				this.pluginPtr = wclapInstance.createWithGui(create);
+				this.webviewGui = wclapInstance.webviewGui;
+			} else {
+				this.pluginPtr = create();
+			}
 			if (!this.pluginPtr) {
 				throw this.fatalError = Error("Failed to create plugin: " + pluginId);
 			}
@@ -164,9 +171,10 @@ class ClapAudioWorkletProcessor extends AudioWorkletProcessor {
 			let pluginInfo = this.decodeCbor(hostApi.pluginGetInfo(this.pluginPtr, this.hostedBytes));
 			// Ports may report a bundle-relative webview instead of a file URL.
 			if (pluginInfo.webview && !/^[a-z][a-z\d+.-]*:/i.test(pluginInfo.webview)) {
-				const suffix = '/' + pluginInfo.webview.replace(/^\/+/, '');
+				const path = pluginInfo.webview.split(/[?#]/, 1)[0];
+				const suffix = '/' + path.replace(/^\/+/, '');
 				const paths = Object.keys(init.wclap.files).filter(path => path.endsWith(suffix));
-				if (paths.length === 1) pluginInfo.webview = 'file://' + paths[0];
+				if (paths.length === 1) pluginInfo.webview = 'file://' + paths[0] + pluginInfo.webview.slice(path.length);
 			}
 			this.port.postMessage(Object.assign(pluginInfo, {
 				routingId: this.routingId,
@@ -277,6 +285,7 @@ class ClapAudioWorkletProcessor extends AudioWorkletProcessor {
 			this.ready = false;
 			this.pendingEvents = [];
 			delete globalThis.clapRouting[this.routingId];
+			this.webviewGui?.(false);
 			this.hostApi.pluginStop(this.pluginPtr);
 			delete this.instancePluginMap[this.pluginPtr];
 			// removeHosted owns and destroys its plugins; do not delete twice.
@@ -341,7 +350,7 @@ class ClapAudioWorkletProcessor extends AudioWorkletProcessor {
 			return this.decodeCbor(this.hostApi.pluginGetResource(this.pluginPtr, this.encodeString(path)));
 		},
 		webviewOpen(isOpen, isVisible) {
-			// TODO: let the `clap.gui` extension know
+			this.webviewGui?.(isOpen);
 		}
 	};
 

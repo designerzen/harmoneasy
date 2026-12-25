@@ -132,10 +132,13 @@ export const PACKAGES: PackageInfo[] = ${JSON.stringify(packages, null, 2)}
 			path.join(appDir, "source/config/credits-config.json"),
 			JSON.stringify(credits, null, 2) + "\n"
 		)
-		const bundled = fs
-			.readdirSync(path.join(appDir, "public/webclap"), { recursive: true })
-			.filter((file) => /LICENSE.*\.txt$/i.test(file))
-			.map((file) => `webclap/${file.replaceAll(path.sep, "/")}`)
+		const bundled = ["webclap", "previews"]
+			.flatMap((folder) =>
+				fs
+					.readdirSync(path.join(appDir, "public", folder), { recursive: true })
+					.filter((file) => /LICENSE.*\.txt$/i.test(file))
+					.map((file) => `${folder}/${file.replaceAll(path.sep, "/")}`)
+			)
 			.sort()
 		generated.set(
 			path.join(appDir, "source/config/bundled-credits-config.json"),

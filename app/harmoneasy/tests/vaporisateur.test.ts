@@ -1,4 +1,8 @@
+// @vitest-environment happy-dom
+import { readFileSync } from "node:fs"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { getInstrumentFactories } from "audiobus/instruments/instrument-factory-ui"
+import { appendDevicePreview } from "../source/components/graph/device-preview"
 
 const { createEngine } = vi.hoisted(() => ({ createEngine: vi.fn() }))
 vi.mock("audiobus-output-opendaw-vaporisateur/engine", () => ({
@@ -31,17 +35,109 @@ afterEach(() => {
 })
 
 describe("Vaporisateur", () => {
-	it("is the only OpenDAW instrument and initializes through the factory before returning", async () => {
+	it("shows a distinct local preview for each openDAW instrument in both pickers", () => {
+		const factories = getInstrumentFactories().filter(({ id }) => id.startsWith("opendaw-"))
+		const images = new Set<string>()
+		for (const { id, preview } of factories) {
+			expect(preview, id).toBeTruthy()
+			const bytes = readFileSync(new URL("../public" + preview, import.meta.url))
+			expect(bytes.toString("ascii", 8, 12), id).toBe("WEBP")
+			images.add(preview!)
+			for (const kind of ["output", "instrument"] as const) {
+				const card = document.createElement("div")
+				const icon = document.createElement("span")
+				card.append(icon)
+				appendDevicePreview(kind, id, icon)
+				expect(card.querySelector("img")?.src, id).toContain(preview)
+				expect(icon.hidden).toBe(true)
+			}
+		}
+		expect(images.size).toBe(factories.length)
+	})
+
+	it("initializes the entire openDAW catalogue through the factory before returning", async () => {
 		const { context, engine } = setup()
-		expect(
-			InstrumentFactory.getAvailableInstruments()
-				.filter((item) => item.id.startsWith("opendaw-"))
-				.map((item) => item.id)
-		).toEqual(["opendaw-vaporisateur"])
-		const synth = await InstrumentFactory.createInstrument("opendaw-vaporisateur", context)
-		expect(synth.isConnected).toBe(true)
-		expect(engine.output.connect).toHaveBeenCalledWith(synth.output)
-		await synth.disconnect!()
+		const catalogue = InstrumentFactory.getAvailableInstruments().filter((item) =>
+			item.id.startsWith("opendaw-")
+		)
+		expect(catalogue.map((item) => item.id)).toEqual(
+			[
+				"vaporisateur",
+				"neon",
+				"tubular",
+				"cubed",
+				"surgeon",
+				"korpus",
+				"guitar",
+				"apparat",
+				"nano",
+				"sampler",
+				"soundfont",
+				"composite",
+				"playfield",
+				...[
+					"kick",
+					"snare",
+					"clap",
+					"rim",
+					"tom",
+					"hat",
+					"cymbal",
+					"bell",
+					"shaker",
+					"perc"
+				].map((voice) => "opendrum-" + voice)
+			].map((name) => "opendaw-" + name)
+		)
+		const keys = new Set<string>()
+		for (const { id, name } of catalogue) {
+			const synth = await InstrumentFactory.createInstrument(id, context)
+			keys.add(createEngine.mock.lastCall![2])
+			expect(synth.name.toLowerCase()).toBe(name.toLowerCase())
+			expect(synth.isConnected).toBe(true)
+			expect(engine.output.connect).toHaveBeenCalledWith(synth.output)
+			await synth.disconnect!()
+		}
+		expect(keys.size).toBe(catalogue.length)
+		expect(engine.dispose).toHaveBeenCalledTimes(catalogue.length)
+	})
+
+	it("loads a session sample through the registered sampler panel", async () => {
+		const { context } = setup()
+		const sample = { length: 42 }
+		context.decodeAudioData = vi.fn().mockResolvedValue(sample)
+		const device = await InstrumentFactory.createInstrument("opendaw-sampler", context)
+		const panel = await device.createGui!()
+		const picker = panel.querySelector('ag-file ui-file-input[accept="audio/*"]')!
+		const file = { name: "bell.wav", arrayBuffer: async () => new ArrayBuffer(8) }
+		picker.dispatchEvent(new CustomEvent("valuechange", { detail: { value: [file] } }))
+		await vi.waitFor(() => expect(panel.textContent).toContain("bell.wav (this session only)"))
+		expect(createEngine.mock.lastCall![1].sample).toBe(sample)
+		await device.disconnect!()
+	})
+
+	it("keeps the previous sample on error and discards a replacement after disconnect", async () => {
+		const { context, engine } = setup()
+		const sampler = new Vaporisateur(context, {}, "Nano")
+		await sampler.connect()
+		const file = { name: "sample.wav", arrayBuffer: async () => new ArrayBuffer(8) } as File
+		context.decodeAudioData = vi
+			.fn()
+			.mockRejectedValueOnce(new Error("Invalid sample"))
+			.mockResolvedValue({})
+		await expect(sampler.loadFile(file)).rejects.toThrow("Invalid sample")
+		sampler.noteOn(60)
+		expect(engine.noteOn).toHaveBeenCalledWith(60, 1)
+		expect(engine.dispose).not.toHaveBeenCalled()
+		const replacement = { ...engine, output: { connect: vi.fn() }, dispose: vi.fn() }
+		createEngine.mockImplementationOnce(async () => {
+			await sampler.disconnect()
+			return replacement
+		})
+		await sampler.loadFile(file)
+		expect(replacement.dispose).toHaveBeenCalledOnce()
+		expect(replacement.output.connect).not.toHaveBeenCalled()
+		expect(sampler.isConnected).toBe(false)
 	})
 
 	it("shares concurrent initialization and preserves held notes when another note is released", async () => {

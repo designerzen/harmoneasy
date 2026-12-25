@@ -349,7 +349,7 @@ export async function agentDocumentationAssets(base = "/") {
 					definition.loader,
 					resolve(repository, audioBus + "instruments")
 				)
-				if (!path && id === "opendaw-vaporisateur") {
+				if (!path && id.startsWith("opendaw-")) {
 					path = resolve(
 						repository,
 						"packages/audiobus-output-opendaw-vaporisateur/opendaw-vaporisateur.ts"

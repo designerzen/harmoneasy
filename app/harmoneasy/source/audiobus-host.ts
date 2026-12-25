@@ -6,10 +6,43 @@ import { aquariumDefinition, aquariumOutput } from "audiobus-output-aquarium"
 import { chimeraOutput } from "audiobus-output-chimera"
 import { pinkTromboneOutput } from "audiobus-output-pink-trombone"
 import { voiceWorkshopOutput } from "audiobus-output-voice-workshop"
-import { vaporisateurInstrument } from "audiobus-output-opendaw-vaporisateur"
+import { openDAWInstruments, type OpenDAWVaporisateur } from "audiobus-output-opendaw-vaporisateur"
 import { klattschOutput } from "./libs/klattsch-output"
 import { lyricsOutput } from "./libs/lyrics-output"
 import { registerXrDaw } from "./libs/xr-daw"
+
+async function samplerPanel(device: OpenDAWVaporisateur) {
+	const { devicePanel, gadgetFile } = await import("audiobus/io/device-controls")
+	const panel = devicePanel()
+	const font = device.key === "Soundfont"
+	const status = document.createElement("span")
+	status.role = "status"
+	const label = () =>
+		device.fileName ? device.fileName + " (this session only)" : "Starter patch"
+	status.textContent = label()
+	let request = 0
+	const picker = gadgetFile(
+		font ? "Load SoundFont" : "Load sample",
+		font ? ".sf2,.sf3" : "audio/*",
+		async ([file]) => {
+			const current = ++request
+			status.textContent = "Loading " + file.name
+			try {
+				await device.loadFile(file)
+				if (current === request) {
+					status.textContent = label()
+				}
+			} catch {
+				if (current === request) {
+					status.textContent =
+						"Could not load " + file.name + ". Still playing " + label()
+				}
+			}
+		}
+	)
+	panel.append(picker.host, status)
+	return panel
+}
 
 /** Supply audiobus with what it leaves to the host: a control renderer and optional engines. */
 export function configureAudiobus(): void {
@@ -31,5 +64,17 @@ export function configureAudiobus(): void {
 	})
 	registerOutput(klattschOutput)
 	registerOutput(lyricsOutput)
-	registerInstrument(vaporisateurInstrument)
+	for (const instrument of openDAWInstruments) {
+		registerInstrument({
+			...instrument,
+			async create(context, options) {
+				const device = await instrument.create(context, options)
+				if (instrument.category === "sampling") {
+					Object.assign(device, { createGui: () => samplerPanel(device) })
+				}
+				return device
+			},
+			requires: ["audioWorklet", "webAssembly", "workers", "sharedMemory"]
+		})
+	}
 }

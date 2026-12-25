@@ -270,3 +270,20 @@ it("keeps low tuba notes in tune", async () => {
 	expect(Math.abs(found)).toBeLessThan(12)
 	output.destroy()
 })
+
+it("keeps worst-case muted output below clipping across all models", async () => {
+	const { output, render } = fixture()
+	for (const model of HORN_MODELS) {
+		for (const mute of ["Open", "Harmon"] as const) {
+			output.configure({ model: model.name, mute, breath: 1, brilliance: 1 })
+			await output.sendCommand(midi([208, 127]))
+			await output.noteOn(model.root + 24, 127)
+			const samples = render(0.35)
+			const peak = samples.reduce((max, x) => Math.max(max, Math.abs(x)), 0)
+			expect(peak).toBeLessThan(0.95)
+			expect(samples.every(Number.isFinite)).toBe(true)
+			output.allNotesOff()
+		}
+	}
+	output.destroy()
+})

@@ -6,7 +6,7 @@ self.addEventListener('fetch', event => {
     const prefix = new URL('ui/', self.location.href).href
     if (!event.request.url.startsWith(prefix)) return
     event.respondWith((async () => {
-        const relative = event.request.url.slice(prefix.length)
+        const relative = event.request.url.slice(prefix.length).split('?', 1)[0]
         const [id, kind, ...parts] = relative.split('/')
         const path = '/' + parts.join('/')
         const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })

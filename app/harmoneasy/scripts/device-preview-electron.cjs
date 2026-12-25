@@ -89,14 +89,21 @@ app.whenReady().then(async () => {
 	try {
 		const initial = await open()
 		windows.add(initial)
+		// Captures own /previews/devices/. Keep imported screenshots in their original folders.
+		const existing = JSON.parse(await readFile(manifestPath, "utf8"))
+		const imported = Object.fromEntries(
+			Object.entries(existing).filter(([, url]) => !url.startsWith("/previews/devices/"))
+		)
 		const entries = (
 			await initial.webContents.executeJavaScript("window.devicePreviews.list")
-		).filter(({ kind, id }) =>
-			filters.every((filter) =>
-				filter.split(",").some((part) => `${kind}:${id}`.includes(part))
-			)
+		).filter(
+			({ kind, id }) =>
+				!imported[`${kind}:${id}`] &&
+				filters.every((filter) =>
+					filter.split(",").some((part) => `${kind}:${id}`.includes(part))
+				)
 		)
-		const manifest = filters.length ? JSON.parse(await readFile(manifestPath, "utf8")) : {}
+		const manifest = filters.length ? existing : imported
 		let captured = 0
 		let index = 0
 		const save = () =>

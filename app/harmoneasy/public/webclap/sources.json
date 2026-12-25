@@ -4,6 +4,7 @@
     "lifecycle cleanup and initialization errors",
     "parameter flags and legacy ABI compatibility",
     "bundled UI path resolution",
+    "WebCLAP editor initialization and device query parameters",
     "scoped UI resource service worker"
   ],
   "runtimeSource": "https://github.com/WebCLAP/browser-test-host",
@@ -25,6 +26,40 @@
       "bundleUrl": "https://assets.opendaw.studio/wclaps/cbfa3ecb-ba3a-4117-b3a3-a56643a2f927.wclap",
       "sourceUrl": "https://github.com/andremichelle/open-webclap/tree/65d249c0b74dde4a0f5ec76545fd1daa2f1e344b/ports/radar",
       "previewSourceUrl": "https://github.com/andremichelle/radar/blob/main/screenshot.png"
+    },
+    {
+      "id": "org.tytel.helm",
+      "bundleUrl": "https://assets.opendaw.studio/wclaps/ba45a648-049a-4ed2-8769-7910cd991e1e.wclap",
+      "sourceUrl": "https://github.com/andremichelle/open-webclap/tree/main/ports/helm"
+    },
+    {
+      "id": "com.peterc.coopiano",
+      "bundleUrl": "https://assets.opendaw.studio/wclaps/8984c60c-5b4a-46d8-96ba-75ee16036b67.wclap",
+      "sourceUrl": "https://github.com/andremichelle/open-webclap/tree/main/ports/coopiano"
+    },
+    {
+      "id": "com.oxo.music.oxosynth2",
+      "bundleUrl": "https://webclap.opendaw.studio/bundled/oxo-synth2.wclap.tar.gz",
+      "sourceUrl": "https://github.com/andremichelle/open-webclap/tree/main/ports/oxo-synth2"
+    },
+    {
+      "id": "studio.opendaw.openrb.bass",
+      "bundleUrl": "https://webclap.opendaw.studio/bundled/openrb-bass.wclap.tar.gz",
+      "sourceUrl": "https://github.com/andremichelle/open-webclap/tree/main/ports/openrb"
+    },
+    {
+      "id": "studio.opendaw.openrb.tr808",
+      "bundleUrl": "https://webclap.opendaw.studio/bundled/openrb-808.wclap.tar.gz",
+      "sourceUrl": "https://github.com/andremichelle/open-webclap/tree/main/ports/openrb"
+    },
+    {
+      "id": "studio.opendaw.openrb.tr909",
+      "bundleUrl": "https://webclap.opendaw.studio/bundled/openrb-909.wclap.tar.gz",
+      "sourceUrl": "https://github.com/andremichelle/open-webclap/tree/main/ports/openrb"
+    },
+    {
+      "id": "andremichelle.wclap-909",
+      "sourceUrl": "https://github.com/andremichelle/wclap-909/tree/19118fed455f07cc79faa0f2a8c952b03d78df24"
     }
   ]
 }

@@ -370,11 +370,11 @@ importers:
         specifier: ^25.3.77
         version: 25.3.77
       supersonic-scsynth:
-        specifier: 0.106.3
-        version: 0.106.3
+        specifier: 0.107.0
+        version: 0.107.0
       supersonic-scsynth-bundle:
-        specifier: ^0.106.3
-        version: 0.106.3
+        specifier: ^0.107.0
+        version: 0.107.0
       theremid:
         specifier: github:designerzen/Leap-Motion-Theremin#theremid-harmoneasy
         version: https://codeload.github.com/designerzen/Leap-Motion-Theremin/tar.gz/1a8cf6f762e90fb9e93f087b66fd33ca063b0218
@@ -451,21 +451,39 @@ importers:
       '@ffmpeg/util':
         specifier: ^0.12.2
         version: 0.12.2
+      '@opendaw/lib-box':
+        specifier: 0.0.112
+        version: 0.0.112
       '@opendaw/lib-dom':
-        specifier: 0.0.97
-        version: 0.0.97
+        specifier: 0.0.101
+        version: 0.0.101
       '@opendaw/lib-dsp':
-        specifier: 0.0.103
-        version: 0.0.103
+        specifier: 0.0.106
+        version: 0.0.106
       '@opendaw/lib-midi':
-        specifier: 0.0.84
-        version: 0.0.84
+        specifier: 0.0.88
+        version: 0.0.88
+      '@opendaw/lib-std':
+        specifier: 0.0.93
+        version: 0.0.93
       '@opendaw/studio-adapters':
-        specifier: 0.5.1
-        version: 0.5.1
+        specifier: 0.7.7
+        version: 0.7.7
+      '@opendaw/studio-boxes':
+        specifier: 0.0.132
+        version: 0.0.132
       '@opendaw/studio-core':
-        specifier: 0.4.1
-        version: 0.4.1(@ffmpeg/ffmpeg@0.12.15)(@ffmpeg/util@0.12.2)
+        specifier: 0.5.12
+        version: 0.5.12(@ffmpeg/ffmpeg@0.12.15)(@ffmpeg/util@0.12.2)
+      '@opendaw/studio-core-wasm':
+        specifier: 0.3.12
+        version: 0.3.12(@ffmpeg/ffmpeg@0.12.15)(@ffmpeg/util@0.12.2)
+      '@opendaw/studio-sdk':
+        specifier: 0.1.11
+        version: 0.1.11(@ffmpeg/ffmpeg@0.12.15)(@ffmpeg/util@0.12.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+      spessasynth_core:
+        specifier: 4.4.10
+        version: 4.4.10
     devDependencies:
       typescript:
         specifier: ~7.1.2
@@ -706,8 +724,8 @@ importers:
   packages/xr-daw/apps/web:
     dependencies:
       '@iwsdk/core':
-        specifier: 1.2.0
-        version: 1.2.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0)
+        specifier: 1.3.0
+        version: 1.3.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0)
       '@pmndrs/pointer-events':
         specifier: 6.6.32
         version: 6.6.32
@@ -737,11 +755,11 @@ importers:
         version: 3.3.1
     devDependencies:
       '@iwsdk/cli':
-        specifier: 1.2.0
-        version: 1.2.0
+        specifier: 1.3.0
+        version: 1.3.0
       '@iwsdk/vite-plugin-dev':
-        specifier: 1.2.0
-        version: 1.2.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@pmndrs/uikit@1.0.78(super-three@0.185.0))(@types/node@26.6.12)(@types/react@19.3.4)(iwer@2.9.2)(react@19.3.1)(supports-color@11.0.0)(use-sync-external-store@1.7.0(react@19.3.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+        specifier: 1.3.0
+        version: 1.3.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@pmndrs/uikit@1.0.78(super-three@0.185.0))(@types/node@26.6.12)(@types/react@19.3.4)(iwer@2.9.2)(react@19.3.1)(supports-color@11.0.0)(use-sync-external-store@1.7.0(react@19.3.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -1593,34 +1611,34 @@ packages:
     peerDependencies:
       iwer: ^2.7.0
 
-  '@iwsdk/cli@1.2.0':
-    resolution: {integrity: sha512-wQWKZYJWR2PZ5hlEHh3xYghpFXMzGjYuQgpH0gt/VXVLwOmfUhp460xKlqZe45VR4r/9NH/+/OWav82fNdZnxw==}
+  '@iwsdk/cli@1.3.0':
+    resolution: {integrity: sha512-JClbBBA1j2AfY6166E9dF6X+9aKjsc9oP9ECs6jx6tso/p0zX1Qu8XI4I/IYWmp24ByJ+zgr4tF1pbExrzTIBw==}
     engines: {node: '>=20.19.0 <21.0.0-0 || >=22.12.0 <23.0.0-0 || >=24.0.0'}
     hasBin: true
 
-  '@iwsdk/core@1.2.0':
-    resolution: {integrity: sha512-6UnB7UDJkcheeH4JbQq1OrgvBJstHJQUqHt9eLLMtPgZBcpAlKk1MWposi3KefBf5+mB8RHXgqE9ABd6MvH8BA==}
+  '@iwsdk/core@1.3.0':
+    resolution: {integrity: sha512-HJHtbkxoIW3gkMo8fPXQ/tdq9bkckGxTGeT01Mp1OC+GvxkvbaGSpFQ1UK0df2OHMc+YckDBwMlG5i5pNQNnEA==}
     engines: {node: '>=20.19.0 <21.0.0-0 || >=22.12.0 <23.0.0-0 || >=24.0.0'}
 
-  '@iwsdk/locomotor@1.2.0':
-    resolution: {integrity: sha512-QkNXmQc3dl8N8unvKRv5tBY959PUZ+kluRn7Csf0kg0pBRPAAfRy6rJK+Kxse/X9T6HklCm0sMR+D3uEIx2h5Q==}
+  '@iwsdk/locomotor@1.3.0':
+    resolution: {integrity: sha512-bW2qoYsgMsfyIs/p6p93gFS2DZCEmZvbMDkUrJVpGXbJD1aQJV6Vz08r2M3HVyWrfv4xfEQTNEbZcijlDIPEPw==}
     engines: {node: '>=20.19.0 <21.0.0-0 || >=22.12.0 <23.0.0-0 || >=24.0.0'}
     peerDependencies:
       three: '>=0.160.0'
       three-mesh-bvh: '>=0.9.1'
 
-  '@iwsdk/scene-composition@1.2.0':
-    resolution: {integrity: sha512-D3zfsLDoAQRKxZZ/9Hs8W3RPPBbVrZC0yA0/sUEbuZU9Qc57NdvsJ8GWMQgNBrZcleMYKJeYvnlvR6AhIBpPiQ==}
+  '@iwsdk/scene-composition@1.3.0':
+    resolution: {integrity: sha512-D8SX9uiY21WVwVl45rE9WZTQWRGy6dEbX9QEOx73EKkxfQ0aRWPAszipdLPe791d3th9HcBrIHJjKvX/4xXViQ==}
     engines: {node: '>=20.19.0 <21.0.0-0 || >=22.12.0 <23.0.0-0 || >=24.0.0'}
 
-  '@iwsdk/vite-plugin-dev@1.2.0':
-    resolution: {integrity: sha512-1Iv6+aFwiR/Ezk81gh6oLBfcAYZqKs++UeI34TZ80rcJlM4z1UoN4y3wxdSVtU2IQoRmaO9oiVmFpmbSE19O4g==}
+  '@iwsdk/vite-plugin-dev@1.3.0':
+    resolution: {integrity: sha512-vVq1GyuQBwm8zbMPL6W6oW8mik8CePOZ0nltXQJIeLcsKaa99RPF5lgMxNRX+HjP9Zol7v4TVLvMr2zzWj6hKQ==}
     engines: {node: '>=20.19.0 <21.0.0-0 || >=22.12.0 <23.0.0-0 || >=24.0.0'}
     peerDependencies:
       vite: ^7.0.0
 
-  '@iwsdk/xr-input@1.2.0':
-    resolution: {integrity: sha512-E5MGqYCsKclSIjgiz2WONY0pbgffcjDRNb7h0cKjI90HpBTztlp2Ci1Iw9I6+uFK+0heAqfYOxpxcfDWfFfuCQ==}
+  '@iwsdk/xr-input@1.3.0':
+    resolution: {integrity: sha512-7y9yn1BE/DK1D3KLz6UQLewp/slhqcBRYpZFo0xenV9mU1zWW+uh5INYEYWPbwEhH1ej6YDbk8WM0I69cz7lVQ==}
     engines: {node: '>=20.19.0 <21.0.0-0 || >=22.12.0 <23.0.0-0 || >=24.0.0'}
     peerDependencies:
       three: '>=0.160.0'
@@ -1670,53 +1688,71 @@ packages:
     resolution: {integrity: sha512-VikVyIydzTgljeRv24Tm3dC6OlUzV9maz6WNtXgNsXXqSWsLggZ5SiVRjnIOuPIscCxpV/8PszvRW2mpsVgKBA==}
     engines: {node: ^14.21.3 || >=16}
 
-  '@opendaw/lib-box@0.0.107':
-    resolution: {integrity: sha512-7gzW0aZgRvLwl/g6gqSq2D08qHWtyUE9lc1UepesZ8MvSSB6Cg2HVPEGJyLLRJbbHFXA+4CG31bvNM8bIq3B7A==}
+  '@opendaw/lib-box@0.0.112':
+    resolution: {integrity: sha512-xH6klEgmjqWv+G6BseMGuiEv+lWc6ev5HzZo6xW4qEKmumjzwMeuWEd7+lGBj44n34qJPUBAHpjecDRKW/rVWw==}
 
-  '@opendaw/lib-dawproject@0.0.88':
-    resolution: {integrity: sha512-s9QL58oTuq3szGL1Tl0hS/1mvMRm9R+FoX1gG12me7EMc/bojd5nUQePm5mlZA5rtCZEYFhHd+0xAcMwV7azkA==}
+  '@opendaw/lib-dawproject@0.0.91':
+    resolution: {integrity: sha512-tpCeTMLI6/JjhJbikqnuA5ZP8YfJeBggpHeSoe+IHKYjqWMWxXOBWSbxz4Kq0V/LLphIxs/2RYMMwMF/l1D+BQ==}
 
-  '@opendaw/lib-dom@0.0.97':
-    resolution: {integrity: sha512-eg4bKOe33pb7JBPQOAj+a0T5CG0JRE50RLN3eycojnCl6ZvABeKCtKiWsXjybJLwFoxc+t+GdBlC1vaLsvU41A==}
+  '@opendaw/lib-dom@0.0.101':
+    resolution: {integrity: sha512-KsYEESJWaXkP4Gs9avgHVfDdfF7lMbTr2GeTmep2NAFH12adB+KQh/ekEhv1II42uEvte3Y2xmyoo+vsVxHvjw==}
 
-  '@opendaw/lib-dsp@0.0.103':
-    resolution: {integrity: sha512-6ivxCYFbud1GEuKSz/ecddRq1xdLjRrB/OtdZgd52FDRhtILbih66JG6dqmufjTXLdCAzQ1UD3NZcyHOyxAqog==}
+  '@opendaw/lib-dsp@0.0.106':
+    resolution: {integrity: sha512-QGWEGnUUI1JJtbmzBdyc/R370amzfA4ISM0TR2xWyRG0wNQJGi1PoZUxH9z6Ogbr4A7Tau2zAMqmp/7Kp2EaGQ==}
 
-  '@opendaw/lib-fusion@0.0.117':
-    resolution: {integrity: sha512-9b5nGvD9y340Z0TByOGIThDIvhdC7iaCfa3kZCoRYGFtV3CSyJW/o1WYZkAKk7x2IjH9CY+3uWo3H4MsIBpPVg==}
+  '@opendaw/lib-fusion@0.0.122':
+    resolution: {integrity: sha512-TFpvUq8t+A+Vd+TR77meaw4BbqTmmcblgSITmWTHTv/Y8QhOBU8YsQ5ICm4BhRDEfSCHp5I7gcasSnzHVjX6jA==}
 
-  '@opendaw/lib-midi@0.0.84':
-    resolution: {integrity: sha512-Zdb0ryLEP18rXLMJ1ZuTK3G9nE0x8EyfuZpmueczwZyhz85HsBzQxNwDu/9gOFkeZ4Nkc+9G1+yE9HTNxRRxKg==}
+  '@opendaw/lib-jsx@0.0.103':
+    resolution: {integrity: sha512-j4l7CPrnlic7AS1nKLY+4rVBiTQdFmMjHlF/nuGKdmHAXbG7p/hna/qLJ9LeyZp+AcIgtZZgmYG0B51MCgzTqg==}
 
-  '@opendaw/lib-runtime@0.0.91':
-    resolution: {integrity: sha512-DaHX9GfU20S3zutQIfneBmSBfXrKLzMsBJUxeQ7xuY+b6SFRFBM+KyWucewjAMFihUeV4aRw5ivfEt7EKoSqMw==}
+  '@opendaw/lib-midi@0.0.88':
+    resolution: {integrity: sha512-hg6zX3yBNF5/6AV4VX3hea99pquygbrmt2BqmPmFmIpGI/dTQEif7VJBlnSAlxLVZCIAizANTfHzzLCXaeUhVA==}
 
-  '@opendaw/lib-std@0.0.90':
-    resolution: {integrity: sha512-14z4HrEcndwfiK5iviko1f20oobOHLq5Z4pg2Y15RVdlQJnfgBzM97qN1ICjGEzfEQ4FJ+d3ns/Sl/WA0LkrUQ==}
+  '@opendaw/lib-runtime@0.0.94':
+    resolution: {integrity: sha512-XWteijthz7L3muyozILV/HM18x5+9vdgDWFV+oqI9DxM31jRPjhoY047d16j4pVodBUeQgi4HopYybAggQSZjQ==}
 
-  '@opendaw/lib-std@0.0.91':
-    resolution: {integrity: sha512-db1BOA4BZ6XMrq/5kln2FPSDUs0/p27zJXJi0yPVKxHmpdeqM2rNTCBpTVYzEfvDKO+6O1QJZ2JIt2NfabT1zw==}
+  '@opendaw/lib-std@0.0.93':
+    resolution: {integrity: sha512-oeS+vRZPhV9K91zJ5LPeGDIiprKRCMf6bVvZ/DFpSdWksa0IomxTJkGQp+1l1JSr3YHNkG4xt/ZGv7b059lXxA==}
 
-  '@opendaw/lib-xml@0.0.76':
-    resolution: {integrity: sha512-pddvWLVsaCHUXGQfWOjx9Ze5K96U8yjopvSu9s/MH+WDIi3ULotM7wSHCxMDCDvZzHHSGtkYBA2lJJSiSdWWBQ==}
+  '@opendaw/lib-wasm-worker@0.0.5':
+    resolution: {integrity: sha512-50b2t45fUme0TQEVg6VYG3fKPzD+D+O78FM2yL1etu02VFTJZY2pjC4tQe1be2j4+cJq6Di/xtNmTWhFYDkQGA==}
+
+  '@opendaw/lib-xml@0.0.79':
+    resolution: {integrity: sha512-JAJSaJFS/62zYAaKTSSgM/80J9o81LYwt6euuXpte7OMUa8vNU3XPjEUi0QMLePMbIE44YP6WRq6gQtXc/gCIQ==}
 
   '@opendaw/nam-wasm@1.2.0':
     resolution: {integrity: sha512-j8NoRtVfpqBhdYlifN4EWGHGs3D938znVVq/DxB6CvzOPJ5eFH/KW+Quy/m8ODPkR71XBGSxT+g6afx30HjePw==}
 
-  '@opendaw/studio-adapters@0.5.1':
-    resolution: {integrity: sha512-5zUNfeW0ZYf/YCOicQY05h1fyzG1C7En2QCF+/cLhMEvhHnVmilV+xRlB/uQk+0dagUi2vs0xuL+BUix302+Kw==}
+  '@opendaw/stock-plugins@0.0.10':
+    resolution: {integrity: sha512-z2WYPspYZG8xv04ME76qdu0kqJqKHGACXz6itQaRp5gOeg/d4QKsdHqKs/A8RmM/bTSYDlUmUhePk23xv/JapA==}
 
-  '@opendaw/studio-boxes@0.0.126':
-    resolution: {integrity: sha512-uOWfCEi8xzVNwRJhpO09Kside2KG7I7kTqAuJdDh9Uh77ux0e8ocZTT7E5Ed6igSHfkP9vhjKU4o52LDS1da8Q==}
+  '@opendaw/studio-adapters@0.7.7':
+    resolution: {integrity: sha512-nE8fatLJoCXDd76nX5AjGphVbjWVYkuIxfTDz9mg1i6MeJ6NkIFpB+1Zb8cYRod5S4gd9O4+lKCFBCGp/TcIyw==}
 
-  '@opendaw/studio-core@0.4.1':
-    resolution: {integrity: sha512-fM7I1vAbn+7q9BA7H4KXcarNgBlppXWf3meH9sa8HLTnFGH7A87xz1+4fiRWgl+GQfK2SUIt1qx6kMYcJNBrWA==}
+  '@opendaw/studio-boxes@0.0.132':
+    resolution: {integrity: sha512-wyJKbwH8ycTzordLzEtqeOrt80PywhFFr/imAQV96M8qmQOx+aTmOTiLYYGJyaFv+5EIwRMmYVVYhZ+2TZd+lg==}
+
+  '@opendaw/studio-core-wasm@0.3.12':
+    resolution: {integrity: sha512-jc6z9flO9tgzIca5LhjAgNfynDYHiPC/KwlT601cXwSVOO21BtLLD4Tp/F3YCW/gt33JwBCISilCUnusp/OP8Q==}
+
+  '@opendaw/studio-core@0.5.12':
+    resolution: {integrity: sha512-dDykFzY/hwcdUS4RLyRSXd+BygHvA3PwXSkAWx3lHENgzBgN8YuLd4ISt+ck1pMDQV/oJiBoHJ5VA943da7ZDQ==}
     peerDependencies:
       '@ffmpeg/ffmpeg': ^0.12.15
       '@ffmpeg/util': ^0.12.2
 
-  '@opendaw/studio-enums@0.1.17':
-    resolution: {integrity: sha512-DqQNA/9xXAmVnKflt9v+rjLrbDBH/pWWDzVjibFLWeFz0W/jmhAeNtklNCmrMSWDzC9Bew7IYYCalUOQNqw+lg==}
+  '@opendaw/studio-enums@0.2.2':
+    resolution: {integrity: sha512-zRK3hQbSe89Oe7g5zrxTZM1HiBtrm9JaAjjEVB2+DpKhiZcS/VqN3oIiYP9b1kgnNObM7BpZg55caUVGeZcclg==}
+
+  '@opendaw/studio-sdk@0.1.11':
+    resolution: {integrity: sha512-zwHOJdvEVObW/hTXfBdkYOijNWDEJXR36s0GECuVVN4D7eWmseG4PpNoF7G2teU/nMSKzi02aKIthadcU2gIng==}
+    hasBin: true
+    peerDependencies:
+      vite: '>=5'
+    peerDependenciesMeta:
+      vite:
+        optional: true
 
   '@opentelemetry/api-logs@0.220.0':
     resolution: {integrity: sha512-CmVa4ImJ+ynfrPMNaAXHET6Bhb44SwzmfyVJFq9ni2jgXJR/l7C6gfVFddNmHP+ZOkP9cf4f9DBe68qVLTHc9w==}
@@ -5143,20 +5179,20 @@ packages:
   super-three@0.185.0:
     resolution: {integrity: sha512-mGxzqxn9yGB1eFVuagswUp+PBcbfTx1Aiayetlil8GqW6thJHSMiN6XTuwD8RVduFBobr/FsSMK+rMOlzHyItg==}
 
-  supersonic-scsynth-bundle@0.106.3:
-    resolution: {integrity: sha512-PUMS9bRqyESvJ8hhKNq44D9wq9q/uxJFZ8/gbumUYF64CQb2uup1Pcg2X9osIGqHe2C9DZjtzIrFepJ/5hutcg==}
+  supersonic-scsynth-bundle@0.107.0:
+    resolution: {integrity: sha512-5kGhFgmcw+Gh1LVEV3yjhnjGYFNUwkyKk6caTc2KrVZrZ8FK7rbAf6Ad7UGeLWVJoMeRRPRsmmRyMqYrz3g3GQ==}
 
-  supersonic-scsynth-core@0.106.3:
-    resolution: {integrity: sha512-xuji3UxWgDdHL2sb/z+ES6KVeiOjn24yhZ3TjDmKbeFF4cl6IHD1vBQExk0y5G+UmJRiVq3qXhWJEliXqsoFtA==}
+  supersonic-scsynth-core@0.107.0:
+    resolution: {integrity: sha512-IAhv/sSI85WrsVcNvtG+sCKgNV5Qwcs1HLE/igiZpNJm8BdxLPK+5L6lEJGAK0QNL7IwYG9mLz4vbXTdrQFwkw==}
 
-  supersonic-scsynth-samples@0.106.3:
-    resolution: {integrity: sha512-v5Wz5Hk97To0rIZtZDuQaUvjM5IfurkRdbpAQZJp9YXUg3UfowPPREQYE0b4GOkpk1KBRfFlD1D782VRV6/RtA==}
+  supersonic-scsynth-samples@0.107.0:
+    resolution: {integrity: sha512-F7KBNSr+gDxdYE79DvaCkPfFuILI8YT1ykZBzZ5tOVJN/VCpwTfmox1LUdOE9J3gEY8TzaHm9n4kazjU5ZE6sg==}
 
-  supersonic-scsynth-synthdefs@0.106.3:
-    resolution: {integrity: sha512-Zvpl1Hdi8wjkPMoRk31txZdcFBhkuvxOvXOxzz9+Y3LecOgl61pn3XcU9KgQZhOzLaiejfh0ZNvUFBKUdSGwXg==}
+  supersonic-scsynth-synthdefs@0.107.0:
+    resolution: {integrity: sha512-/Su6b/gUStwhI/l5pBYeAlRTyH28GZXpHl0FyJtR9rUZKbJ9kNmdRtQnes+vUt4GHdFXneVnRTG/piWFwr3RaA==}
 
-  supersonic-scsynth@0.106.3:
-    resolution: {integrity: sha512-oWKdqU0cY7nIzxnfZkCJlkOrtXxSKXvXlkthr7XfTT9RVD73caFOY1RZUfwNeYRMiE2DMqGVMzMbSCygnrNl7w==}
+  supersonic-scsynth@0.107.0:
+    resolution: {integrity: sha512-t0BPWAukmid7r3+d2sa/C6zRIqlimvPG20HyY2nofw2Z0TsRgldKXBGPvori10vklw/HkFnNHIvLumHB/0X4Tw==}
     engines: {node: '>=18.0.0'}
 
   supports-color@11.0.0:
@@ -5182,6 +5218,9 @@ packages:
   system-architecture@0.1.0:
     resolution: {integrity: sha512-ulAk51I9UVUyJgxlv9M6lFot2WP3e7t8Kz9+IS6D4rVba1tR9kON+Ey69f+1R4Q8cd45Lod6a4IcJIxnzGc/zA==}
     engines: {node: '>=18'}
+
+  systemjs@6.15.1:
+    resolution: {integrity: sha512-Nk8c4lXvMB98MtbmjX7JwJRgJOL8fluecYCfCeYBznwmpOs8Bf15hLM6z4z71EDAhQVrQrI+wt1aLWSXZq+hXA==}
 
   tar@7.5.24:
     resolution: {integrity: sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w==}
@@ -6399,17 +6438,17 @@ snapshots:
       - react-native
       - use-sync-external-store
 
-  '@iwsdk/cli@1.2.0':
+  '@iwsdk/cli@1.3.0':
     dependencies:
       semver: 7.8.6
 
-  '@iwsdk/core@1.2.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0)':
+  '@iwsdk/core@1.3.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0)':
     dependencies:
       '@babylonjs/havok': 1.3.14
       '@drawcall/uikitml': 0.1.8(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@pmndrs/uikit@1.0.78(super-three@0.185.0))(super-three@0.185.0)(supports-color@11.0.0)
-      '@iwsdk/locomotor': 1.2.0(super-three@0.185.0)(three-mesh-bvh@0.9.18(super-three@0.185.0))
-      '@iwsdk/scene-composition': 1.2.0
-      '@iwsdk/xr-input': 1.2.0(super-three@0.185.0)
+      '@iwsdk/locomotor': 1.3.0(super-three@0.185.0)(three-mesh-bvh@0.9.18(super-three@0.185.0))
+      '@iwsdk/scene-composition': 1.3.0
+      '@iwsdk/xr-input': 1.3.0(super-three@0.185.0)
       '@pmndrs/handle': 6.6.32(@types/react@19.3.4)(react@19.3.1)
       '@pmndrs/pointer-events': 6.6.32
       '@pmndrs/uikit': 1.0.78(super-three@0.185.0)
@@ -6427,26 +6466,28 @@ snapshots:
       - react
       - supports-color
 
-  '@iwsdk/locomotor@1.2.0(super-three@0.185.0)(three-mesh-bvh@0.9.18(super-three@0.185.0))':
+  '@iwsdk/locomotor@1.3.0(super-three@0.185.0)(three-mesh-bvh@0.9.18(super-three@0.185.0))':
     dependencies:
       three: super-three@0.185.0
       three-mesh-bvh: 0.9.18(super-three@0.185.0)
 
-  '@iwsdk/scene-composition@1.2.0': {}
+  '@iwsdk/scene-composition@1.3.0': {}
 
-  '@iwsdk/vite-plugin-dev@1.2.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@pmndrs/uikit@1.0.78(super-three@0.185.0))(@types/node@26.6.12)(@types/react@19.3.4)(iwer@2.9.2)(react@19.3.1)(supports-color@11.0.0)(use-sync-external-store@1.7.0(react@19.3.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))':
+  '@iwsdk/vite-plugin-dev@1.3.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@pmndrs/uikit@1.0.78(super-three@0.185.0))(@types/node@26.6.12)(@types/react@19.3.4)(iwer@2.9.2)(react@19.3.1)(supports-color@11.0.0)(use-sync-external-store@1.7.0(react@19.3.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))':
     dependencies:
       '@drawcall/uikitml': 0.1.8(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@pmndrs/uikit@1.0.78(super-three@0.185.0))(super-three@0.185.0)(supports-color@11.0.0)
       '@iwer/devui': 2.9.2(@types/react@19.3.4)(iwer@2.9.2)(use-sync-external-store@1.7.0(react@19.3.1))
-      '@iwsdk/core': 1.2.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0)
-      '@iwsdk/scene-composition': 1.2.0
+      '@iwsdk/core': 1.3.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0)
+      '@iwsdk/scene-composition': 1.3.0
       '@preact/signals-core': 1.15.0
       '@vitejs/plugin-basic-ssl': 2.3.0(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+      acorn: 8.19.2
       lucide: 0.468.0
       open: 10.2.0
       playwright: 1.65.1
       preact: 10.29.8
       sharp: 0.35.6(@types/node@26.6.12)
+      systemjs: 6.15.1
       three: super-three@0.185.0
       three-viewport-gizmo: 2.2.0(super-three@0.185.0)
       vite: 8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
@@ -6468,7 +6509,7 @@ snapshots:
       - use-sync-external-store
       - utf-8-validate
 
-  '@iwsdk/xr-input@1.2.0(super-three@0.185.0)':
+  '@iwsdk/xr-input@1.3.0(super-three@0.185.0)':
     dependencies:
       '@pmndrs/pointer-events': 6.6.32
       '@preact/signals-core': 1.15.0
@@ -6535,89 +6576,120 @@ snapshots:
 
   '@noble/hashes@1.8.2': {}
 
-  '@opendaw/lib-box@0.0.107':
+  '@opendaw/lib-box@0.0.112':
     dependencies:
-      '@opendaw/lib-runtime': 0.0.91
-      '@opendaw/lib-std': 0.0.90
+      '@opendaw/lib-runtime': 0.0.94
+      '@opendaw/lib-std': 0.0.93
 
-  '@opendaw/lib-dawproject@0.0.88':
+  '@opendaw/lib-dawproject@0.0.91':
     dependencies:
-      '@opendaw/lib-dsp': 0.0.103
-      '@opendaw/lib-runtime': 0.0.91
-      '@opendaw/lib-xml': 0.0.76
+      '@opendaw/lib-dsp': 0.0.106
+      '@opendaw/lib-runtime': 0.0.94
+      '@opendaw/lib-std': 0.0.93
+      '@opendaw/lib-xml': 0.0.79
       jszip: 3.10.2
 
-  '@opendaw/lib-dom@0.0.97':
+  '@opendaw/lib-dom@0.0.101':
     dependencies:
-      '@opendaw/lib-runtime': 0.0.91
-      '@opendaw/lib-std': 0.0.90
+      '@opendaw/lib-runtime': 0.0.94
+      '@opendaw/lib-std': 0.0.93
       '@types/wicg-file-system-access': 2023.10.7
 
-  '@opendaw/lib-dsp@0.0.103':
+  '@opendaw/lib-dsp@0.0.106':
     dependencies:
-      '@opendaw/lib-std': 0.0.90
+      '@opendaw/lib-std': 0.0.93
 
-  '@opendaw/lib-fusion@0.0.117':
+  '@opendaw/lib-fusion@0.0.122':
     dependencies:
-      '@opendaw/lib-box': 0.0.107
-      '@opendaw/lib-dom': 0.0.97
-      '@opendaw/lib-runtime': 0.0.91
-      '@opendaw/lib-std': 0.0.90
+      '@opendaw/lib-box': 0.0.112
+      '@opendaw/lib-dom': 0.0.101
+      '@opendaw/lib-runtime': 0.0.94
+      '@opendaw/lib-std': 0.0.93
 
-  '@opendaw/lib-midi@0.0.84':
+  '@opendaw/lib-jsx@0.0.103':
     dependencies:
-      '@opendaw/lib-dsp': 0.0.103
-      '@opendaw/lib-std': 0.0.90
+      '@opendaw/lib-dom': 0.0.101
+      '@opendaw/lib-std': 0.0.93
 
-  '@opendaw/lib-runtime@0.0.91':
+  '@opendaw/lib-midi@0.0.88':
     dependencies:
-      '@opendaw/lib-std': 0.0.90
+      '@opendaw/lib-dsp': 0.0.106
+      '@opendaw/lib-std': 0.0.93
 
-  '@opendaw/lib-std@0.0.90': {}
-
-  '@opendaw/lib-std@0.0.91': {}
-
-  '@opendaw/lib-xml@0.0.76':
+  '@opendaw/lib-runtime@0.0.94':
     dependencies:
-      '@opendaw/lib-std': 0.0.90
+      '@opendaw/lib-std': 0.0.93
+
+  '@opendaw/lib-std@0.0.93': {}
+
+  '@opendaw/lib-wasm-worker@0.0.5':
+    dependencies:
+      '@opendaw/lib-std': 0.0.93
+
+  '@opendaw/lib-xml@0.0.79':
+    dependencies:
+      '@opendaw/lib-std': 0.0.93
 
   '@opendaw/nam-wasm@1.2.0': {}
 
-  '@opendaw/studio-adapters@0.5.1':
+  '@opendaw/stock-plugins@0.0.10': {}
+
+  '@opendaw/studio-adapters@0.7.7':
     dependencies:
-      '@opendaw/lib-box': 0.0.107
-      '@opendaw/lib-dsp': 0.0.103
-      '@opendaw/lib-fusion': 0.0.117
-      '@opendaw/lib-midi': 0.0.84
-      '@opendaw/lib-runtime': 0.0.91
-      '@opendaw/lib-std': 0.0.90
-      '@opendaw/studio-boxes': 0.0.126
-      '@opendaw/studio-enums': 0.1.17
+      '@opendaw/lib-box': 0.0.112
+      '@opendaw/lib-dsp': 0.0.106
+      '@opendaw/lib-fusion': 0.0.122
+      '@opendaw/lib-midi': 0.0.88
+      '@opendaw/lib-runtime': 0.0.94
+      '@opendaw/lib-std': 0.0.93
+      '@opendaw/studio-boxes': 0.0.132
+      '@opendaw/studio-enums': 0.2.2
       spessasynth_core: 4.4.10
+      zod: 4.6.7
 
-  '@opendaw/studio-boxes@0.0.126':
+  '@opendaw/studio-boxes@0.0.132':
     dependencies:
-      '@opendaw/lib-box': 0.0.107
-      '@opendaw/lib-std': 0.0.90
-      '@opendaw/studio-enums': 0.1.17
+      '@opendaw/lib-box': 0.0.112
+      '@opendaw/lib-std': 0.0.93
+      '@opendaw/studio-enums': 0.2.2
 
-  '@opendaw/studio-core@0.4.1(@ffmpeg/ffmpeg@0.12.15)(@ffmpeg/util@0.12.2)':
+  '@opendaw/studio-core-wasm@0.3.12(@ffmpeg/ffmpeg@0.12.15)(@ffmpeg/util@0.12.2)':
+    dependencies:
+      '@opendaw/lib-box': 0.0.112
+      '@opendaw/lib-dsp': 0.0.106
+      '@opendaw/lib-fusion': 0.0.122
+      '@opendaw/lib-runtime': 0.0.94
+      '@opendaw/lib-std': 0.0.93
+      '@opendaw/lib-wasm-worker': 0.0.5
+      '@opendaw/nam-wasm': 1.2.0
+      '@opendaw/studio-adapters': 0.7.7
+      '@opendaw/studio-boxes': 0.0.132
+      '@opendaw/studio-core': 0.5.12(@ffmpeg/ffmpeg@0.12.15)(@ffmpeg/util@0.12.2)
+    transitivePeerDependencies:
+      - '@ffmpeg/ffmpeg'
+      - '@ffmpeg/util'
+      - bufferutil
+      - utf-8-validate
+
+  '@opendaw/studio-core@0.5.12(@ffmpeg/ffmpeg@0.12.15)(@ffmpeg/util@0.12.2)':
     dependencies:
       '@ffmpeg/ffmpeg': 0.12.15
       '@ffmpeg/util': 0.12.2
-      '@opendaw/lib-box': 0.0.107
-      '@opendaw/lib-dawproject': 0.0.88
-      '@opendaw/lib-dom': 0.0.97
-      '@opendaw/lib-dsp': 0.0.103
-      '@opendaw/lib-fusion': 0.0.117
-      '@opendaw/lib-midi': 0.0.84
-      '@opendaw/lib-runtime': 0.0.91
-      '@opendaw/lib-std': 0.0.90
+      '@opendaw/lib-box': 0.0.112
+      '@opendaw/lib-dawproject': 0.0.91
+      '@opendaw/lib-dom': 0.0.101
+      '@opendaw/lib-dsp': 0.0.106
+      '@opendaw/lib-fusion': 0.0.122
+      '@opendaw/lib-midi': 0.0.88
+      '@opendaw/lib-runtime': 0.0.94
+      '@opendaw/lib-std': 0.0.93
+      '@opendaw/lib-xml': 0.0.79
       '@opendaw/nam-wasm': 1.2.0
-      '@opendaw/studio-adapters': 0.5.1
-      '@opendaw/studio-boxes': 0.0.126
-      '@opendaw/studio-enums': 0.1.17
+      '@opendaw/studio-adapters': 0.7.7
+      '@opendaw/studio-boxes': 0.0.132
+      '@opendaw/studio-enums': 0.2.2
       dropbox: 10.66.0
+      jszip: 3.10.2
       mediabunny: 1.66.8
       spessasynth_core: 4.4.10
       y-websocket: 1.5.4(yjs@13.6.33)
@@ -6627,9 +6699,35 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@opendaw/studio-enums@0.1.17':
+  '@opendaw/studio-enums@0.2.2':
     dependencies:
-      '@opendaw/lib-std': 0.0.91
+      '@opendaw/lib-std': 0.0.93
+
+  '@opendaw/studio-sdk@0.1.11(@ffmpeg/ffmpeg@0.12.15)(@ffmpeg/util@0.12.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))':
+    dependencies:
+      '@opendaw/lib-box': 0.0.112
+      '@opendaw/lib-dawproject': 0.0.91
+      '@opendaw/lib-dom': 0.0.101
+      '@opendaw/lib-dsp': 0.0.106
+      '@opendaw/lib-fusion': 0.0.122
+      '@opendaw/lib-jsx': 0.0.103
+      '@opendaw/lib-midi': 0.0.88
+      '@opendaw/lib-runtime': 0.0.94
+      '@opendaw/lib-std': 0.0.93
+      '@opendaw/lib-xml': 0.0.79
+      '@opendaw/stock-plugins': 0.0.10
+      '@opendaw/studio-adapters': 0.7.7
+      '@opendaw/studio-boxes': 0.0.132
+      '@opendaw/studio-core': 0.5.12(@ffmpeg/ffmpeg@0.12.15)(@ffmpeg/util@0.12.2)
+      '@opendaw/studio-core-wasm': 0.3.12(@ffmpeg/ffmpeg@0.12.15)(@ffmpeg/util@0.12.2)
+      '@opendaw/studio-enums': 0.2.2
+    optionalDependencies:
+      vite: 8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
+    transitivePeerDependencies:
+      - '@ffmpeg/ffmpeg'
+      - '@ffmpeg/util'
+      - bufferutil
+      - utf-8-validate
 
   '@opentelemetry/api-logs@0.220.0':
     dependencies:
@@ -10006,20 +10104,20 @@ snapshots:
 
   super-three@0.185.0: {}
 
-  supersonic-scsynth-bundle@0.106.3:
+  supersonic-scsynth-bundle@0.107.0:
     dependencies:
-      supersonic-scsynth: 0.106.3
-      supersonic-scsynth-core: 0.106.3
-      supersonic-scsynth-samples: 0.106.3
-      supersonic-scsynth-synthdefs: 0.106.3
+      supersonic-scsynth: 0.107.0
+      supersonic-scsynth-core: 0.107.0
+      supersonic-scsynth-samples: 0.107.0
+      supersonic-scsynth-synthdefs: 0.107.0
 
-  supersonic-scsynth-core@0.106.3: {}
+  supersonic-scsynth-core@0.107.0: {}
 
-  supersonic-scsynth-samples@0.106.3: {}
+  supersonic-scsynth-samples@0.107.0: {}
 
-  supersonic-scsynth-synthdefs@0.106.3: {}
+  supersonic-scsynth-synthdefs@0.107.0: {}
 
-  supersonic-scsynth@0.106.3:
+  supersonic-scsynth@0.107.0:
     dependencies:
       '@thi.ng/malloc': 6.1.154
 
@@ -10040,6 +10138,8 @@ snapshots:
   sync-message-port@1.2.0: {}
 
   system-architecture@0.1.0: {}
+
+  systemjs@6.15.1: {}
 
   tar@7.5.24:
     dependencies:

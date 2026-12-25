@@ -58,7 +58,7 @@ export const PACKAGES: PackageInfo[] = [
 	{
 		name: "audiobus-output-opendaw-vaporisateur",
 		version: "0.1.0",
-		description: "openDAW's Vaporisateur synthesiser as an audiobus instrument and output",
+		description: "openDAW synthesizers, samplers, modelled instruments and drums for audiobus",
 		repo: "https://github.com/designerzen/audiobus-output-opendaw-vaporisateur.git"
 	},
 	{

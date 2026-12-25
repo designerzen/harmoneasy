@@ -154,7 +154,9 @@ export default class ClapAudioNode {
 				let {routingId, desc, methods, webview} = e.data;
 				if (/^file:/.test(webview)) {
 					let path = webview.replace(/^file:\/*/, '/');
-					webview = 'file://' + resolveFilePath(files, path);
+					// OpenRB selects its instrument with a query on a shared HTML file.
+					const suffix = path.match(/[?#].*$/)?.[0] ?? '';
+					webview = 'file://' + resolveFilePath(files, path) + suffix;
 				}
 				effectNode[ClapAudioNode.#routingId] = routingId;
 				effectNode.descriptor = desc;
