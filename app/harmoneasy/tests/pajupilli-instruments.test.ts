@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { percussionFixture, rms } from "./percussion-fixture"
-import registerHandPercussion from "../../../packages/audiobus/instruments/hand-percussion/processor.js"
-import registerModal from "../../../packages/audiobus/instruments/modal/processor.js"
-import registerElectricPiano from "../../../packages/audiobus/instruments/electric-piano/processor.js"
-import registerHarp from "../../../packages/audiobus/instruments/harp/processor.js"
-import registerPiano from "../../../packages/audiobus/instruments/piano/processor.js"
-import registerWoodwinds from "../../../packages/audiobus/instruments/woodwinds/processor.js"
+import registerHandPercussion from "../../../packages/audiobus-output-pajupilli/instruments/hand-percussion/processor.js"
+import registerModal from "../../../packages/audiobus-output-pajupilli/instruments/modal/processor.js"
+import registerElectricPiano from "../../../packages/audiobus-output-pajupilli/instruments/electric-piano/processor.js"
+import registerHarp from "../../../packages/audiobus-output-pajupilli/instruments/harp/processor.js"
+import registerPiano from "../../../packages/audiobus-output-pajupilli/instruments/piano/processor.js"
+import registerWoodwinds from "../../../packages/audiobus-output-pajupilli/instruments/woodwinds/processor.js"
 import OutputHandPercussion, {
 	HAND_PERCUSSION_MODELS
 } from "../../../packages/audiobus/io/outputs/output-hand-percussion"

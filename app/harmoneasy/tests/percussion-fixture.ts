@@ -10,7 +10,7 @@ export function percussionFixture<T>(
 	rate = 48000,
 	offline = false
 ) {
-	const folder = resolve(import.meta.dirname, "../../../packages/audiobus/instruments", id)
+	const folder = resolve(import.meta.dirname, "../../../packages/audiobus-output-pajupilli/instruments", id)
 	let Processor: any
 	let processor: any
 	const confirmations: Array<() => void> = []

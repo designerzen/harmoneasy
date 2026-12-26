@@ -4,6 +4,10 @@
 # included), otherwise local edits can make code pass here that CI never sees.
 set -e
 root="$(git rev-parse --show-toplevel)"
+# Locate repositories from their working directories during validation.
+# A linked worktree's GIT_DIR would otherwise leak into submodule checks and test fixtures.
+unset $(git rev-parse --local-env-vars)
+cd "$root"
 dirty="$(git -C "$root" status --porcelain --ignore-submodules=none)"
 if [ -n "$dirty" ]; then
 	echo "✖ Push blocked: uncommitted changes would make the CI checks below meaningless." >&2

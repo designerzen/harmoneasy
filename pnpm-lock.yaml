@@ -106,8 +106,10 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  audiobus-output-pajupilli>audiobus: link:./packages/audiobus
   audiobus-input-composer: workspace:*
   audiobus-output-chimera: workspace:*
+  audiobus-output-pajupilli: workspace:*
   audiobus-output-percussion: workspace:*
   control-surface: workspace:*
   netronome: workspace:*
@@ -318,6 +320,9 @@ importers:
       audiobus-input-composer:
         specifier: workspace:*
         version: link:../audiobus-input-composer
+      audiobus-output-pajupilli:
+        specifier: workspace:*
+        version: link:../audiobus-output-pajupilli
       audiobus-output-percussion:
         specifier: workspace:*
         version: link:../audiobus-output-percussion
@@ -488,6 +493,15 @@ importers:
       typescript:
         specifier: ~7.1.2
         version: 7.1.2
+
+  packages/audiobus-output-pajupilli:
+    dependencies:
+      audiobus:
+        specifier: link:packages/audiobus
+        version: link:../audiobus
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
 
   packages/audiobus-output-percussion:
     dependencies:

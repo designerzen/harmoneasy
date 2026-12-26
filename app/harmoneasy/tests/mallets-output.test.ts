@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from "vitest"
 import { percussionFixture, rms } from "./percussion-fixture"
-import register from "../../../packages/audiobus/instruments/mallets/processor.js"
+import register from "../../../packages/audiobus-output-pajupilli/instruments/mallets/processor.js"
 import OutputMallets, { MALLET_MODELS } from "../../../packages/audiobus/io/outputs/output-mallets"
 import { midiToCommand } from "../../../packages/audiobus/midi/midi-command-conversion"
 

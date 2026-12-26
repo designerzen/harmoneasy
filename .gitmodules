@@ -58,3 +58,7 @@
 	path = packages/audiobus-output-percussion
 	url = https://github.com/designerzen/audiobus-output-percussion.git
 	branch = main
+[submodule "packages/audiobus-output-pajupilli"]
+	path = packages/audiobus-output-pajupilli
+	url = https://github.com/designerzen/audiobus-output-pajupilli.git
+	branch = main

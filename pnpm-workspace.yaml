@@ -20,8 +20,10 @@ allowBuilds:
 
 # Packages that audiobus installs from GitHub; use the submodule checkouts here instead.
 overrides:
+    "audiobus-output-pajupilli>audiobus": "link:./packages/audiobus"
     audiobus-input-composer: "workspace:*"
     audiobus-output-chimera: "workspace:*"
+    audiobus-output-pajupilli: "workspace:*"
     audiobus-output-percussion: "workspace:*"
     control-surface: "workspace:*"
     netronome: "workspace:*"

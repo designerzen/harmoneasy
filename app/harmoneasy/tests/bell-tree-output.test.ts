@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { percussionFixture, rms } from "./percussion-fixture"
 import { afterEach, expect, it, vi } from "vitest"
-import register from "../../../packages/audiobus/instruments/bell-tree/processor.js"
+import register from "../../../packages/audiobus-output-pajupilli/instruments/bell-tree/processor.js"
 import OutputBellTree from "../../../packages/audiobus/io/outputs/output-bell-tree"
 import { midiToCommand } from "../../../packages/audiobus/midi/midi-command-conversion"
 
