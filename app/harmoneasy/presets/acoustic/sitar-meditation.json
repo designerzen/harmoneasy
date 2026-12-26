@@ -1,0 +1,119 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Sitar Meditation",
+	"description": "Physically modelled sitar with jawari bridge buzz and thirteen sympathetic taraf strings in D Dorian.",
+	"clock": {
+		"bpm": 76,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "acoustic-chain",
+		"devices": [
+			{
+				"id": "computer-keyboard",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "keyboard"
+				}
+			},
+			{
+				"id": "keyboard",
+				"direction": "input",
+				"definition": {
+					"factory": "keyboard-input"
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "world-strings",
+					"options": {
+						"model": "Sitar",
+						"brightness": 55,
+						"hardness": 52,
+						"width": 100,
+						"volume": 0.8
+					}
+				}
+			},
+			{
+				"id": "reverb",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:reverb",
+					"options": {
+						"mix": 0.26,
+						"decay": 3,
+						"preDelay": 22,
+						"brightness": 4400
+					}
+				}
+			},
+			{
+				"id": "ui",
+				"direction": "output",
+				"definition": {
+					"factory": "external",
+					"type": "ui"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "acoustic-chain",
+				"options": {
+					"name": "Sitar Meditation",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "acoustic-performance",
+							"name": "Sitar Meditation controls",
+							"theme": "amber",
+							"connections": [],
+							"widgets": [],
+							"panels": ["voice", "reverb"]
+						}
+					],
+					"mainSurfaceId": "acoustic-performance"
+				},
+				"inputs": ["computer-keyboard", "keyboard"],
+				"outputs": ["voice", "reverb", "ui"],
+				"transformers": "[\"{\\\"root\\\":2,\\\"mode\\\":[0,2,3,5,7,9,10],\\\"type\\\":\\\"Harmoniser\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": ["computer-keyboard", "midi"],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": ["child", "teen", "adult"],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Resonant sitar strings with pitch-bend meend glides."
+		},
+		"id": "acoustic:sitar-meditation",
+		"category": "Acoustic instruments",
+		"kind": "workspace",
+		"order": 349,
+		"useCase": "Bend the pitch wheel for 5-semitone meend glides, or switch the World Strings model to Koto, Shamisen or Banjo.",
+		"stepSummaries": ["Lock played notes to D Dorian."]
+	}
+}

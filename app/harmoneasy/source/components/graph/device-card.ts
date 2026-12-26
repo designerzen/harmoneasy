@@ -460,6 +460,72 @@ export const OUTPUT_GUIDANCE: Record<
 		"General MIDI electric pianos, bells, basses and brass, or voices from a DX7 file.",
 		audio + " AudioWorklet support."
 	),
+	mallets: guide(
+		"Bars",
+		"Play marimba, xylophone, glockenspiel, celesta, music box or tubular bells.",
+		"Shape the attack with mallet hardness and playing velocity. Sustain celesta and tubular bells with a pedal.",
+		audio + " AudioWorklet and WebAssembly support."
+	),
+	"bell-tree": guide(
+		"Bells",
+		"Sweep sixteen brass cups with one key, or play each bell separately.",
+		"Shimmering transitions and accents. Play harder for a faster, louder sweep.",
+		audio + " AudioWorklet and WebAssembly support."
+	),
+	"hand-percussion": guide(
+		"Perc",
+		"Play triangles (small, medium, large), cowbell, claves or wood blocks.",
+		"Use the mod wheel for triangle rolls and black keys or CC67 to mute.",
+		audio + " AudioWorklet and WebAssembly support."
+	),
+	kalimba: guide(
+		"Tines",
+		"Play kalimba, mbira with buzz rattles, steel drums, agogô or tinkle bells.",
+		"Expressive plucked metal tines and Caribbean steel pan with octave bloom.",
+		audio + " AudioWorklet and WebAssembly support."
+	),
+	vibraphone: guide(
+		"Vibe",
+		"Play a physically modelled vibraphone with motor-driven butterfly fans.",
+		"Adjust motor depth and speed for tremolo; hold CC64 for damper-bar sustain.",
+		audio + " AudioWorklet and WebAssembly support."
+	),
+	"world-strings": guide(
+		"Pluck",
+		"Play sitar, banjo, shamisen or koto with sympathetic strings and buzz.",
+		"Use pitch bend for sitar meend glides and koto oshide string presses.",
+		audio + " AudioWorklet and WebAssembly support."
+	),
+	"electric-piano": guide(
+		"EP",
+		"Play a Rhodes tine piano, Wurlitzer reed piano or Clavinet.",
+		"Shape tone and stereo Suitcase vibrato or Wurlitzer tremolo; hold CC64 for sustain.",
+		audio + " AudioWorklet and WebAssembly support."
+	),
+	harp: guide(
+		"Harp",
+		"Play a 47-string concert harp with spruce soundboard and sympathetic resonance.",
+		"Raise pluck position for près de la table; soft notes play harmonics; CC64 lets strings ring.",
+		audio + " AudioWorklet and WebAssembly support."
+	),
+	piano: guide(
+		"Piano",
+		"Play a physically modelled grand piano, bright piano, upright piano or harpsichord.",
+		"Supports sustain (CC64), sostenuto (CC66) and soft / una corda (CC67) pedals.",
+		audio + " AudioWorklet and WebAssembly support."
+	),
+	flutes: guide(
+		"Flute",
+		"Play concert flute, piccolo, alto/bass flute, recorder, ocarina or pan flute.",
+		"Overlap notes to slur; shape breath with CC2/CC11 and vibrato with CC1.",
+		audio + " AudioWorklet and WebAssembly support."
+	),
+	reeds: guide(
+		"Reed",
+		"Play clarinet, soprano/alto/tenor/baritone saxophone, oboe or bassoon.",
+		"Overlap notes to slur; shape breath with CC2/CC11 and vibrato with CC1.",
+		audio + " AudioWorklet and WebAssembly support."
+	),
 	horn: guide(
 		"Horn",
 		"Play a solo brass instrument at concert pitch. Overlap notes to slur between them.",

@@ -1,0 +1,120 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Marimba Ensemble",
+	"description": "Warm rosewood marimba bars arpeggiated across a C pentatonic scale for rhythmic minimalist patterns.",
+	"clock": {
+		"bpm": 116,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "acoustic-chain",
+		"devices": [
+			{
+				"id": "computer-keyboard",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "keyboard"
+				}
+			},
+			{
+				"id": "keyboard",
+				"direction": "input",
+				"definition": {
+					"factory": "keyboard-input"
+				}
+			},
+			{
+				"id": "voice",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "mallets",
+					"options": {
+						"model": "Marimba",
+						"hardness": 48,
+						"width": 100,
+						"volume": 0.82
+					}
+				}
+			},
+			{
+				"id": "reverb",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:reverb",
+					"options": {
+						"mix": 0.16,
+						"decay": 1.8,
+						"preDelay": 14,
+						"brightness": 5200
+					}
+				}
+			},
+			{
+				"id": "ui",
+				"direction": "output",
+				"definition": {
+					"factory": "external",
+					"type": "ui"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "acoustic-chain",
+				"options": {
+					"name": "Marimba Ensemble",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "acoustic-performance",
+							"name": "Marimba Ensemble controls",
+							"theme": "amber",
+							"connections": [],
+							"widgets": [],
+							"panels": ["voice", "reverb"]
+						}
+					],
+					"mainSurfaceId": "acoustic-performance"
+				},
+				"inputs": ["computer-keyboard", "keyboard"],
+				"outputs": ["voice", "reverb", "ui"],
+				"transformers": "[\"{\\\"root\\\":0,\\\"mode\\\":[0,2,4,7,9],\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"pattern\\\":\\\"up\\\",\\\"rate\\\":\\\"1/8\\\",\\\"octaves\\\":1,\\\"type\\\":\\\"Arpeggiator\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": ["computer-keyboard", "midi"],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": [],
+			"difficulty": 1,
+			"blurb": "Warm rosewood marimba ripples in C pentatonic."
+		},
+		"id": "acoustic:marimba-ensemble",
+		"category": "Acoustic instruments",
+		"kind": "workspace",
+		"order": 345,
+		"useCase": "Hold two or three keys to ripple an interlocking marimba pulse. Switch to Xylophone or Glockenspiel in the Mallets panel.",
+		"stepSummaries": [
+			"Lock notes to C pentatonic.",
+			"Arpeggiate held notes in eighth-note ripples."
+		]
+	}
+}
