@@ -7,6 +7,10 @@ import { createOutputById } from "../../../packages/audiobus/io/output-factory.t
 import { DRUM_ACCOMPANIMENT } from "../../../packages/audiobus/io/outputs/output-types.ts"
 import { deviceDefinition } from "../../../packages/audiobus/io/device-definition.ts"
 import type { PercussionHit } from "../../../packages/audiobus/timing/percussion-types.ts"
+import { createMockContext } from "../../../packages/audiobus-output-percussion/tests/mock-context.ts"
+
+const choose = (element: Element, value: string) =>
+	element.dispatchEvent(new CustomEvent("valuechange", { detail: { value } }))
 
 const devices: OutputDrumAccompaniment[] = []
 function setup() {
@@ -153,16 +157,13 @@ describe("Global-clock drum accompaniment", () => {
 		expect(gui.querySelector('[name="bpm"]')).toBeNull()
 		expect(gui.textContent).not.toContain("Preview")
 		expect(gui.textContent).toContain("global transport")
-		const genre = gui.querySelector<HTMLSelectElement>('[name="genre"]')!
-		genre.value = "latin"
-		genre.dispatchEvent(new Event("change"))
-		const groove = gui.querySelector<HTMLSelectElement>('[name="groove"]')!
-		groove.value = "samba"
-		groove.dispatchEvent(new Event("change"))
-		const tuning = gui.querySelector<HTMLSelectElement>('[name="tuningNote"]')!
-		expect(tuning.options).toHaveLength(128)
-		tuning.value = "69"
-		tuning.dispatchEvent(new Event("change"))
+		choose(gui.querySelector('ag-select ui-select[name="genre"]')!, "latin")
+		const groove = gui.querySelector('ui-select[name="groove"]')!
+		expect(groove.querySelector('[value="samba"]')).toBeTruthy()
+		choose(groove, "samba")
+		const tuning = gui.querySelector('ui-select[name="tuningNote"]')!
+		expect(tuning.querySelectorAll("ui-select-item")).toHaveLength(128)
+		choose(tuning, "69")
 		expect(device.options).toMatchObject({ genre: "latin", groove: "samba", tuningNote: 69 })
 		const request = vi.spyOn(device, "requestFill")
 		const fillButton = Array.from(gui.querySelectorAll("button")).find(
@@ -176,14 +177,15 @@ describe("Global-clock drum accompaniment", () => {
 	it("preserves compressor controls and saved genre, tuning, and activity response", async () => {
 		const { device, clock, percussion } = setup()
 		const gui = await device.createGui()
-		const threshold = gui.querySelector<HTMLInputElement>('[name="compressorThreshold"]')!
-		threshold.value = "-27"
+		const threshold = gui.querySelector<HTMLElement & { value: number }>(
+			'ag-slider[name="compressorThreshold"]'
+		)!
+		threshold.value = -27
 		threshold.dispatchEvent(new Event("input"))
-		expect(threshold.parentElement!.querySelector("output")!.textContent).toBe("-27 dB")
-		const enabled = gui.querySelector<HTMLInputElement>('[name="compressorEnabled"]')!
-		enabled.checked = false
-		enabled.dispatchEvent(new Event("change"))
-		expect(threshold.disabled).toBe(true)
+		expect(threshold.getAttribute("units")).toBe("dB")
+		const enabled = gui.querySelector('ag-switch ui-switch[name="compressorEnabled"]')!
+		enabled.dispatchEvent(new CustomEvent("checkedchange", { detail: { value: false } }))
+		expect(threshold.hasAttribute("disabled")).toBe(true)
 		vi.stubGlobal("AudioContext", class {})
 		const restored = (await createOutputById(DRUM_ACCOMPANIMENT, {
 			audioContext: clock,
@@ -221,6 +223,59 @@ describe("Global-clock drum accompaniment", () => {
 		device.configure({ genre: "percussion", groove: "rachenitsa-7-8" })
 		tick(0, 120)
 		expect(percussion.trigger.mock.calls.some(([hit]) => hit.part === "kick")).toBe(true)
+	})
+	it("tracks the pattern on the transport and cancels scheduled indicators on stop", async () => {
+		const { device, tick } = setup()
+		const gui = await device.createGui()
+		tick(3)
+		expect(gui.querySelector(".ds-steps [data-current]")).toBe(
+			gui.querySelectorAll(".ds-step")[3]
+		)
+		device.onClockTick({ step: 4, triggerAt: 11, bpm: 120, stepDuration: 0.125 })
+		device.stopClock()
+		vi.advanceTimersByTime(2000)
+		expect(gui.querySelector(".ds-step[data-current]")).toBeNull()
+		device.configure({ genre: "percussion", groove: "rachenitsa-7-8" })
+		expect(gui.querySelectorAll(".ds-step")).toHaveLength(
+			DRUM_GROOVES["rachenitsa-7-8"].stepsPerBar!
+		)
+	})
+
+	it("keeps snare voicings, bus settings and tuning across pattern edits, undo and restore", async () => {
+		const { context } = createMockContext()
+		const device = new OutputDrumAccompaniment({ audioContext: context })
+		devices.push(device)
+		const gui = await device.createGui()
+		gui.querySelector<HTMLButtonElement>('.ds-pad[data-part="snare"]')!.click()
+		choose(gui.querySelector(".ds-sound ui-select")!, "crunchy-cut")
+		choose(gui.querySelector('ui-select[name="tuningNote"]')!, "47")
+		choose(
+			gui
+				.querySelector('.ds-master ui-select-item[value="warm-tape"]')!
+				.closest("ui-select")!,
+			"warm-tape"
+		)
+		choose(
+			gui
+				.querySelector('.ds-master ui-select-item[value="ssl-punch"]')!
+				.closest("ui-select")!,
+			"ssl-punch"
+		)
+		choose(gui.querySelector('ui-select[name="genre"]')!, "latin")
+		expect(device.options.genre).toBe("latin")
+		Array.from(gui.querySelectorAll("button"))
+			.find((button) => button.textContent === "Undo")!
+			.click()
+		expect(device.options).toMatchObject({
+			genre: "funk",
+			tuningNote: 47,
+			voices: { snare: { bite: 0.78 } },
+			masterTone: { busDrive: 0.45 },
+			compressorThreshold: -16
+		})
+		const restored = new OutputDrumAccompaniment({ audioContext: context, ...device.options })
+		devices.push(restored)
+		expect(restored.options).toEqual(device.options)
 	})
 	it("applies bar-4 phrase colour substitution on breaks and configures kit character presets", () => {
 		const { device, percussion, tick } = setup()
