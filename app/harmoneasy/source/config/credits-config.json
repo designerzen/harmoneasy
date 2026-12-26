@@ -1600,7 +1600,7 @@
 	},
 	{
 		"name": "audiobus-input-composer",
-		"version": "0.3.0",
+		"version": "0.7.0",
 		"authors": [],
 		"license": "",
 		"url": "https://github.com/designerzen/audiobus-input-composer.git"
@@ -1636,6 +1636,20 @@
 		"authors": [],
 		"license": "",
 		"url": "https://github.com/designerzen/audiobus-output-opendaw-vaporisateur.git"
+	},
+	{
+		"name": "audiobus-output-pajupilli",
+		"version": "0.1.0",
+		"authors": [],
+		"license": "Apache-2.0",
+		"url": "https://github.com/designerzen/audiobus-output-pajupilli.git"
+	},
+	{
+		"name": "audiobus-output-pajupilli",
+		"version": "0.1.0",
+		"authors": [],
+		"license": "Apache-2.0",
+		"url": "https://github.com/designerzen/audiobus-output-pajupilli.git"
 	},
 	{
 		"name": "audiobus-output-percussion",
@@ -3596,9 +3610,9 @@
 	},
 	{
 		"name": "midi-devices",
-		"version": "1.0.1",
-		"authors": [],
-		"license": "",
+		"version": "1.1.0",
+		"authors": ["designerzen"],
+		"license": "AGPL-3.0-only",
 		"url": "https://designerzen.github.io/midi-devices/"
 	},
 	{
