@@ -1,7 +1,10 @@
 // @vitest-environment happy-dom
+import { readFile } from "node:fs/promises"
 import { afterEach, expect, it, vi } from "vitest"
 import register from "../../../packages/audiobus/instruments/fm/processor.js"
 import { FM_GENERAL_MIDI_PRESETS } from "../../../packages/audiobus/instruments/fm/presets"
+import { decodeDX7Voice } from "../../../packages/audiobus/instruments/fm/dx7"
+import { FM_BANKS, loadFMBank } from "../../../packages/audiobus/instruments/fm/banks"
 import OutputFM from "../../../packages/audiobus/io/outputs/output-fm"
 import { musicalCommand } from "../../../packages/audiobus/io/event-clip"
 import { EVENT_CONFIGURATION_CHANGED } from "../../../packages/audiobus/events/event-constants"
@@ -139,6 +142,8 @@ it("keeps voices per note, caps polyphony, bends pitch, and honours panic and de
 	render(128)
 	expect(render(2048)).not.toEqual(flat)
 	send({ type: "gain", part: 0, value: 0 })
+	// Gain glides over about 5 ms
+	render(256)
 	expect(render(256).every((sample) => sample === 0)).toBe(true)
 	send({ type: "gain", part: 0, value: 1 })
 	send({ type: "panic" })
@@ -281,8 +286,8 @@ it("keeps a release behind its note while the worklet loads, and drops notes sto
 	expect(second.messages().some((m: any) => m.type === "on")).toBe(false)
 })
 
-it("loads a DX7 voice file as the patch bank and renders it", async () => {
-	// A plain two-carrier voice: full output, instant attack, slow release
+/** Six parallel sines: full output, instant attack, slow release. */
+function dx7Voice(change: (voice: Uint8Array) => void = () => {}) {
 	const voice = new Uint8Array(155)
 	for (let op = 0; op < 6; op++) {
 		voice.set([99, 60, 60, 50, 99, 90, 80, 0], op * 21)
@@ -297,8 +302,13 @@ it("loads a DX7 voice file as the patch bank and renders it", async () => {
 		Array.from("E.PIANO 1 ", (letter) => letter.charCodeAt(0)),
 		145
 	)
+	change(voice)
+	return voice
+}
+
+it("loads a DX7 voice file as the patch bank and renders it", async () => {
 	const { output, messages } = fixture()
-	expect(await output.loadDX7File(voice)).toEqual(["E.PIANO 1"])
+	expect(await output.loadDX7File(dx7Voice())).toEqual(["E.PIANO 1"])
 	expect(output.presets).toEqual([{ program: 0, name: "E.PIANO 1" }])
 	await output.noteOn(60, 100)
 	const { patch } = messages().find((m: any) => m.type === "patch")
@@ -343,20 +353,48 @@ it("serialises options, dispatches configuration changes and builds a gui", asyn
 	const changed = vi.fn()
 	output.addEventListener(EVENT_CONFIGURATION_CHANGED, changed)
 	output.configure({ volume: 9, preset: 200, pitchBendRange: 5 })
-	expect(output.options).toEqual({ preset: 127, volume: 2, pitchBendRange: 5, polyphony: 16 })
+	expect(output.options).toEqual({
+		preset: 127,
+		volume: 2,
+		pitchBendRange: 5,
+		polyphony: 16,
+		brightness: 1,
+		width: 0.5,
+		attack: 1,
+		release: 1,
+		bank: ""
+	})
 	expect(JSON.parse(JSON.stringify(output.options))).toEqual(output.options)
 	expect(gain.value).toBe(2)
 	output.loadPreset(10)
 	expect(changed).toHaveBeenCalledTimes(2)
 	const gui = await output.createGui()
 	expect(await output.createGui()).toBe(gui)
-	const select = gui.querySelector("select")!
-	expect(select.options).toHaveLength(128)
-	expect(select.value).toBe("10")
-	select.value = "20"
-	select.dispatchEvent(new Event("change"))
+	expect(gui.querySelector("select")).toBeNull()
+	const picker = (index: number) => gui.querySelectorAll("ui-select")[index]
+	const choose = (index: number, value: string) =>
+		picker(index).dispatchEvent(new CustomEvent("valuechange", { detail: { value } }))
+	const names = (index: number) =>
+		[...picker(index).querySelectorAll("ui-select-item-text")].map((item) => item.textContent)
+	expect(names(0)).toHaveLength(FM_BANKS.length + 1)
+	expect(names(1)).toHaveLength(128)
+	expect(picker(1).getAttribute("default-value")).toBe("10")
+	choose(1, "20")
 	expect(output.options.preset).toBe(20)
-	expect(gui.querySelectorAll("input[type=number]")).toHaveLength(2)
+	expect(gui.querySelectorAll("input[type=number]")).toHaveLength(7)
+	expect(gui.querySelector("ui-file-input")!.getAttribute("accept")).toBe(".syx")
+	await output.loadDX7File(dx7Voice())
+	expect(names(1)).toEqual(["1. E.PIANO 1"])
+	expect(names(0)).toContain("Loaded DX7 file")
+	serveBanks()
+	choose(0, "basses")
+	await output.ready()
+	expect(output.options.bank).toBe("basses")
+	expect(names(0)).not.toContain("Loaded DX7 file")
+	expect(names(1)).toContain("37. SLAPKLAV")
+	choose(0, "general-midi")
+	expect(output.options.bank).toBe("")
+	expect(names(1)).toHaveLength(128)
 	await output.destroyGui()
 	expect(gui.isConnected).toBe(false)
 })
@@ -370,4 +408,201 @@ it("plays commands at their audio time, never earlier than now", async () => {
 		expect.objectContaining({ type: "off", note: 60, time: 2.5 }),
 		expect.objectContaining({ type: "on", note: 62, time: 1.5 })
 	])
+})
+
+it("saves a loaded DX7 bank with its options and restores it", async () => {
+	const { output } = fixture()
+	await output.loadDX7File(dx7Voice())
+	const saved = JSON.parse(JSON.stringify(output.options))
+	expect(saved.bank).not.toBe("")
+	expect(fixture(saved).output.presets).toEqual([{ program: 0, name: "E.PIANO 1" }])
+	const other = fixture().output
+	other.configure(saved)
+	expect(other.presets).toHaveLength(1)
+	other.configure({ bank: "" })
+	expect(other.presets).toHaveLength(128)
+	const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+	expect(fixture({ bank: "broken" }).output.options.bank).toBe("")
+	expect(warn).toHaveBeenCalled()
+	warn.mockRestore()
+})
+
+it("posts tone changes, the modulation wheel and brightness to the worklet", async () => {
+	const { output, nodes, messages } = fixture({ brightness: 1.5 })
+	await output.sendCommand(cmd({ type: CONTROL_CHANGE, number: 1, value: 127 }))
+	await output.connect()
+	expect(nodes[0].args[2].processorOptions.tone).toMatchObject({ brightness: 1.5, width: 0.5 })
+	expect(messages()).toContainEqual({ type: "mod", part: 0, value: 1 })
+	output.configure({ release: 2 })
+	expect(messages().at(-1)).toMatchObject({ type: "tone", value: { release: 2 } })
+	const count = messages().length
+	output.configure({ volume: 1 })
+	expect(messages()).toHaveLength(count)
+	await output.sendCommand(cmd({ type: CONTROL_CHANGE, number: 74, value: 64 }))
+	expect(messages().at(-1)).toMatchObject({ type: "brightness", part: 0, value: 1 })
+})
+
+/** Serves the shipped .syx files from disk to `fetch`. */
+function serveBanks() {
+	vi.stubGlobal("fetch", async (url: URL) => {
+		const name = String(url).split("/").at(-1)
+		const file = await readFile(`../../packages/audiobus/instruments/fm/banks/${name}`)
+		return new Response(new Uint8Array(file))
+	})
+}
+
+// Runs before anything caches the effects bank
+it("plays General MIDI when a shipped bank cannot be downloaded", async () => {
+	vi.stubGlobal("fetch", async () => new Response(null, { status: 503 }))
+	const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+	const { output } = fixture({ bank: "effects" })
+	await output.ready()
+	expect(output.presets).toHaveLength(128)
+	expect(output.options.bank).toBe("effects")
+	expect(warn).toHaveBeenCalled()
+	warn.mockRestore()
+})
+
+it("ships DX7 banks whose voices all sound and stay bounded", async () => {
+	serveBanks()
+	let count = 0
+	for (const bank of FM_BANKS) {
+		const voices = await loadFMBank(bank)
+		expect(voices.length).toBeGreaterThan(0)
+		expect(voices.length).toBeLessThanOrEqual(128)
+		count += voices.length
+		for (const patch of voices) {
+			expect(patch.name).not.toMatch(/INIT/)
+			const { send, render } = processor()
+			send({ type: "patch", part: 0, patch })
+			send({ type: "on", part: 0, note: 48, velocity: 0.8, time: 0 })
+			const sound = render(24000)
+			expect(peak(sound), `${bank.id}: ${patch.name}`).toBeGreaterThan(0.001)
+			expect(sound.every((sample) => Math.abs(sample) <= 1.5)).toBe(true)
+		}
+	}
+	expect(count).toBeGreaterThan(400)
+}, 120000)
+
+it("restores a shipped bank and holds notes until it has loaded", async () => {
+	serveBanks()
+	const { output, messages } = fixture({ bank: "synths", preset: 5 })
+	expect(output.options).toMatchObject({ bank: "synths", preset: 5 })
+	const started = output.noteOn(60, 100)
+	output.noteOff(60)
+	await started
+	const [patch, on, off] = messages()
+	expect(patch.patch.name).toBe(output.presets[5].name)
+	expect([on.type, off.type]).toEqual(["on", "off"])
+
+	// A later choice wins over one still loading, and a stop drops waiting notes
+	output.configure({ bank: "drums" })
+	const dropped = output.noteOn(61, 100)
+	output.configure({ bank: "basses", preset: 3 })
+	await dropped
+	await output.ready()
+	expect(output.presets[36].name).toBe("SLAPKLAV")
+	expect(output.options).toMatchObject({ bank: "basses", preset: 3 })
+	expect(messages().some((m: any) => m.type === "on" && m.note === 61)).toBe(false)
+})
+
+/** Amplitude of one frequency, measured over a Hann window. */
+const partial = (samples: Float32Array, hertz: number) => {
+	let real = 0
+	let imaginary = 0
+	samples.forEach((sample, i) => {
+		const windowed = sample * (1 - Math.cos((2 * Math.PI * i) / samples.length))
+		real += windowed * Math.cos((2 * Math.PI * hertz * i) / RATE)
+		imaginary += windowed * Math.sin((2 * Math.PI * hertz * i) / RATE)
+	})
+	return (2 * Math.hypot(real, imaginary)) / samples.length
+}
+
+it("darkens high notes instead of folding their sidebands back as aliases", () => {
+	const patch = decodeDX7Voice(
+		dx7Voice((voice) => {
+			voice[134] = 4 // Algorithm 5: three modulator and carrier pairs
+			for (const op of [0, 2, 4]) {
+				voice[op * 21 + 18] = 5
+			}
+		})
+	)
+	const { send, render } = processor()
+	send({ type: "patch", part: 0, patch })
+	// C7 is 2093 Hz, so its third upper sideband at 33.5 kHz folds to 14.5 kHz
+	send({ type: "on", part: 0, note: 96, velocity: 1, time: 0 })
+	render(256)
+	const sound = render(4096)
+	const base = 2093.0045
+	expect(partial(sound, base)).toBeGreaterThan(0.01)
+	expect(partial(sound, RATE - base * 16)).toBeLessThan(partial(sound, base) * 0.03)
+})
+
+it("decays DX7 envelopes at a constant rate in decibels", () => {
+	const patch = decodeDX7Voice(
+		dx7Voice((voice) => {
+			for (let op = 0; op < 6; op++) {
+				voice.set([99, 40, 40, 50, 99, 0, 0, 0], op * 21)
+			}
+		})
+	)
+	const { send, render } = processor()
+	send({ type: "patch", part: 0, patch })
+	send({ type: "on", part: 0, note: 60, velocity: 0.8, time: 0 })
+	render(9600)
+	const levels = [0, 1, 2].map(() => rms(render(9600)))
+	expect(levels[0]).toBeGreaterThan(levels[1])
+	expect(levels[1] / levels[2]).toBeCloseTo(levels[0] / levels[1], 1)
+})
+
+it("spreads carriers in stereo while keeping the mono sum", () => {
+	const stereo = (width: number) => {
+		const { node, send } = processor({ tone: { width } })
+		send({ type: "patch", part: 0, patch: FM_GENERAL_MIDI_PRESETS[4] })
+		send({ type: "on", part: 0, note: 60, velocity: 0.3, time: 0 })
+		const channels = [new Float32Array(4096), new Float32Array(4096)]
+		node.process([], [channels], {})
+		return channels
+	}
+	const [left, right] = stereo(1)
+	const [mono] = stereo(0)
+	expect(left).not.toEqual(right)
+	expect(peak(left.map((sample, i) => (sample + right[i]) / 2 - mono[i]))).toBeLessThan(0.002)
+})
+
+it("fades stolen and retriggered voices instead of cutting them", () => {
+	const { node, render, play } = processor({ polyphony: 1 })
+	play(19, 40, 127)
+	render(4800)
+	play(19, 52, 127)
+	render(1)
+	const part = node.parts.get(0)
+	expect(part.voices.size).toBe(1)
+	expect(part.tails).toHaveLength(1)
+	render(256)
+	expect(part.tails).toHaveLength(0)
+})
+
+it("lets brightness, the modulation wheel and release time shape a held note", () => {
+	const sound = (messages: Record<string, unknown>[], tone = {}) => {
+		const { send, render, play } = processor({ tone })
+		messages.forEach((message) => send({ part: 0, time: 0, ...message }))
+		play(80, 60)
+		return render(24000)
+	}
+	const plain = sound([])
+	const treble = (samples: Float32Array) =>
+		rms(samples.map((sample, i) => sample - (samples[i - 1] ?? 0))) / rms(samples)
+	expect(treble(sound([], { brightness: 0.2 }))).toBeLessThan(treble(plain))
+	expect(treble(sound([{ type: "brightness", value: 0.4 }]))).toBeLessThan(treble(plain))
+	expect(sound([{ type: "mod", value: 1 }])).not.toEqual(plain)
+	const tail = (release: number) => {
+		const { send, render, play } = processor({ tone: { release } })
+		play(89, 60)
+		render(48000)
+		send({ type: "off", part: 0, note: 60 })
+		render(9600)
+		return rms(render(4800))
+	}
+	expect(tail(4)).toBeGreaterThan(tail(1) * 1.2)
 })
