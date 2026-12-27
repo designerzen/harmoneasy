@@ -7,18 +7,18 @@ import { isWorkspacePreset } from "../../services/preset-files"
 import { publishedPreset } from "../../services/preset-files"
 import type { PresetAudience } from "../../services/preset-audience"
 
-const DEVICE_LABELS: Record<string, string> = {
-	screen: "▣ Screen",
-	"computer-keyboard": "⌨ Keyboard",
-	midi: "♬ MIDI instrument",
-	"bluetooth-midi": "♬ Bluetooth MIDI",
-	gamepad: "🎮 Gamepad",
-	microphone: "🎤 Microphone",
-	camera: "▣ Camera",
-	switch: "● Switch",
-	"stream-deck": "▦ Stream Deck",
-	"phone-motion": "↔ Phone motion",
-	vibration: "≈ Vibration"
+/** Each device's symbol, which is decorative, and its name. */
+const DEVICE_LABELS: Record<string, [symbol: string, name: string]> = {
+	screen: ["▣", "Screen"],
+	"computer-keyboard": ["⌨", "Keyboard"],
+	midi: ["♬", "MIDI instrument"],
+	gamepad: ["🎮", "Gamepad"],
+	microphone: ["🎤", "Microphone"],
+	camera: ["▣", "Camera"],
+	switch: ["●", "Switch"],
+	"stream-deck": ["▦", "Stream Deck"],
+	"phone-motion": ["↔", "Phone motion"],
+	vibration: ["≈", "Vibration"]
 }
 const AGE_LABELS: Record<string, string> = {
 	"young-child": "Young child",
@@ -27,33 +27,50 @@ const AGE_LABELS: Record<string, string> = {
 	adult: "Adult"
 }
 
-export function createAudienceBadges(audience?: PresetAudience, includeAges = false) {
-	const badges = element("div", "preset-audience-badges")
-	const players = audience?.players
-	if (players) {
-		badges.append(
-			element(
-				"span",
-				"",
-				`♟ ${players.min === players.max ? players.min : `${players.min}–${players.max}`} ${players.max === 1 ? "player" : "players"}`
-			)
-		)
+const playersText = ({ min, max }: { min: number; max: number }) =>
+	`${min === max ? min : `${min}–${max}`} ${max === 1 ? "player" : "players"}`
+
+/** What a card needs at a glance: the players, and any device beyond the screen it must have. */
+export function createAudienceSummary(audience?: PresetAudience) {
+	const facts = audience?.players ? [playersText(audience.players)] : []
+	for (const device of new Set(audience?.requires)) {
+		if (device !== "screen") {
+			facts.push(DEVICE_LABELS[device]?.[1] ?? device)
+		}
 	}
-	for (const device of new Set(audience?.requires?.length ? audience.requires : ["screen"])) {
-		badges.append(element("span", "", DEVICE_LABELS[device] ?? device))
+	return element("p", "preset-audience-summary", facts.join(" · "))
+}
+
+export function createAudienceBadges(audience?: PresetAudience, includeAges = false) {
+	const badges = element("ul", "preset-audience-badges")
+	badges.setAttribute("aria-label", "Players, devices and ages")
+	const add = (symbol: string, text: string) => {
+		const badge = element("li")
+		if (symbol) {
+			const mark = element("span", "", symbol)
+			mark.setAttribute("aria-hidden", "true")
+			badge.append(mark)
+		}
+		badge.append(text)
+		badges.append(badge)
+	}
+	if (audience?.players) {
+		add("♟", playersText(audience.players))
+	}
+	const required = new Set<string>(audience?.requires?.length ? audience.requires : ["screen"])
+	for (const device of required) {
+		const [symbol, name] = DEVICE_LABELS[device] ?? ["", device]
+		add(symbol, name)
 	}
 	for (const device of audience?.worksWith ?? []) {
-		if (
-			audience?.requires?.includes(device) ||
-			(!audience?.requires?.length && device === "screen")
-		) {
-			continue
+		if (!required.has(device)) {
+			const [symbol, name] = DEVICE_LABELS[device] ?? ["", device]
+			add(symbol, `${name} optional`)
 		}
-		badges.append(element("span", "", `${DEVICE_LABELS[device] ?? device} optional`))
 	}
 	if (includeAges) {
 		for (const age of audience?.ages ?? []) {
-			badges.append(element("span", "", AGE_LABELS[age]))
+			add("", AGE_LABELS[age])
 		}
 	}
 	return badges
@@ -73,9 +90,8 @@ export function createPresetDetails(preset: TransformerPreset) {
 		element("p", "", audience?.blurb || preset.description),
 		createAudienceBadges(audience, true)
 	)
-	const details = element("details", "preset-steps")
+	const details = element("div", "preset-steps")
 	details.append(
-		element("summary", "", "Details"),
 		element("p", "", preset.description),
 		element("h4", "", preset.category === "Guitar" ? "How to play" : "Why use it"),
 		element("p", "", preset.useCase)
@@ -88,7 +104,9 @@ export function createPresetDetails(preset: TransformerPreset) {
 			element(
 				"h4",
 				"",
-				`How it works · ${preset.steps.length} ${preset.steps.length === 1 ? "step" : "steps"}`
+				preset.steps.length
+					? `How it works · ${preset.steps.length} ${preset.steps.length === 1 ? "step" : "steps"}`
+					: "How it works"
 			)
 		)
 	}

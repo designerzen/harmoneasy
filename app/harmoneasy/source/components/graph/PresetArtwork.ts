@@ -479,8 +479,9 @@ export function createPresetArtwork({
 				add("path", { d: `M34 ${y - 3}H290`, stroke: ink.fill, opacity: 0.7 })
 			}
 		})
-		add("text", { x: 15, y: 23, "font-size": 16, ...ink }).textContent = model.name
-		add("text", { x: 15, y: 148, "font-size": 14, fill: accent }).textContent = label
+		const caption = { class: "preset-artwork-caption", x: 15 }
+		add("text", { ...caption, y: 23, "font-size": 16, ...ink }).textContent = model.name
+		add("text", { ...caption, y: 148, "font-size": 14, fill: accent }).textContent = label
 		return svg
 	}
 	add("circle", { cx: 270, cy: 16, r: 110, fill: score.colour, opacity: 0.08 })
@@ -502,6 +503,7 @@ export function createPresetArtwork({
 		})
 	)
 	add("circle", {
+		class: "preset-artwork-badge",
 		cx: 278,
 		cy: 34,
 		r: 24,

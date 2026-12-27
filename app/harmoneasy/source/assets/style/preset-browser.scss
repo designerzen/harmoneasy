@@ -1,0 +1,713 @@
+@use "./contrast" as *;
+
+// The preset browser: a toolbar of search and filters, then the list and the chosen preset's
+// details side by side, each scrolling on its own. Small windows show one of the two at a time.
+@mixin small-window {
+	@media (max-width: 54rem), (max-height: 34rem) {
+		@content;
+	}
+}
+
+.preset-browser,
+.preset-library-dialog {
+	--preset-surface: var(--col-surface);
+	// Flat gadget buttons, to sit quietly beside the app's own.
+	--ag-depth: 0px;
+	isolation: isolate;
+	font-size: 1rem;
+	line-height: 1.5;
+	text-align: start;
+
+	button,
+	input,
+	.select-trigger,
+	ui-select-label > label,
+	ui-select-item {
+		font-size: 1rem;
+	}
+	// An ag-button is a size container, so it would collapse to nothing in a shrink-to-fit row.
+	ag-button {
+		display: block;
+		flex: none;
+		min-width: 0;
+		max-width: 100%;
+		container-type: normal;
+	}
+	ag-button ui-button {
+		display: flex;
+	}
+	ag-button button {
+		flex: 1 1 auto;
+	}
+	ag-input,
+	ag-select,
+	ag-textarea {
+		display: block;
+		width: 100%;
+		min-width: 0;
+	}
+	[hidden] {
+		display: none !important;
+	}
+	.preset-library-note {
+		margin: 0;
+		@include readable-text(var(--preset-surface), var(--col-muted));
+	}
+	.preset-library-actions {
+		display: grid;
+		gap: 0.5rem;
+		button {
+			justify-content: flex-start;
+			width: 100%;
+			text-align: start;
+		}
+		:is(ag-file, ui-file-input, ui-file-input-trigger) {
+			display: block;
+			width: 100%;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		&,
+		* {
+			scroll-behavior: auto;
+			animation: none;
+			transition: none;
+		}
+	}
+}
+
+.preset-library-dialog {
+	--dialog-width: 32rem;
+	.preset-library-body {
+		display: grid;
+		gap: 1rem;
+	}
+	.preset-setup-save {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		padding-top: 1rem;
+		border-top: 1px solid var(--col-line);
+	}
+}
+
+.preset-browser {
+	--dialog-width: 90rem;
+	--dialog-height: min(62rem, calc(100dvh - 2rem));
+	// Mixed in oklab: a grey surface has no hue, and oklch would drag the tint towards red.
+	--preset-tint: color-mix(in oklab, var(--col-accent) 16%, var(--preset-surface));
+	@include readable(var(--preset-surface));
+
+	ui-dialog-content {
+		overflow: hidden;
+		&::part(body) {
+			display: flex;
+			flex: 1 1 0;
+			flex-direction: column;
+			gap: 0;
+			min-height: 0;
+			padding: 0;
+			overflow: hidden;
+			@include small-window {
+				overflow: auto;
+				overscroll-behavior: contain;
+			}
+		}
+		&::part(footer) {
+			padding: 0;
+		}
+	}
+	p,
+	h3,
+	h4 {
+		margin: 0;
+	}
+
+	.preset-browser-scroll {
+		display: flex;
+		flex: 1 1 0;
+		flex-direction: column;
+		min-height: 0;
+		> .preset-library-note {
+			padding: 0.5rem 1rem;
+			border-bottom: 1px solid var(--col-line);
+			@include readable(var(--preset-tint));
+		}
+	}
+
+	// ---- Search and filters
+	.preset-browser-toolbar {
+		display: flex;
+		flex: none;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.75rem 1rem;
+		border-bottom: 1px solid var(--col-line);
+	}
+	.preset-search {
+		flex: 1 1 16rem;
+		min-width: 0;
+		input {
+			width: 100%;
+			min-height: var(--control-height);
+			padding-block: 0.25rem;
+			padding-inline-start: 2.75rem;
+			text-overflow: ellipsis;
+		}
+		&::before {
+			content: "";
+			position: absolute;
+			z-index: 1;
+			inset-block-start: calc(50% - 0.625rem);
+			inset-inline-start: 0.875rem;
+			width: 1.25rem;
+			height: 1.25rem;
+			background: var(--col-muted);
+			mask: url("../icons/search.svg") center / contain no-repeat;
+			pointer-events: none;
+		}
+	}
+	.preset-filters {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	ag-popover ui-popover-trigger > button {
+		min-height: var(--control-height);
+		font-weight: 500;
+		&[data-active] {
+			border-color: var(--col-accent);
+			@include readable(var(--preset-tint));
+		}
+	}
+	.preset-filter-count {
+		min-width: 1.5rem;
+		padding-inline: 0.375rem;
+		border-radius: 999px;
+		font-weight: 700;
+		line-height: 1.5rem;
+		text-align: center;
+		@include readable(var(--col-accent), var(--col-on-accent));
+	}
+	ui-popover-content {
+		--ag-popover-width: max-content;
+		min-width: min(18rem, calc(100vw - 1rem));
+		text-align: start;
+		@include readable-text(var(--preset-surface));
+	}
+	.preset-more-filters {
+		--ag-popover-width: min(44rem, calc(100vw - 1rem));
+	}
+	.preset-select-filters {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+		gap: 0.75rem;
+	}
+	.preset-tag-groups {
+		display: grid;
+		gap: 1rem;
+		.preset-choices {
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+		}
+	}
+	.preset-tag-picker {
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--col-line);
+		ui-segmented-control-item {
+			padding-inline: 0.75rem;
+		}
+	}
+	fieldset {
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.select-trigger {
+		justify-content: space-between;
+	}
+	.preset-choices {
+		display: grid;
+		column-gap: 0.5rem;
+	}
+	// The whole row is the target; the box itself only shows the state.
+	.preset-choice {
+		display: block;
+		min-width: 0;
+		.choice-label {
+			gap: 0.75rem;
+			min-height: var(--control-height);
+			margin: 0;
+			padding: 0.25rem 0.5rem;
+			border-radius: var(--radius-sm);
+			font-size: 1rem;
+			line-height: 1.3;
+			&:hover {
+				background: var(--col-hover);
+			}
+		}
+	}
+	.preset-choice-count {
+		margin-inline-start: auto;
+		padding-inline-start: 0.5rem;
+		font-variant-numeric: tabular-nums;
+		@include readable-text(var(--preset-surface), var(--col-muted));
+	}
+
+	// ---- List and details
+	.preset-browser-content {
+		display: grid;
+		flex: 1 1 0;
+		grid-template-rows: minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1fr) clamp(17rem, 30%, 26rem);
+		min-height: 0;
+	}
+	.preset-list,
+	.preset-preview {
+		min-width: 0;
+		padding: 0.75rem 1rem 1rem;
+		overflow: auto;
+		overscroll-behavior: contain;
+	}
+	.preset-list {
+		// Room for a focus ring when a card is scrolled to the edge.
+		scroll-padding: 0.75rem;
+	}
+	.preset-preview {
+		border-inline-start: 1px solid var(--col-line);
+		&:focus-visible {
+			outline-offset: calc(var(--focus-ring-width, 2px) * -1);
+		}
+	}
+	.preset-back {
+		display: none;
+		margin-bottom: 0.75rem;
+	}
+	[data-pane="editor"] {
+		.preset-browser-toolbar,
+		.preset-list {
+			display: none;
+		}
+		.preset-browser-content {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.preset-preview {
+			border: 0;
+		}
+	}
+	&[data-pane="editor"] {
+		display: flex;
+	}
+
+	.preset-browser-meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 0.75rem;
+		min-height: calc(var(--control-height) + 0.625rem);
+		margin-bottom: 0.75rem;
+	}
+	.preset-result-count {
+		font-variant-numeric: tabular-nums;
+		@include readable-text(var(--preset-surface), var(--col-muted));
+	}
+	ag-segmented {
+		display: block;
+		ui-segmented-control-item {
+			min-height: var(--control-height);
+			font-size: 1rem;
+			@include readable-text(var(--ag-surface-muted), var(--col-fg));
+			&[data-checked] {
+				@include readable(var(--col-accent), var(--col-on-accent));
+			}
+		}
+	}
+	.preset-active-filters {
+		display: flex;
+		flex: 1 1 auto;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.preset-active-filter {
+		border-radius: 999px;
+		border-color: var(--col-accent);
+		corner-shape: round;
+		@include readable(var(--preset-tint));
+		&::after {
+			display: block;
+			content: "×" / "";
+			font-size: 1.25rem;
+			line-height: 1;
+		}
+	}
+	.preset-clear-filters {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	// Gaps and padding, not margins: the start page zeroes margins inside its dialog.
+	nav {
+		display: grid;
+		gap: 1.75rem;
+	}
+	.preset-shelf {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.75rem;
+		h3 {
+			font-size: var(--text-xl);
+		}
+	}
+	.preset-no-results {
+		padding-block: 2rem;
+		text-align: center;
+	}
+	.preset-card-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
+		gap: 0.75rem;
+	}
+	.preset-card {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		border: 1px solid var(--col-line);
+		border-radius: var(--radius-md);
+		overflow: hidden;
+		@include readable(var(--preset-surface));
+		&:hover {
+			border-color: var(--col-accent);
+		}
+		&:has([aria-current="true"]) {
+			border-color: var(--col-accent);
+			outline: 3px solid var(--col-accent);
+			outline-offset: -3px;
+			@include readable(var(--preset-tint));
+		}
+		// The ring goes round the card, since choosing any part of it chooses the card.
+		&:has(.preset-card-inspect:focus-visible) {
+			outline: max(3px, var(--focus-ring-width, 3px)) solid var(--focus-ring);
+			outline-offset: 2px;
+		}
+	}
+	.preset-card-inspect {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		justify-content: flex-start;
+		gap: 0;
+		width: 100%;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+		color: inherit;
+		text-align: start;
+		&:is(:hover, :active):not(:disabled) {
+			background: transparent;
+			transform: none;
+		}
+		&:focus-visible {
+			outline: none;
+			box-shadow: none;
+		}
+		// The whole card chooses it, apart from the controls laid over it.
+		&::after {
+			content: "";
+			position: absolute;
+			inset: 0;
+		}
+	}
+	.preset-card-title {
+		padding: 0.625rem 0.75rem 0;
+		font-size: 1.0625rem;
+		font-weight: 700;
+		line-height: 1.3;
+	}
+	.preset-artwork {
+		display: block;
+		flex: none;
+		overflow: hidden;
+		width: 100%;
+		height: auto;
+		// The artwork is always dark, and most of its icons are black.
+		image {
+			filter: brightness(0) invert(1);
+		}
+	}
+	.preset-card .preset-artwork {
+		aspect-ratio: 2.6;
+		border-radius: 0;
+		// The favourite button sits where the full picture has its instrument badge.
+		.preset-artwork-caption,
+		.preset-artwork-badge,
+		.preset-artwork-icon {
+			display: none;
+		}
+	}
+	.preset-card-blurb {
+		padding: 0.25rem 0.75rem 0;
+		line-height: 1.4;
+	}
+	.preset-card-foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.25rem 0.5rem;
+		margin-top: auto;
+		padding: 0.5rem 0.75rem 0.75rem;
+	}
+	.preset-audience-summary {
+		flex: 1 1 5rem;
+		min-width: 0;
+		font-size: var(--text-md);
+		line-height: 1.3;
+	}
+	.preset-card-play,
+	.preset-favourite {
+		position: relative;
+		z-index: 1;
+	}
+	.preset-card-play {
+		font-weight: 600;
+	}
+	.preset-card-favourite {
+		position: absolute;
+		inset-block-start: 0.375rem;
+		inset-inline-end: 0.375rem;
+	}
+	.preset-favourite {
+		width: var(--control-height);
+		padding: 0;
+		border-radius: 999px;
+		corner-shape: round;
+		font-size: 1.375rem;
+	}
+
+	// ---- The chosen preset
+	.preset-details {
+		display: grid;
+		gap: 0.75rem;
+		h3 {
+			font-size: var(--text-2xl);
+		}
+		h4 {
+			padding-top: 0.5rem;
+			font-size: 1rem;
+		}
+		ol,
+		ul:not([class]) {
+			margin: 0.25rem 0;
+			padding-inline-start: 1.5rem;
+		}
+		ol > li + li {
+			margin-top: 0.5rem;
+		}
+		li > .element-icon {
+			margin-inline-end: 0.5rem;
+		}
+		.preset-artwork {
+			border-radius: var(--radius-md);
+		}
+	}
+	.preset-category {
+		margin-bottom: -0.5rem;
+		font-weight: 600;
+	}
+	.preset-steps {
+		display: grid;
+		gap: 0.25rem;
+	}
+	.preset-category,
+	.preset-hint {
+		@include readable-text(var(--preset-surface), var(--col-muted));
+	}
+	.preset-audience-badges {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.375rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		li {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.375rem;
+			margin: 0;
+			padding: 0.125rem 0.625rem;
+			border: 1px solid var(--col-line);
+			border-radius: 999px;
+		}
+	}
+	.preset-link {
+		display: flex;
+		align-items: center;
+		min-height: var(--control-height);
+		margin-top: 0.5rem;
+	}
+	.preset-item-tools {
+		margin-top: 0.75rem;
+	}
+	.preset-editor {
+		display: grid;
+		gap: 0.75rem;
+		textarea {
+			width: 100%;
+			font-family: var(--font-mono);
+		}
+	}
+	.preset-item-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+
+	// ---- Actions
+	.preset-browser-footer {
+		display: flex;
+		flex: none;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1rem;
+		padding: 0.75rem 1rem;
+		border-top: 1px solid var(--col-line);
+		@include readable(var(--preset-surface));
+	}
+	// The dialog's own footer already draws the line.
+	ui-dialog-content > .preset-browser-footer {
+		border-top: 0;
+	}
+	.preset-apply-bar {
+		display: flex;
+		flex: 1 1 16rem;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 0.5rem 1rem;
+		min-width: 0;
+		> p {
+			display: grid;
+			flex: 1 1 14rem;
+			min-width: 0;
+			line-height: 1.3;
+			> span {
+				@include readable-text(var(--preset-surface), var(--col-muted));
+			}
+		}
+	}
+	.preset-apply-button {
+		padding-inline: 1.25rem;
+	}
+
+	@include small-window {
+		.preset-browser-content {
+			display: block;
+			flex: none;
+		}
+		ui-dialog-content .preset-browser-scroll,
+		.preset-browser-content,
+		.preset-list,
+		.preset-preview {
+			flex: none;
+			overflow: visible;
+		}
+		[data-pane="list"] .preset-preview,
+		[data-pane="details"] :is(.preset-browser-toolbar, .preset-list) {
+			display: none;
+		}
+		.preset-preview {
+			border: 0;
+		}
+		.preset-back {
+			display: block;
+		}
+		.preset-details .preset-artwork {
+			max-width: 24rem;
+		}
+	}
+	@media (max-width: 30rem) {
+		.preset-browser-toolbar {
+			gap: 0.375rem;
+			padding: 0.5rem 0.75rem;
+			button {
+				padding-inline: 0.5rem;
+			}
+		}
+		.preset-search {
+			flex-basis: 100%;
+		}
+		// One wrapping run of buttons, so the library button fills the filters' last row.
+		.preset-filters {
+			display: contents;
+		}
+		// The choice above, the two buttons below it side by side.
+		.preset-browser-footer {
+			gap: 0.5rem;
+			padding: 0.5rem 0.75rem;
+			ag-button {
+				flex: 1 1 auto;
+			}
+			button {
+				padding-inline: 0.5rem;
+			}
+			p {
+				flex: 1 1 100%;
+				order: -1;
+			}
+		}
+		.preset-apply-bar {
+			display: contents;
+		}
+	}
+	// Zoomed in to 400% there is no height to spare, so the title and actions scroll too.
+	@media (max-height: 26rem) {
+		ui-dialog-content {
+			overflow: auto;
+			&::part(header),
+			&::part(footer) {
+				position: static;
+			}
+			&::part(body) {
+				flex: none;
+				overflow: visible;
+			}
+		}
+	}
+	@media (forced-colors: active) {
+		.preset-card:has([aria-current="true"]) {
+			outline: 3px solid Highlight;
+		}
+		.preset-search::before {
+			background: ButtonText;
+			forced-color-adjust: none;
+		}
+	}
+}
+
+.preset-browser.preset-browser-inline {
+	display: flex;
+	flex: 1 1 0;
+	flex-direction: column;
+	width: 100%;
+	height: 100%;
+	min-height: 0;
+	overflow: hidden;
+	@include small-window {
+		> .preset-browser-scroll {
+			overflow: auto;
+			overscroll-behavior: contain;
+		}
+	}
+	@media (max-height: 26rem) {
+		overflow: auto;
+		> .preset-browser-scroll {
+			flex: none;
+			overflow: visible;
+		}
+	}
+}

@@ -26,7 +26,7 @@ export const AUDIENCE_FILTERS = {
 	ages: [
 		["young-child", "Young child"],
 		["child", "Child"],
-		["older", "Teen + adult"]
+		["older", "Teen or adult"]
 	],
 	devices: [
 		["screen", "Screen"],
@@ -37,10 +37,10 @@ export const AUDIENCE_FILTERS = {
 		["switch", "Switch"]
 	],
 	needs: [
-		["see", "See"],
-		["hear", "Hear"],
-		["reach", "Reach"],
-		["simple", "Simple"]
+		["see", "Low vision or blind"],
+		["hear", "Deaf or hard of hearing"],
+		["reach", "One switch or limited reach"],
+		["simple", "Simple to follow"]
 	]
 } as const
 const NEEDS: Record<string, string[]> = {

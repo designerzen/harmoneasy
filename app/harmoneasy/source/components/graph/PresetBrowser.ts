@@ -12,14 +12,13 @@ import {
 	EVENT_GAMEPAD_CONNECTED,
 	EVENT_GAMEPAD_DISCONNECTED,
 	EVENT_DEVICE_CHANGE,
-	EVENT_TOGGLE,
 	EVENT_PRESET_LIBRARY_UPDATED,
 	EVENT_STORAGE
 } from "audiobus/events/event-constants"
-import { createPresetDetails, createAudienceBadges } from "./PresetDetails"
+import { createPresetDetails, createAudienceSummary } from "./PresetDetails"
 import { createPresetArtwork } from "./PresetArtwork"
 import { completePresets, presetSetup } from "./preset-catalogue"
-import { presetTags } from "./preset-tags"
+import { presetTags, type PresetTag } from "./preset-tags"
 import {
 	gadgetInput,
 	gadgetSelect,
@@ -27,6 +26,7 @@ import {
 	gadgetFile,
 	gadgetTextarea
 } from "audiobus/io/device-controls"
+import { createActionButton } from "audiobus/io/action-button"
 import {
 	EVENT_PRESET_USAGE_CHANGED,
 	readPresetUsage,
@@ -68,8 +68,52 @@ import {
 	updatePreset,
 	writeLibrary
 } from "./saved-presets"
-import { element, button, searchReset } from "./dom"
+import { element, searchReset } from "./dom"
 import { setButtonBusy } from "../../libs/loader"
+import {
+	gadgetPopover,
+	gadgetSegmented,
+	setGadgetChecked,
+	type CheckboxGadget
+} from "../../libs/gadget-controls"
+
+/** Cards shown before "Show all": two rows on a shelf, more once a search has narrowed them. */
+const SHELF_LIMIT = 8,
+	RESULTS_LIMIT = 24
+const RESULTS_TITLE = "Matching presets"
+const AUDIENCE_TITLES: Record<keyof AudienceFilters, [label: string, title: string]> = {
+	players: ["Players", "How many people are playing?"],
+	ages: ["Age", "Who is it for?"],
+	devices: ["Devices", "What will you play it with?"],
+	needs: ["Access", "Access needs"]
+}
+
+/** An accessible-gadgets button in the shape the browser uses throughout. */
+function action(text: string, run: () => void, className = "") {
+	const { host, button: control } = createActionButton(text)
+	control.className = className
+	control.onclick = run
+	return { host, control }
+}
+
+/** A checkbox row that also says how many presets the choice would leave. */
+function countedChoice(label: string, checked: boolean, change: (checked: boolean) => void) {
+	const { host, control } = gadgetCheckbox(label, checked)
+	const count = element("span", "preset-choice-count")
+	host.querySelector("label")!.append(count)
+	host.classList.add("preset-choice")
+	control.addEventListener(EVENT_CHECKED_CHANGE, (event) =>
+		change(Boolean((event as CustomEvent<{ value: boolean }>).detail?.value))
+	)
+	return {
+		host,
+		control: control as CheckboxGadget,
+		setCount(value: number) {
+			count.textContent = String(value)
+			count.append(element("span", "sr-only", value === 1 ? " preset" : " presets"))
+		}
+	}
+}
 
 export interface PresetBrowserOptions {
 	manager?: IOChainManager
@@ -102,7 +146,7 @@ export function createPresetBrowser({
 		destroyed = false
 	let editor: { kind: "presets" | "setups"; id: string; json: string } | null = null
 	let devices: PresetDevice[] = ["screen", "computer-keyboard"]
-	let allOpen = false
+	let view: "suggested" | "all" = "suggested"
 	const expandedShelves = new Set<string>()
 	const audienceFilters: AudienceFilters = {
 		players: new Set(),
@@ -127,14 +171,15 @@ export function createPresetBrowser({
 		host.setAttribute("aria-label", "Browse presets")
 	}
 	const close = () => dialog && closeDialog(dialog)
-	const header = element("header", "preset-browser-intro")
 	const description = document.createElement("ui-dialog-description")
+	description.className = "sr-only"
 	description.textContent = createChain
 		? "Choose a preset for your new chain, or start with a blank chain."
 		: "Choose a preset, explore its pattern, then apply it to your chain."
-	header.append(description)
 	const scroll = element("div", "preset-browser-scroll")
 	const toolbar = element("div", "preset-browser-toolbar")
+	toolbar.setAttribute("role", "search")
+	toolbar.setAttribute("aria-label", "Presets")
 	const run = (action: () => void) => {
 		try {
 			action()
@@ -164,115 +209,271 @@ export function createPresetBrowser({
 			}
 		}
 	}
-	if (createChain && !startup) {
-		header.append(
-			button(
-				"Create blank chain",
-				() =>
-					void perform(() =>
-						onApply({
-							id: "",
-							name: "Blank chain",
-							category: "",
-							description: "",
-							useCase: "",
-							steps: []
-						})
-					)
-			)
-		)
-	}
 	const searchLabel = element("div", "preset-search")
 	const searchField = gadgetInput("Search presets")
 	const search = searchField.control
 	search.type = "search"
-	search.placeholder = "Search sounds, moods or ideas…"
+	search.placeholder = "Search sounds or moods…"
 	search.autofocus = startup
-	search.setAttribute("aria-label", "Search presets")
+	// The magnifier and placeholder show the purpose, so the label is for assistive tech.
+	searchField.host.querySelector("label")!.classList.add("sr-only")
 	searchLabel.append(searchField.host)
-	const advanced = element("details", "preset-advanced")
-	advanced.append(element("summary", "", "Advanced"))
-	const advancedFilters = element("div", "preset-advanced-filters")
-	advanced.append(advancedFilters)
+	const filters = element("div", "preset-filters")
+	filters.setAttribute("role", "group")
+	filters.setAttribute("aria-label", "Filters")
+	/** A popover of filters whose trigger shows how many of them are on. */
+	const filterPopover = (label: string, title: string) => {
+		const popover = gadgetPopover(label, title)
+		const count = element("span", "preset-filter-count")
+		popover.trigger.append(count)
+		filters.append(popover.host)
+		return {
+			...popover,
+			setActive(active: number) {
+				popover.trigger.toggleAttribute("data-active", active > 0)
+				count.hidden = !active
+				count.textContent = active ? String(active) : ""
+				if (active) {
+					count.append(element("span", "sr-only", " on"))
+				}
+			}
+		}
+	}
+	const audienceGroups = Object.entries(AUDIENCE_FILTERS).map(([key, choices]) => {
+		const group = key as keyof AudienceFilters
+		const popover = filterPopover(...AUDIENCE_TITLES[group])
+		const list = element("div", "preset-choices")
+		list.setAttribute("role", "group")
+		list.setAttribute("aria-label", AUDIENCE_TITLES[group][1])
+		const items = choices.map(([value, label]) => {
+			const choice = countedChoice(label, false, (checked) => {
+				if (checked) {
+					audienceFilters[group].add(value)
+				} else {
+					audienceFilters[group].delete(value)
+				}
+				narrow()
+			})
+			choice.control.dataset.audienceFilter = `${group}:${value}`
+			list.append(choice.host)
+			return { value: value as string, label: label as string, ...choice }
+		})
+		popover.content.append(list)
+		return { group, items, setActive: popover.setActive }
+	})
+	const more = filterPopover("More filters", "More filters")
+	more.content.classList.add("preset-more-filters")
+	const selectFilters = element("div", "preset-select-filters")
+	more.content.append(selectFilters)
 	const makeFilter = (name: string, all: string) => {
 		const label = element("div", "preset-filter")
-		advancedFilters.append(label)
+		selectFilters.append(label)
 		let previous = ""
+		let gadget: ReturnType<typeof gadgetSelect> | undefined
 		return {
 			value: "",
 			populate(values: { name: string; value: string }[]) {
-				const signature = JSON.stringify([this.value, values])
+				const signature = JSON.stringify(values)
 				if (signature === previous) {
 					return
 				}
 				previous = signature
-				label.replaceChildren(
-					gadgetSelect(
-						name,
-						[{ name: all, value: "" }, ...values],
-						this.value,
-						(value) => {
-							this.value = value
-							render()
-						}
-					).host
+				gadget = gadgetSelect(
+					name,
+					[{ name: all, value: "" }, ...values],
+					this.value,
+					(value) => {
+						this.value = value
+						narrow()
+					}
 				)
+				label.replaceChildren(gadget.host)
+			},
+			clear() {
+				this.value = ""
+				gadget?.set("")
 			}
 		}
 	}
-	toolbar.append(searchLabel)
 	const category = makeFilter("Preset type", "All preset types")
 	const transformer = makeFilter("Transformer", "All transformers")
-	const audienceChips = element("div", "preset-audience-filters")
-	for (const [group, choices] of Object.entries(AUDIENCE_FILTERS)) {
-		const fieldset = element("fieldset")
-		fieldset.append(
-			element(
-				"legend",
-				"",
-				{ players: "Players", ages: "Age", devices: "Devices", needs: "Needs" }[group]
-			)
-		)
-		for (const [value, label] of choices) {
-			const chip = gadgetCheckbox(label, false)
-			chip.host.classList.add("preset-audience-chip")
-			chip.control.dataset.audienceFilter = `${group}:${value}`
-			chip.control.addEventListener(EVENT_CHECKED_CHANGE, (event) => {
-				const values = audienceFilters[group as keyof AudienceFilters]
-				if ((event as CustomEvent<{ value: boolean }>).detail?.value) {
-					values.add(value)
-				} else {
-					values.delete(value)
-				}
-				render()
-			})
-			fieldset.append(chip.host)
-		}
-		audienceChips.append(fieldset)
-	}
-	toolbar.append(advanced)
 	const selectedTags = new Set<string>()
-	const tagFilters = element("details", "preset-tags")
-	const tagSummary = element("summary", "", "Filter by tags")
 	const tagGroups = element("div", "preset-tag-groups")
-	tagFilters.append(tagSummary, tagGroups)
-	advanced.append(tagFilters)
-	search.oninput = () => render()
-	const updateReset = searchReset(searchLabel, search, () => {
-		search.value = category.value = transformer.value = ""
-		selectedTags.clear()
-		for (const values of Object.values(audienceFilters)) {
-			values.clear()
+	/** Only one group of tags shows at a time; the segmented control picks which. */
+	const tagPicker = element("div", "preset-tag-picker")
+	let tagGroup = "Styles"
+	const showTagGroup = () => {
+		for (const fieldset of tagGroups.querySelectorAll<HTMLElement>("fieldset")) {
+			fieldset.hidden = fieldset.dataset.group !== tagGroup
 		}
-		for (const chip of audienceChips.querySelectorAll<HTMLElement & { checked: boolean }>(
-			"ui-checkbox"
-		)) {
-			chip.checked = false
-			chip.removeAttribute("default-checked")
+	}
+	more.content.append(tagPicker, tagGroups)
+	let tagChoices = new Map<string, ReturnType<typeof countedChoice>>()
+	let tagSignature = ""
+	/** Rebuilt only when the library's tags change, so a choice keeps focus while filtering. */
+	const populateTags = (tags: PresetTag[]) => {
+		const signature = JSON.stringify(tags)
+		if (signature === tagSignature) {
+			return
 		}
+		tagSignature = signature
+		tagChoices = new Map()
+		tagGroups.replaceChildren()
+		const groups = ["Styles", "Sounds", "Inputs", "Guitar", "Tags"].filter((group) =>
+			tags.some((tag) => tag.group === group)
+		)
+		if (!groups.includes(tagGroup)) {
+			tagGroup = groups[0] ?? ""
+		}
+		tagPicker.replaceChildren(
+			gadgetSegmented(
+				"Tags to show",
+				groups.map((group) => ({
+					name: group === "Tags" ? "Other tags" : group,
+					value: group
+				})),
+				tagGroup,
+				(group) => {
+					tagGroup = group
+					showTagGroup()
+				}
+			).host
+		)
+		for (const group of groups) {
+			const groupTags = tags.filter((tag) => tag.group === group)
+			const fieldset = element("fieldset")
+			const list = element("div", "preset-choices")
+			fieldset.dataset.group = group
+			fieldset.append(element("legend", "sr-only", group), list)
+			for (const tag of groupTags) {
+				const choice = countedChoice(tag.label, selectedTags.has(tag.id), (checked) => {
+					if (checked) {
+						selectedTags.add(tag.id)
+					} else {
+						selectedTags.delete(tag.id)
+					}
+					narrow()
+				})
+				choice.control.dataset.tag = tag.id
+				tagChoices.set(tag.id, choice)
+				list.append(choice.host)
+			}
+			tagGroups.append(fieldset)
+		}
+		showTagGroup()
+	}
+	/** A changed search or filter starts again from the top of the results. */
+	const narrow = () => {
+		expandedShelves.delete(RESULTS_TITLE)
 		render()
-	})
-	const resultCount = element("p", "preset-library-note")
+		const pane = scroller()
+		if (pane) {
+			pane.scrollTop = 0
+		}
+	}
+	search.oninput = narrow
+	const updateReset = searchReset(
+		searchLabel,
+		search,
+		() => {
+			search.value = ""
+			narrow()
+		},
+		"Clear search"
+	)
+	const clearFilters = action(
+		"Clear all",
+		() => {
+			search.value = ""
+			category.clear()
+			transformer.clear()
+			for (const { control } of tagChoices.values()) {
+				setGadgetChecked(control, false)
+			}
+			selectedTags.clear()
+			for (const { group, items } of audienceGroups) {
+				audienceFilters[group].clear()
+				items.forEach(({ control }) => setGadgetChecked(control, false))
+			}
+			narrow()
+			search.focus({ preventScroll: true })
+		},
+		"preset-clear-filters tertiary"
+	)
+	const activeFilters = element("div", "preset-active-filters")
+	activeFilters.setAttribute("role", "group")
+	activeFilters.setAttribute("aria-label", "Filters in use")
+	/** Each filter in use, by name, with a way to drop just that one. */
+	const filtersInUse = (tags: PresetTag[]) => [
+		...audienceGroups.flatMap(({ group, items }) =>
+			items
+				.filter(({ value }) => audienceFilters[group].has(value))
+				.map(({ value, label, control }) => ({
+					label,
+					remove() {
+						audienceFilters[group].delete(value)
+						setGadgetChecked(control, false)
+					}
+				}))
+		),
+		...[category, transformer]
+			.filter(({ value }) => value)
+			.map((filter) => ({
+				label:
+					filter === transformer
+						? (TRANSFORMER_DEFINITIONS[filter.value]?.name ?? filter.value)
+						: filter.value,
+				remove: () => filter.clear()
+			})),
+		...[...selectedTags].map((id) => ({
+			label: tags.find((tag) => tag.id === id)?.label ?? id,
+			remove() {
+				selectedTags.delete(id)
+				const choice = tagChoices.get(id)
+				if (choice) {
+					setGadgetChecked(choice.control, false)
+				}
+			}
+		}))
+	]
+	const renderActiveFilters = (tags: PresetTag[]) => {
+		const inUse = filtersInUse(tags)
+		activeFilters.replaceChildren(
+			...inUse.map(({ label, remove }, index) => {
+				const chip = action(
+					label,
+					() => {
+						remove()
+						narrow()
+						// The chip is gone: move to its neighbour, or back to the search.
+						const chips =
+							activeFilters.querySelectorAll<HTMLElement>(".preset-active-filter")
+						const next = chips[Math.min(index, chips.length - 1)] ?? search
+						next.focus({ preventScroll: true })
+					},
+					"preset-active-filter"
+				)
+				chip.control.setAttribute("aria-label", `Remove filter: ${label}`)
+				return chip.host
+			}),
+			clearFilters.host
+		)
+		activeFilters.hidden = !inUse.length && !search.value
+	}
+	const viewControl = gadgetSegmented(
+		"Presets to show",
+		[
+			{ name: "Suggested", value: "suggested" },
+			{ name: "All presets", value: "all" }
+		],
+		view,
+		(value) => {
+			view = value as typeof view
+			render()
+		}
+	)
+	viewControl.host.classList.add("preset-view")
+	const resultCount = element("p", "preset-result-count")
 	resultCount.setAttribute("role", "status")
 	const toolsGadget = createDialogGadget({
 		title: "Library options",
@@ -280,8 +481,9 @@ export function createPresetBrowser({
 		closeLabel: "Close library options"
 	})
 	const tools = toolsGadget.host
-	const openTools = button("Library options", () => openDialog(tools), "preset-library-trigger")
-	openTools.setAttribute("aria-haspopup", "dialog")
+	const openTools = action("Library options", () => openDialog(tools), "preset-library-trigger")
+	openTools.control.setAttribute("aria-haspopup", "dialog")
+	toolbar.append(searchLabel, filters, openTools.host)
 	if (dialog) {
 		onDialogClose(dialog, () => closeDialog(tools))
 	}
@@ -316,15 +518,15 @@ export function createPresetBrowser({
 	const setupName = setupField.control
 	setupName.required = true
 	setupName.maxLength = 80
-	const saveSetupButton = element("button", "", "Save setup")
-	saveSetupButton.type = "submit"
+	const saveSetupButton = action("Save setup", () => {}, "primary")
+	saveSetupButton.control.type = "submit"
 	saveForm.append(
 		setupField.host,
-		saveSetupButton,
-		button("Cancel", () => {
+		saveSetupButton.host,
+		action("Cancel", () => {
 			saveForm.hidden = true
 			saveCurrentBtn?.focus()
-		})
+		}).host
 	)
 	saveForm.onsubmit = (event) => {
 		event.preventDefault()
@@ -339,9 +541,9 @@ export function createPresetBrowser({
 		}
 	}
 	toolActions.append(
-		button("Save library to file", () => run(() => downloadLibrary(exportLibrary()))),
+		action("Save library to file", () => run(() => downloadLibrary(exportLibrary()))).host,
 		fileHost,
-		button("New preset", () => {
+		action("New preset", () => {
 			const item: TransformerPreset = {
 				id: crypto.randomUUID(),
 				name: "New preset",
@@ -354,16 +556,17 @@ export function createPresetBrowser({
 			closeDialog(tools)
 			message = ""
 			render()
-		})
+		}).host
 	)
 	let saveCurrentBtn: HTMLButtonElement | undefined
 	if (manager) {
-		saveCurrentBtn = button("Save current setup", () => {
+		const saveCurrent = action("Save current setup", () => {
 			setupName.value = "My setup"
 			saveForm.hidden = false
 			setupName.focus()
 		})
-		toolActions.append(saveCurrentBtn)
+		saveCurrentBtn = saveCurrent.control
+		toolActions.append(saveCurrent.host)
 	}
 	const publishForm = element("form", "preset-setup-save")
 	publishForm.hidden = true
@@ -384,15 +587,15 @@ export function createPresetBrowser({
 	}
 	publishPath.oninput = updatePublishHint
 	updatePublishHint()
-	const publishSubmit = element("button", "", "Download preset JSON")
-	publishSubmit.type = "submit"
+	const publishSubmit = action("Download preset JSON", () => {}, "primary")
+	publishSubmit.control.type = "submit"
 	publishForm.append(
 		publishHint,
-		publishSubmit,
-		button("Cancel", () => {
+		publishSubmit.host,
+		action("Cancel", () => {
 			publishForm.hidden = true
 			exportPublishBtn?.focus()
-		})
+		}).host
 	)
 	publishForm.onsubmit = (event) => {
 		event.preventDefault()
@@ -421,13 +624,14 @@ export function createPresetBrowser({
 	}
 	let exportPublishBtn: HTMLButtonElement | undefined
 	if (manager) {
-		exportPublishBtn = button("Export preset for publishing", () => {
+		const exportPublish = action("Export preset for publishing", () => {
 			publishForm.hidden = false
 			publishName.focus()
 		})
-		toolActions.append(exportPublishBtn)
+		exportPublishBtn = exportPublish.control
+		toolActions.append(exportPublish.host)
 	}
-	const undoButton = button("Undo delete", () =>
+	const undoButton = action("Undo delete", () =>
 		run(() => {
 			if (undo) {
 				importLibrary(undo)
@@ -436,7 +640,7 @@ export function createPresetBrowser({
 			message = "Deletion undone."
 		})
 	)
-	toolActions.append(undoButton)
+	toolActions.append(undoButton.host)
 	const libraryStatus = element("p", "preset-library-note")
 	libraryStatus.setAttribute("role", "status")
 	const toolsBody = element("div", "preset-library-body")
@@ -455,16 +659,46 @@ export function createPresetBrowser({
 	const status = element("p", "preset-library-note")
 	status.setAttribute("role", "status")
 	const content = element("div", "preset-browser-content")
+	const list = element("div", "preset-list")
 	const nav = element("nav")
-	nav.setAttribute("aria-label", "Preset sections")
-	const preview = element("div", "preset-preview")
-	content.append(nav, preview)
+	nav.setAttribute("aria-label", "Presets")
 	const meta = element("div", "preset-browser-meta")
-	meta.append(resultCount, openTools)
-	scroll.append(toolbar, audienceChips, meta, status, content)
-	const footer = element("footer", "preset-apply-bar")
+	meta.append(viewControl.host, resultCount, activeFilters)
+	list.append(meta, nav)
+	const preview = element("section", "preset-preview")
+	preview.setAttribute("aria-label", "Selected preset")
+	// The pane scrolls on its own and may hold no controls, so the keyboard can reach it.
+	preview.tabIndex = 0
+	const back = action("Back to presets", () => {
+		editor = null
+		show("list")
+		render()
+		const chosen = nav.querySelector<HTMLElement>(`[data-preset-id="${CSS.escape(selection)}"]`)
+		;(chosen ?? search).focus()
+	})
+	back.host.classList.add("preset-back")
+	const previewBody = element("div", "preset-preview-body")
+	preview.append(back.host, previewBody)
+	content.append(list, preview)
+	scroll.append(toolbar, status, content)
+	/** Wide windows show list and details side by side; narrow ones show one at a time. */
+	const show = (pane: "list" | "details" | "editor") => {
+		scroll.dataset.pane = pane
+	}
+	show("list")
+	/** The element that scrolls the list: its own pane, or the whole browser in small windows. */
+	const scroller = () =>
+		[list, scroll, dialog && surface.shadowRoot?.querySelector<HTMLElement>('[part="body"]')]
+			.filter((pane) => !!pane)
+			.find(
+				(pane) =>
+					pane.scrollHeight > pane.clientHeight &&
+					getComputedStyle(pane).overflowY === "auto"
+			)
+	const footer = element("div", "preset-browser-footer")
+	const applyBar = element("div", "preset-apply-bar")
 	const applyText = element("p")
-	const apply = button(
+	const applyAction = action(
 		"",
 		() => {
 			const { preset, setup } = selected()
@@ -472,13 +706,37 @@ export function createPresetBrowser({
 		},
 		"preset-apply-button primary"
 	)
-	footer.append(applyText, apply)
+	const apply = applyAction.control
+	applyBar.append(applyText, applyAction.host)
+	let blank: ReturnType<typeof action> | undefined
+	if (createChain && !startup) {
+		blank = action(
+			"Create blank chain",
+			() =>
+				void perform(() =>
+					onApply({
+						id: "",
+						name: "Blank chain",
+						category: "",
+						description: "",
+						useCase: "",
+						steps: []
+					})
+				),
+			"preset-blank-chain"
+		)
+		footer.append(blank.host)
+	}
+	footer.append(applyBar)
 	if (dialog) {
 		footer.slot = "footer"
-		surface.append(header)
+		surface.append(description)
 	}
 	surface.append(scroll, footer)
 	const open = () => {
+		if (!editor) {
+			show("list")
+		}
 		if (lazy) {
 			refresh()
 		}
@@ -500,7 +758,7 @@ export function createPresetBrowser({
 		if (lazy) {
 			onDialogClose(dialog, () => {
 				nav.replaceChildren()
-				preview.replaceChildren()
+				previewBody.replaceChildren()
 			})
 		}
 		document.body.append(dialog)
@@ -535,6 +793,10 @@ export function createPresetBrowser({
 			record()
 		})
 	}
+	/** Identifies a card's preset or setup, as `selection` does. */
+	function cardId(item: DiscoveryPreset) {
+		return `${item.saved === "setup" ? "setup" : "preset"}:${item.id}`
+	}
 	function selected() {
 		const presets: DiscoveryPreset[] = completePresets(library.presets).map((preset) => ({
 			...preset,
@@ -557,16 +819,32 @@ export function createPresetBrowser({
 			preset
 		}
 	}
+	/** Rebuild the list and details, keeping the focused card in place on screen. */
 	function render() {
-		updateReset(
-			Boolean(
-				search.value ||
-				category.value ||
-				transformer.value ||
-				selectedTags.size ||
-				Object.values(audienceFilters).some((values) => values.size)
+		const focused =
+			document.activeElement instanceof HTMLElement && nav.contains(document.activeElement)
+				? document.activeElement.closest<HTMLElement>("[data-focus-key]")
+				: null
+		const top = focused?.getBoundingClientRect().top ?? 0
+		renderAll()
+		if (focused && !focused.isConnected) {
+			const { focusKey = "" } = focused.dataset
+			const matches = [...nav.querySelectorAll<HTMLElement>("[data-focus-key]")].filter(
+				(node) => node.dataset.focusKey === focusKey
 			)
-		)
+			const shelf = focused.dataset.shelf
+			const next = matches.find((node) => node.dataset.shelf === shelf) ?? matches[0]
+			if (next) {
+				next.focus({ preventScroll: true })
+				const pane = scroller()
+				if (pane) {
+					pane.scrollTop += next.getBoundingClientRect().top - top
+				}
+			}
+		}
+	}
+	function renderAll() {
+		updateReset(Boolean(search.value))
 		const current = selected()
 		const { presets } = current
 		let { preset, setup } = current
@@ -660,180 +938,20 @@ export function createPresetBrowser({
 						)
 					})
 		const query = search.value.trim()
+		const matchesAudience = (item: DiscoveryPreset, wanted: AudienceFilters) =>
+			(item.saved ? matchesSavedFilters : matchesAudienceFilters)(item.audience, wanted)
+		const matchesSetupAudience = (item: PresetSetup, wanted: AudienceFilters) =>
+			matchesSavedFilters(presetAudienceFor(item as SavedSetup), wanted)
+		const tagged = candidates.filter((item) => matchesTags(item))
+		const taggedSetups = setupCandidates.filter((item) => matchesTags(item))
 		const filtered = rankDiscoveryPresets(
-			candidates.filter(
-				(item) =>
-					matchesTags(item) &&
-					(item.saved ? matchesSavedFilters : matchesAudienceFilters)(
-						item.audience,
-						audienceFilters
-					)
-			),
+			tagged.filter((item) => matchesAudience(item, audienceFilters)),
 			query,
 			devices
 		)
-		const setups = setupCandidates.filter(
-			(item) =>
-				matchesTags(item) &&
-				matchesSavedFilters(presetAudienceFor(item as SavedSetup), audienceFilters)
-		)
+		const setups = taggedSetups.filter((item) => matchesSetupAudience(item, audienceFilters))
 		if (query) {
 			setups.sort((a, b) => discoveryRank(query, b.name) - discoveryRank(query, a.name))
-		}
-		if ((!preset || !filtered.includes(preset)) && (!setup || !setups.includes(setup))) {
-			preset = filtered[0]
-			setup = preset
-				? isWorkspacePreset(preset)
-					? presetSetup(preset)
-					: undefined
-				: setups[0]
-			selection = preset ? `preset:${preset.id}` : setup ? `setup:${setup.id}` : ""
-		}
-		const availableTags = [
-			...new Map([...tags.values()].flat().map((tag) => [tag.id, tag])).values()
-		]
-		tagSummary.textContent = selectedTags.size
-			? `Tags · ${[...selectedTags].map((id) => availableTags.find((tag) => tag.id === id)?.label ?? id).join(", ")}`
-			: "Filter by tags"
-		tagGroups.replaceChildren()
-		for (const group of ["Inputs", "Sounds", "Guitar", "Styles", "Tags"]) {
-			const groupTags = availableTags
-				.filter((tag) => tag.group === group)
-				.sort((a, b) => a.label.localeCompare(b.label))
-			if (!groupTags.length) {
-				continue
-			}
-			const fieldset = element("fieldset")
-			fieldset.append(element("legend", "", group))
-			for (const tag of groupTags) {
-				const count = [...candidates, ...setupCandidates].filter(
-					(item) =>
-						tags.get(item)!.some((value) => value.id === tag.id) &&
-						matchesTags(item, tag.id)
-				).length
-				const choice = gadgetCheckbox(`${tag.label} (${count})`, selectedTags.has(tag.id))
-				const chip = choice.host
-				chip.classList.add("preset-tag")
-				choice.control.dataset.tag = tag.id
-				choice.control.setAttribute("aria-pressed", String(selectedTags.has(tag.id)))
-				choice.control.setAttribute("aria-disabled", String(busy))
-				choice.control.addEventListener(EVENT_CHECKED_CHANGE, (event) => {
-					if (busy) {
-						return
-					}
-					if ((event as CustomEvent<{ value: boolean }>).detail?.value) {
-						selectedTags.add(tag.id)
-					} else {
-						selectedTags.delete(tag.id)
-					}
-					render()
-					tagGroups
-						.querySelector<HTMLElement>(`[data-tag="${CSS.escape(tag.id)}"]`)
-						?.focus({ preventScroll: true })
-				})
-				fieldset.append(chip)
-			}
-			tagGroups.append(fieldset)
-		}
-		resultCount.textContent = `${filtered.length} presets · ${setups.length} setups`
-		nav.replaceChildren()
-		const choose = (id: string) => {
-			selection = id
-			editor = null
-			message = ""
-			render()
-			nav.querySelector<HTMLButtonElement>(`[data-preset-id="${CSS.escape(id)}"]`)?.focus({
-				preventScroll: true
-			})
-			if (window.matchMedia("(max-width: 640px)").matches) {
-				const motion = document.documentElement.dataset.reducedMotion
-				const reduceMotion =
-					motion === "reduce" ||
-					(motion !== "allow" &&
-						window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-				preview.scrollIntoView?.({
-					block: "start",
-					behavior: reduceMotion ? "instant" : "smooth"
-				})
-			}
-		}
-		const usage = readPresetUsage()
-		const card = (item: DiscoveryPreset, id: string, active: boolean) => {
-			const node = element("article", "preset-card")
-			const inspect = button("", () => choose(id), "preset-card-inspect")
-			inspect.dataset.presetId = id
-			inspect.disabled = busy
-			inspect.setAttribute("aria-current", active ? "true" : "false")
-			inspect.setAttribute("aria-label", `Explore ${item.name}`)
-			inspect.append(
-				createPresetArtwork({ preset: item }),
-				element("span", "preset-card-title", item.name)
-			)
-			const starred = usage.favourites.includes(usageKey(item))
-			const favourite = button(
-				starred ? "★" : "☆",
-				() => toggleFavouritePreset(usageKey(item)),
-				"preset-favourite"
-			)
-			favourite.setAttribute("aria-label", `Favourite ${item.name}`)
-			favourite.setAttribute("aria-pressed", String(starred))
-			favourite.disabled = busy
-			const action = button(
-				id.startsWith("setup:") || isWorkspacePreset(item) ? "Play" : "Apply",
-				() => {
-					selection = id
-					const chosen = selected()
-					void play(chosen.preset, chosen.setup)
-				},
-				"preset-card-play primary"
-			)
-			action.setAttribute("aria-label", `${action.textContent} ${item.name}`)
-			action.disabled =
-				busy ||
-				!!storageError ||
-				((id.startsWith("setup:") || isWorkspacePreset(item)) && !manager && !onChooseSetup)
-			const actions = element("div", "preset-card-actions")
-			actions.append(favourite, action)
-			node.append(
-				inspect,
-				element("p", "preset-card-blurb", item.audience?.blurb || item.description),
-				createAudienceBadges(item.audience),
-				actions
-			)
-			return node
-		}
-		const addSection = (title: string, items: DiscoveryPreset[], parent: HTMLElement = nav) => {
-			const section = element("section", "preset-shelf")
-			section.append(element("h3", "", title))
-			const grid = element("div", "preset-card-grid")
-			const visible =
-				parent === nav && !filtering && !expandedShelves.has(title)
-					? items.slice(0, 8)
-					: items
-			for (const item of visible) {
-				const isSetup = item.saved === "setup"
-				grid.append(
-					card(
-						item,
-						`${isSetup ? "setup" : "preset"}:${item.id}`,
-						(isSetup ? setup?.id : preset?.id) === item.id
-					)
-				)
-			}
-			section.append(grid)
-			if (visible.length < items.length) {
-				section.append(
-					button(
-						`Show all ${items.length}`,
-						() => {
-							expandedShelves.add(title)
-							render()
-						},
-						"preset-show-all"
-					)
-				)
-			}
-			parent.append(section)
 		}
 		const filtering = Boolean(
 			query ||
@@ -842,6 +960,7 @@ export function createPresetBrowser({
 			selectedTags.size ||
 			Object.values(audienceFilters).some((values) => values.size)
 		)
+		const usage = readPresetUsage()
 		const setupCards: DiscoveryPreset[] = setups.map((item) => ({
 			...item,
 			category: "Setups",
@@ -852,94 +971,229 @@ export function createPresetBrowser({
 			usageId: savedSetupUsageId(item.id),
 			savedAt: (item as SavedSetup).savedAt
 		}))
-		if (filtering) {
-			if (filtered.length) {
-				addSection("Search results", filtered)
-			}
-		} else {
-			const mine = newestFirst([...filtered.filter((item) => item.saved), ...setupCards])
-			for (const shelf of buildPresetShelves(filtered, usage, devices, mine)) {
-				if (shelf.id !== "all") {
-					addSection(shelf.title, shelf.presets)
-					continue
-				}
-				const all = element("details", "preset-all")
-				all.append(element("summary", "", `All presets · ${shelf.presets.length}`))
-				const populateAll = () => {
-					if (all.children.length > 1) {
-						return
-					}
-					all.append(element("h3", "", "Everything"))
-					for (const name of categories) {
-						addSection(
-							name,
-							shelf.presets.filter((item) => item.category === name),
-							all
-						)
-					}
-				}
-				all.open = allOpen
-				if (allOpen) {
-					populateAll()
-				}
-				all.addEventListener(EVENT_TOGGLE, () => {
-					allOpen = all.open
-					if (allOpen) {
-						populateAll()
-					}
-				})
-				nav.append(all)
+		const shelves =
+			filtering || view === "all"
+				? []
+				: buildPresetShelves(
+						filtered,
+						usage,
+						devices,
+						newestFirst([...filtered.filter((item) => item.saved), ...setupCards])
+					).filter((shelf) => shelf.id !== "all")
+		const chosenIsListed =
+			!!selection &&
+			((preset && filtered.includes(preset)) || (setup && !preset && setups.includes(setup)))
+		if (!chosenIsListed) {
+			// Start on the first card on show, so the details always describe something in view.
+			const lead = shelves[0]?.presets[0] ?? filtered[0] ?? setupCards[0]
+			selection = lead ? cardId(lead) : ""
+			;({ preset, setup } = lead ? selected() : { preset: undefined, setup: undefined })
+		}
+		const availableTags = [
+			...new Map([...tags.values()].flat().map((tag) => [tag.id, tag])).values()
+		].sort((a, b) => a.label.localeCompare(b.label))
+		populateTags(availableTags)
+		for (const [id, choice] of tagChoices) {
+			choice.setCount(
+				[...candidates, ...setupCandidates].filter(
+					(item) =>
+						tags.get(item)!.some((value) => value.id === id) && matchesTags(item, id)
+				).length
+			)
+		}
+		for (const { group, items, setActive } of audienceGroups) {
+			setActive(audienceFilters[group].size)
+			for (const { value, setCount } of items) {
+				const wanted = { ...audienceFilters, [group]: new Set([value]) }
+				setCount(
+					tagged.filter((item) => matchesAudience(item, wanted)).length +
+						taggedSetups.filter((item) => matchesSetupAudience(item, wanted)).length
+				)
 			}
 		}
-		if (setups.length) {
-			const section = element("section")
-			section.append(element("h3", "", "Setups · multiple chains"))
-			for (const item of setupCards) {
-				section.append(card(item, `setup:${item.id}`, setup?.id === item.id))
+		more.setActive(selectedTags.size + Number(!!category.value) + Number(!!transformer.value))
+		renderActiveFilters(availableTags)
+		viewControl.host.hidden = filtering
+		const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`
+		resultCount.textContent = [
+			plural(filtered.length, "preset"),
+			...(setups.length ? [plural(setups.length, "setup")] : [])
+		].join(" · ")
+		nav.replaceChildren()
+		const card = (item: DiscoveryPreset, shelf: string) => {
+			const id = cardId(item)
+			const starts = item.saved === "setup" || isWorkspacePreset(item)
+			const node = element("article", "preset-card")
+			const focusable = (control: HTMLElement, name: string) => {
+				control.dataset.focusKey = `${name} ${id}`
+				control.dataset.shelf = shelf
+			}
+			const inspect = element("button", "preset-card-inspect")
+			inspect.type = "button"
+			inspect.onclick = () => choose(id)
+			inspect.dataset.presetId = id
+			inspect.disabled = busy
+			inspect.setAttribute("aria-current", String(id === selection))
+			inspect.setAttribute("aria-label", `Explore ${item.name}`)
+			const artwork = createPresetArtwork({ preset: item })
+			// Cards crop the picture to a strip rather than shrinking it.
+			artwork.setAttribute("preserveAspectRatio", "xMidYMid slice")
+			inspect.append(artwork, element("span", "preset-card-title", item.name))
+			focusable(inspect, "inspect")
+			const starred = usage.favourites.includes(usageKey(item))
+			const favourite = action(
+				starred ? "★" : "☆",
+				() => toggleFavouritePreset(usageKey(item)),
+				"preset-favourite"
+			)
+			favourite.control.setAttribute("aria-label", `Favourite ${item.name}`)
+			favourite.control.setAttribute("aria-pressed", String(starred))
+			favourite.control.disabled = busy
+			favourite.host.classList.add("preset-card-favourite")
+			focusable(favourite.control, "favourite")
+			const quickPlay = action(
+				startup ? "Start" : starts ? "Play" : createChain ? "Add" : "Apply",
+				() => {
+					selection = id
+					const chosen = selected()
+					void play(chosen.preset, chosen.setup)
+				},
+				"preset-card-play"
+			)
+			quickPlay.control.setAttribute(
+				"aria-label",
+				`${quickPlay.control.textContent} ${item.name}`
+			)
+			quickPlay.control.disabled =
+				busy || !!storageError || (starts && !manager && !onChooseSetup)
+			focusable(quickPlay.control, "play")
+			const foot = element("div", "preset-card-foot")
+			foot.append(createAudienceSummary(item.audience), quickPlay.host)
+			node.append(
+				inspect,
+				favourite.host,
+				element("p", "preset-card-blurb", item.audience?.blurb || item.description),
+				foot
+			)
+			return node
+		}
+		const addSection = (title: string, items: DiscoveryPreset[]) => {
+			const section = element("section", "preset-shelf")
+			const heading = element("h3", "", title)
+			const grid = element("div", "preset-card-grid")
+			const limit = filtering ? RESULTS_LIMIT : SHELF_LIMIT
+			const visible = expandedShelves.has(title) ? items : items.slice(0, limit)
+			grid.append(...visible.map((item) => card(item, title)))
+			section.append(heading, grid)
+			if (visible.length < items.length) {
+				const showAll = action(
+					`Show all ${items.length}`,
+					() => {
+						expandedShelves.add(title)
+						render()
+						// Carry on from the first card that was hidden.
+						const shelf = [...nav.querySelectorAll(".preset-shelf")].find(
+							(node) => node.querySelector("h3")?.textContent === title
+						)
+						const cards = shelf?.querySelectorAll<HTMLElement>(".preset-card-inspect")
+						cards?.item(limit)?.focus({ preventScroll: true })
+					},
+					"preset-show-all"
+				)
+				showAll.control.setAttribute(
+					"aria-label",
+					`${showAll.control.textContent} in ${title}`
+				)
+				section.append(showAll.host)
 			}
 			nav.append(section)
+		}
+		if (filtering) {
+			if (filtered.length) {
+				addSection(RESULTS_TITLE, filtered)
+			}
+		} else if (view === "all") {
+			for (const name of categories) {
+				addSection(
+					name,
+					filtered.filter((item) => item.category === name)
+				)
+			}
+		} else {
+			for (const shelf of shelves) {
+				addSection(shelf.title, shelf.presets)
+			}
+		}
+		if (setupCards.length && (filtering || view === "all")) {
+			addSection("Setups · multiple chains", setupCards)
 		}
 		if (!filtered.length && !setups.length) {
 			nav.append(
 				element(
 					"p",
 					"preset-no-results",
-					"No matching presets. Try a different search or filter."
+					"No matching presets. Try a different search, or remove a filter."
 				)
 			)
 		}
-		preview.replaceChildren()
+		renderPreview(preset, setup)
+	}
+	/** Show a card's details. The list stays as it is, so its focus and position do too. */
+	function choose(id: string) {
+		selection = id
+		editor = null
+		message = ""
+		for (const node of nav.querySelectorAll<HTMLElement>("[data-preset-id]")) {
+			node.setAttribute("aria-current", String(node.dataset.presetId === id))
+		}
+		const { preset, setup } = selected()
+		show("details")
+		renderPreview(preset, setup)
+		preview.scrollTop = 0
+		// "Back" shows only when the details have replaced the list.
+		if (back.host.offsetWidth) {
+			back.control.focus()
+		}
+	}
+	function renderPreview(preset?: DiscoveryPreset, setup?: PresetSetup) {
+		if (editor) {
+			show("editor")
+		} else if (scroll.dataset.pane === "editor") {
+			show("details")
+		}
+		back.control.textContent = editor ? "Cancel and go back" : "Back to presets"
+		previewBody.replaceChildren()
 		if (editor) {
 			const editing = editor
 			const form = element("form", "preset-editor")
-			const label = element(
-				"label",
-				"",
-				`Edit ${editing.kind === "presets" ? "preset" : "setup"} JSON`
-			)
-			const { host: textHost, control: text } = gadgetTextarea("Edit JSON", 20)
+			const title = `Edit ${editing.kind === "presets" ? "preset" : "setup"} JSON`
+			const { host: textHost, control: text } = gadgetTextarea(title, 20)
 			text.required = true
 			text.spellcheck = false
 			text.value = editing.json
 			text.oninput = () => {
 				editing.json = text.value
 			}
-			label.append(textHost)
-			const save = element("button", "", "Save changes")
-			save.type = "submit"
+			const save = action("Save changes", () => {}, "primary")
+			save.control.type = "submit"
+			const actions = element("div", "preset-item-actions")
+			actions.append(
+				save.host,
+				action("Cancel edit", () => {
+					editor = null
+					render()
+					preview.focus({ preventScroll: true })
+				}).host
+			)
 			form.append(
-				label,
+				element("h3", "", title),
+				textHost,
 				element(
 					"p",
 					"",
 					"Change the name, description, category, use case or transformer settings. IDs remain stable when editing."
 				),
-				save,
-				button("Cancel edit", () => {
-					editor = null
-					render()
-					preview.querySelector<HTMLElement>("summary, button, a")?.focus()
-				})
+				actions
 			)
 			form.onsubmit = (event) => {
 				event.preventDefault()
@@ -960,20 +1214,13 @@ export function createPresetBrowser({
 					message = "Changes saved in this browser. Save to file for a portable copy."
 				})
 			}
-			preview.append(form)
+			previewBody.append(form)
+			// Start at the top of the document, not at its last line.
+			text.setSelectionRange(0, 0)
 			text.focus()
 		} else {
 			if (preset) {
-				const article = createPresetDetails(preset)
-				const playButton = button(
-					isWorkspacePreset(preset) ? "Play" : "Apply",
-					() => void play(preset, setup),
-					"preset-preview-play primary"
-				)
-				playButton.disabled =
-					busy || !!storageError || (!!setup && !manager && !onChooseSetup)
-				article.querySelector(".preset-steps")?.before(playButton)
-				preview.append(article)
+				previewBody.append(createPresetDetails(preset))
 			}
 			if (setup && !preset) {
 				const article = element("article", "preset-details")
@@ -1009,19 +1256,21 @@ export function createPresetBrowser({
 						"Loading replaces all current chains and routing. Save your current setup first if you want to keep it."
 					)
 				)
-				preview.append(article)
+				previewBody.append(article)
 			}
 			if (preset && completePresets([]).some((item) => item.id === preset.id)) {
-				const link = element("a", "preset-library-note", "Open this preset by URL")
+				const link = element("a", "preset-link", "Open this preset’s own page")
 				link.href = `${import.meta.env.BASE_URL}${builtinPresetRoute(preset)}/`
-				preview.append(link)
+				previewBody.append(link)
 			}
 			if (!preset && !setup) {
-				preview.append(
+				previewBody.append(
 					element(
 						"p",
 						"",
-						"Your library is empty. Create a preset or import a JSON file to get started."
+						library.presets.length || library.setups.length
+							? "Choose a preset to see what it does."
+							: "Your library is empty. Create a preset or import a JSON file to get started."
 					)
 				)
 			}
@@ -1032,21 +1281,21 @@ export function createPresetBrowser({
 				(!preset || !isWorkspacePreset(preset))
 			) {
 				const kind = setup ? "setups" : "presets"
-				const details = element("details", "preset-item-tools")
-				details.append(element("summary", "", `Manage this ${setup ? "setup" : "preset"}`))
-				const actions = element("div", "preset-item-actions")
+				const manage = gadgetPopover(`Manage this ${setup ? "setup" : "preset"}`)
+				manage.host.classList.add("preset-item-tools")
+				const actions = element("div", "preset-library-actions")
 				actions.append(
-					button("Save selected to file", () =>
+					action("Save selected to file", () =>
 						run(() => downloadLibrary(exportLibrary(preset?.id, setup?.id), item.name))
-					),
-					button("Edit JSON", () => {
+					).host,
+					action("Edit JSON", () => {
 						editor = { kind, id: item.id, json: JSON.stringify(item, null, 2) }
 						render()
-					})
+					}).host
 				)
 				if (preset) {
 					actions.append(
-						button("Duplicate preset", () => {
+						action("Duplicate preset", () => {
 							editor = {
 								kind: "presets",
 								id: crypto.randomUUID(),
@@ -1057,11 +1306,11 @@ export function createPresetBrowser({
 								)
 							}
 							render()
-						})
+						}).host
 					)
 				}
 				actions.append(
-					button(`Delete ${setup ? "setup" : "preset"}`, () =>
+					action(`Delete ${setup ? "setup" : "preset"}`, () => {
 						run(() => {
 							const before = exportLibrary(
 								kind === "presets" ? item.id : undefined,
@@ -1071,15 +1320,16 @@ export function createPresetBrowser({
 							undo = before
 							selection = ""
 							editor = null
-							message = "Deleted from your library. You can undo this change."
+							message = "Deleted from your library. Undo this in Library options."
 						})
-					)
+						preview.focus({ preventScroll: true })
+					}).host
 				)
 				for (const node of actions.querySelectorAll("button")) {
 					node.disabled = busy || !!storageError
 				}
-				details.append(actions)
-				preview.append(details)
+				manage.content.append(actions)
+				previewBody.append(manage.host)
 			}
 		}
 		const nextStatus = storageError || message
@@ -1091,21 +1341,29 @@ export function createPresetBrowser({
 		libraryStatus.setAttribute("role", storageError ? "alert" : "status")
 		libraryStatus.setAttribute("aria-live", storageError ? "assertive" : "polite")
 		libraryStatus.textContent = nextStatus
-		undoButton.hidden = !undo
+		undoButton.host.hidden = !undo
 		for (const node of toolActions.querySelectorAll("button")) {
 			node.disabled = busy || !!storageError
 		}
-		for (const node of toolbar.querySelectorAll<HTMLButtonElement>(":scope > button")) {
-			node.disabled = busy
+		if (blank) {
+			blank.control.disabled = busy
 		}
-		footer.hidden = !!editor || (!preset && !setup)
-		applyText.textContent = startup
-			? ((preset ?? setup)?.name ?? "")
-			: setup
-				? "Replaces every chain and its routing."
-				: createChain
-					? "Creates a new chain with this preset."
-					: "Replaces transformers on this chain. Your input and instrument stay connected."
+		applyBar.hidden = !!editor || (!preset && !setup)
+		footer.hidden = !!editor || (applyBar.hidden && !blank)
+		applyText.replaceChildren(
+			element("strong", "", (preset ?? setup)?.name),
+			element(
+				"span",
+				"",
+				startup
+					? ""
+					: setup
+						? "Replaces every chain and its routing."
+						: createChain
+							? "Creates a new chain with this preset."
+							: "Replaces transformers on this chain. Your input and instrument stay connected."
+			)
+		)
 		apply.disabled = busy || !!storageError || (!!setup && !manager && !onChooseSetup)
 		apply.textContent = busy
 			? startup
@@ -1114,10 +1372,10 @@ export function createPresetBrowser({
 			: startup
 				? "Start preset"
 				: setup
-					? `Replace workspace with ${setup.name}`
+					? "Replace workspace"
 					: createChain
-						? `Create ${preset?.name} chain`
-						: `Apply ${preset?.name}`
+						? "Create chain"
+						: "Apply preset"
 		setButtonBusy(apply, busy)
 	}
 	const refresh = () => {

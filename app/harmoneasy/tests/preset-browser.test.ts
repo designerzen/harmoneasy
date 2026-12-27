@@ -20,6 +20,9 @@ const settled = () => new Promise((resolve) => setTimeout(resolve))
 
 let root: ReturnType<typeof createPresetBrowser>
 let host: HTMLElement
+const applyButton = () => document.querySelector<HTMLButtonElement>(".preset-apply-button")!
+const chosenName = () => document.querySelector(".preset-apply-bar strong")!.textContent
+const resultCount = () => document.querySelector(".preset-result-count")!.textContent
 function findPreset(name: string) {
 	const search = document.querySelector<HTMLInputElement>(".preset-search input")!
 	search.value = name
@@ -76,12 +79,14 @@ it("lets users inspect grouped presets before applying and keeps saved presets a
 	expect(onApply).not.toHaveBeenCalled()
 	expect(document.querySelector(".preset-details")?.textContent).toContain("Why use it")
 	expect(document.querySelector(".preset-details")?.textContent).toContain("triplet spacing")
-	click("Apply Triplet Cascade")
+	expect(chosenName()).toBe("Triplet Cascade")
+	click("Apply preset")
 	expect(onApply.mock.calls[0][0].name).toBe("Triplet Cascade")
 	expect(isDialogOpen(dialog)).toBe(false)
 	root.open()
 	findPreset("My lead").click()
-	click("Apply My lead")
+	expect(chosenName()).toBe("My lead")
+	click("Apply preset")
 	expect(onApply).toHaveBeenLastCalledWith(saved)
 })
 
@@ -106,7 +111,7 @@ it("illustrates every preset, filters by intent and keeps Apply outside the scro
 	)
 	expect(new Set(scores).size).toBeGreaterThan(1)
 	const scroll = document.querySelector(".preset-browser-scroll")!
-	const apply = document.querySelector<HTMLButtonElement>(".preset-apply-button")!
+	const apply = applyButton()
 	expect(scroll.contains(apply)).toBe(false)
 	expect(isDialogOpen(document.querySelector(".preset-library-dialog")!)).toBe(false)
 	const search = document.querySelector<HTMLInputElement>(".preset-search input")!
@@ -126,7 +131,7 @@ it("illustrates every preset, filters by intent and keeps Apply outside the scro
 	expect(
 		document.querySelector('.preset-preview svg[role="img"]')?.getAttribute("aria-label")
 	).toContain("Triplet Cascade")
-	expect(apply.textContent).toBe("Apply Triplet Cascade")
+	expect(chosenName()).toBe("Triplet Cascade")
 	expect(onApply).not.toHaveBeenCalled()
 	runUI(() => {
 		search.value = "no such sound"
@@ -164,9 +169,7 @@ it("describes every new-chain option before selection and adds only when confirm
 	expect(dialog.querySelectorAll(".preset-filter ag-select")).toHaveLength(2)
 	runUI(() => document.querySelector<HTMLButtonElement>(".preset-browse")!.click())
 	expect(isDialogOpen(dialog)).toBe(true)
-	expect(document.querySelector(".preset-all summary")?.textContent).toContain(
-		String(completePresets([]).length)
-	)
+	expect(resultCount()).toBe(`${completePresets([]).length} presets`)
 	const preset = DEFAULT_PRESET_LIBRARY.presets.find((item) => item.name === "Ratchet Fill")!
 	runUI(() => findPreset(preset.name).click())
 	expect(document.querySelector(".preset-details")?.textContent).toContain(preset.description)
@@ -215,11 +218,11 @@ it("persists new presets and deletions, supports undo, and downloads the selecte
 	click("New preset")
 	runUI(() => document.querySelector<HTMLFormElement>(".preset-editor")!.requestSubmit())
 	expect(document.querySelector(".preset-details h3")?.textContent).toBe("New preset")
-	const all = document.querySelector<HTMLDetailsElement>(".preset-all")!
-	runUI(() => {
-		all.open = true
-		all.dispatchEvent(new Event("toggle"))
-	})
+	runUI(() =>
+		document
+			.querySelector(".preset-view ui-segmented-control")!
+			.dispatchEvent(new CustomEvent("valuechange", { detail: { value: "all" } }))
+	)
 	expect(document.querySelector("nav")?.textContent).toContain("My presets")
 	click("Delete preset")
 	expect(document.querySelector(".preset-details h3")?.textContent).not.toBe("New preset")
@@ -343,11 +346,9 @@ it("finds presets by misspelled transformer names and combines transformer and c
 	expect(document.querySelectorAll("nav .preset-card")).toHaveLength(1)
 	expect(document.querySelector("nav")!.textContent).toContain("Pentatonic Shadow")
 	;[...document.querySelectorAll<HTMLButtonElement>("button")]
-		.find((node) => node.getAttribute("aria-label") === "Clear filters")!
+		.find((node) => node.textContent === "Clear all")!
 		.click()
-	expect(document.querySelector(".preset-all summary")?.textContent).toContain(
-		String(completePresets([]).length)
-	)
+	expect(resultCount()).toBe(`${completePresets([]).length} presets`)
 })
 
 it("keeps reset inside search and opens library management without changing the browser layout", async () => {
@@ -357,12 +358,12 @@ it("keeps reset inside search and opens library management without changing the 
 	const toolbar = root.element.querySelector(".preset-browser-toolbar")!
 	const search = toolbar.querySelector<HTMLInputElement>('input[type="search"]')!
 	const reset = toolbar.querySelector<HTMLButtonElement>(
-		'.search-field [aria-label="Clear filters"]'
+		'.search-field [aria-label="Clear search"]'
 	)!
 	expect(reset.hidden).toBe(true)
 	expect(toolbar.querySelector(":scope > button")).toBeNull()
-	expect(toolbar.children).toHaveLength(2)
-	expect(root.element.querySelector(".preset-advanced .preset-tags")).toBeTruthy()
+	expect(toolbar.children).toHaveLength(3)
+	expect(toolbar.querySelector("ag-popover .preset-tag-groups")).toBeTruthy()
 	expect(
 		root.element.querySelector<HTMLElement>(".preset-browser-scroll > .preset-library-note")!
 			.hidden
@@ -388,7 +389,7 @@ it("keeps reset inside search and opens library management without changing the 
 	expect(libraryDialog.querySelector(".preset-library-actions")?.textContent).toContain(
 		"Import JSON file"
 	)
-	expect(toolbar.children).toHaveLength(2)
+	expect(toolbar.children).toHaveLength(3)
 	expect(root.element.querySelector("nav")!.textContent).toBe(itemsBefore)
 	await settled()
 	document.querySelector<HTMLButtonElement>('[aria-label="Close library options"]')!.click()
@@ -420,7 +421,7 @@ it("shows situation shelves first, then remembers favourites and plays", async (
 	const card = document.querySelector<HTMLElement>("nav .preset-card")!
 	expect(card.querySelector("svg")).toBeTruthy()
 	expect(card.querySelector(".preset-card-blurb")!.textContent).toBeTruthy()
-	expect(card.querySelector(".preset-audience-badges")!.children.length).toBeGreaterThan(0)
+	expect(card.querySelector(".preset-audience-summary")!.textContent).toContain("player")
 	const name = card.querySelector(".preset-card-title")!.textContent!
 	const star = card.querySelector<HTMLButtonElement>(".preset-favourite")!
 	expect(star.getAttribute("aria-pressed")).toBe("false")
@@ -437,7 +438,7 @@ it("shows situation shelves first, then remembers favourites and plays", async (
 	).toBe(name)
 })
 
-it("narrows by audience chips with OR inside a group and keeps type filters under Advanced", () => {
+it("narrows by audience chips with OR inside a group and keeps type filters under More filters", () => {
 	vi.stubGlobal("localStorage", { getItem: () => null })
 	root = createPresetBrowser({ onApply: vi.fn(), startup: true })
 	document.body.append(root.element)
@@ -449,7 +450,7 @@ it("narrows by audience chips with OR inside a group and keeps type filters unde
 		)
 	const count = () => document.querySelectorAll("nav .preset-card").length
 	expect(
-		document.querySelector(".preset-advanced")!.querySelectorAll(".preset-filter")
+		document.querySelector(".preset-more-filters")!.querySelectorAll(".preset-filter")
 	).toHaveLength(2)
 	chip("devices:gamepad")
 	const gamepads = count()
@@ -533,4 +534,59 @@ it("hides the My presets shelf when nothing is saved", () => {
 	root = createPresetBrowser({ onApply: vi.fn() })
 	host.append(root.element)
 	expect(document.querySelector("nav")?.textContent).not.toContain("My presets")
+})
+
+const browse = () => {
+	const storage = new Map<string, string>()
+	vi.stubGlobal("localStorage", {
+		getItem: (key: string) => storage.get(key) ?? null,
+		setItem: (key: string, value: string) => storage.set(key, value)
+	})
+	root = createPresetBrowser({ onApply: vi.fn(), startup: true })
+	document.body.append(root.element)
+}
+const filter = (selector: string, value = true) =>
+	document
+		.querySelector(selector)!
+		.dispatchEvent(new CustomEvent("checkedchange", { detail: { value } }))
+
+it("names each filter in use and drops them one at a time", () => {
+	browse()
+	const chips = () =>
+		[...document.querySelectorAll<HTMLButtonElement>(".preset-active-filter")].map(
+			(chip) => chip.textContent
+		)
+	const total = resultCount()
+	expect(document.querySelector<HTMLElement>(".preset-active-filters")!.hidden).toBe(true)
+	filter('[data-audience-filter="devices:gamepad"]')
+	filter('[data-tag="styles:chords"]')
+	expect(chips()).toEqual(["Gamepad", "Chords"])
+	expect(resultCount()).not.toBe(total)
+	document.querySelector<HTMLButtonElement>(".preset-active-filter")!.click()
+	expect(chips()).toEqual(["Chords"])
+	// Focus stays with the filters while any are left, then returns to the search.
+	expect(document.activeElement?.getAttribute("aria-label")).toBe("Remove filter: Chords")
+	document.querySelector<HTMLButtonElement>(".preset-active-filter")!.click()
+	expect(resultCount()).toBe(total)
+	expect(document.activeElement).toBe(document.querySelector(".preset-search input"))
+})
+
+it("starts on a card that is on show and keeps focus when choosing or starring one", () => {
+	browse()
+	const cards = () => [...document.querySelectorAll<HTMLButtonElement>(".preset-card-inspect")]
+	expect(cards()[0].getAttribute("aria-current")).toBe("true")
+	expect(cards()[0].querySelector(".preset-card-title")!.textContent).toBe(chosenName())
+	const second = cards()[1]
+	second.focus()
+	second.click()
+	expect(document.activeElement).toBe(second)
+	expect(second.getAttribute("aria-current")).toBe("true")
+	expect(second.querySelector(".preset-card-title")!.textContent).toBe(chosenName())
+	const star = document.querySelectorAll<HTMLButtonElement>(".preset-favourite")[1]
+	const label = star.getAttribute("aria-label")
+	star.focus()
+	star.click()
+	expect(star.isConnected).toBe(false)
+	expect(document.activeElement?.getAttribute("aria-label")).toBe(label)
+	expect(document.activeElement?.getAttribute("aria-pressed")).toBe("true")
 })

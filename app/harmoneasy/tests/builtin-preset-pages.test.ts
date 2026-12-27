@@ -260,7 +260,10 @@ describe("complete public preset catalogue", () => {
 			)!
 			card.click()
 			const apply = document.querySelector<HTMLButtonElement>(".preset-apply-button")!
-			expect(apply.textContent).toBe("Replace workspace with Leap Motion Aurora")
+			expect(document.querySelector(".preset-apply-bar strong")!.textContent).toBe(
+				"Leap Motion Aurora"
+			)
+			expect(apply.textContent).toBe("Replace workspace")
 			apply.click()
 			await Promise.resolve()
 			expect(onApply).not.toHaveBeenCalled()

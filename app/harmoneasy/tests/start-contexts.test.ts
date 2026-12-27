@@ -253,9 +253,9 @@ it("starts saved setups directly and disables the primary action while starting"
 	await runUI(async () => {
 		mountStartContexts(dialog, onStart)
 	})
-	const saved = [
-		...dialog.querySelectorAll<HTMLButtonElement>("nav section:last-child button")
-	].find((button) => button.textContent === setup.name)!
+	const saved = [...dialog.querySelectorAll<HTMLButtonElement>("nav .preset-card-inspect")].find(
+		(button) => button.textContent === setup.name
+	)!
 	await runUI(async () => {
 		saved.click()
 	})
@@ -295,7 +295,9 @@ it("combines type, tags and search filters without a genre dropdown", async () =
 	filters[0].dispatchEvent(new CustomEvent("valuechange", { detail: { value: "Genres" } }))
 	const tag = () => dialog.querySelector<HTMLElement>('[data-tag="sounds:moog"]')!
 	tag().dispatchEvent(new CustomEvent("checkedchange", { detail: { value: true } }))
-	expect(tag().getAttribute("aria-pressed")).toBe("true")
+	expect(
+		[...dialog.querySelectorAll(".preset-active-filter")].map((chip) => chip.textContent)
+	).toEqual(["Genres", "Moog"])
 	const names = () =>
 		[...dialog.querySelectorAll("nav .preset-card-title")].map((title) => title.textContent)
 	expect(names()).toContain("Write drum and bass")
@@ -304,9 +306,9 @@ it("combines type, tags and search filters without a genre dropdown", async () =
 	search.value = "170"
 	search.dispatchEvent(new Event("input"))
 	expect(names()).toEqual(["Write drum and bass"])
-	dialog.querySelector<HTMLButtonElement>('[aria-label="Clear filters"]')!.click()
-	expect(dialog.querySelector(".preset-all summary")?.textContent).toContain(
-		String(completePresets([]).length)
+	dialog.querySelector<HTMLButtonElement>(".preset-clear-filters")!.click()
+	expect(dialog.querySelector(".preset-result-count")?.textContent).toBe(
+		`${completePresets([]).length} presets`
 	)
 })
 it("starts each genre with its sound output and independent settings", () => {

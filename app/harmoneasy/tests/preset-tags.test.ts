@@ -19,29 +19,30 @@ it("combines controller and style tags, preserves toggle state and clears them w
 	try {
 		const tag = (id: string) =>
 			browser.element.querySelector<HTMLElement>(`[data-tag="${id}"]`)!
-		const panel = browser.element.querySelector<HTMLDetailsElement>(".preset-tags")!
-		expect(panel.open).toBe(false)
-		panel.open = true
+		const inUse = () =>
+			[...browser.element.querySelectorAll(".preset-active-filter")].map(
+				(chip) => chip.textContent
+			)
+		expect(inUse()).toEqual([])
 		tag("inputs:leap-motion").dispatchEvent(new CustomEvent("checkedchange", { detail: { value: true } }))
 		tag("styles:pads").dispatchEvent(new CustomEvent("checkedchange", { detail: { value: true } }))
-		expect(tag("inputs:leap-motion").getAttribute("aria-pressed")).toBe("true")
-		expect(tag("styles:pads").getAttribute("aria-pressed")).toBe("true")
-		expect(tag("inputs:music-mouse").getAttribute("aria-disabled")).toBe("false")
+		expect(inUse()).toEqual(["Leap Motion", "Pads"])
 		expect(browser.element.querySelector("nav")!.textContent).toContain("Leap Motion Aurora")
 		expect(browser.element.querySelector(".preset-details h3")!.textContent).toBe(
 			"Leap Motion Aurora"
 		)
 		expect(browser.element.querySelector("nav")!.textContent).not.toContain("Magic Mouse Prism")
-		expect(panel.querySelector("summary")!.textContent).toContain("Pads")
 		const search = browser.element.querySelector<HTMLInputElement>('[type="search"]')!
 		search.value = "no-such-preset-xyz"
 		search.dispatchEvent(new Event("input"))
 		expect(browser.element.querySelector(".preset-no-results")).toBeTruthy()
 		expect(browser.element.querySelector<HTMLElement>(".preset-apply-bar")!.hidden).toBe(true)
-		expect(tag("inputs:leap-motion").getAttribute("aria-disabled")).toBe("false")
-		browser.element.querySelector<HTMLButtonElement>('[aria-label="Clear filters"]')!.click()
-		expect(browser.element.querySelector(".preset-all summary")?.textContent).toContain(String(completePresets([]).length))
-		expect(tag("styles:pads").getAttribute("aria-pressed")).toBe("false")
+		expect(inUse()).toEqual(["Leap Motion", "Pads"])
+		browser.element.querySelector<HTMLButtonElement>(".preset-clear-filters")!.click()
+		expect(browser.element.querySelector(".preset-result-count")!.textContent).toBe(
+			`${completePresets([]).length} presets`
+		)
+		expect(inUse()).toEqual([])
 	} finally {
 		browser.destroy()
 	}

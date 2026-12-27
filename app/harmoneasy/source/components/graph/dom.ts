@@ -35,7 +35,12 @@ export function option(text: string, value: string) {
 	return node
 }
 
-export function searchReset(container: HTMLElement, input: HTMLInputElement, reset: () => void) {
+export function searchReset(
+	container: HTMLElement,
+	input: HTMLInputElement,
+	reset: () => void,
+	label = "Clear filters"
+) {
 	container.classList.add("search-field")
 	const clear = button(
 		"×",
@@ -45,8 +50,8 @@ export function searchReset(container: HTMLElement, input: HTMLInputElement, res
 		},
 		"search-reset"
 	)
-	clear.setAttribute("aria-label", "Clear filters")
-	clear.title = "Clear search and filters"
+	clear.setAttribute("aria-label", label)
+	clear.title = label
 	container.append(clear)
 	return (active: boolean) => {
 		clear.hidden = !active
