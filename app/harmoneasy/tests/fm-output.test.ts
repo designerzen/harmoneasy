@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises"
 import { afterEach, expect, it, vi } from "vitest"
 import register from "../../../packages/audiobus/instruments/fm/processor.js"
 import { FM_GENERAL_MIDI_PRESETS } from "../../../packages/audiobus/instruments/fm/presets"
-import { decodeDX7Voice } from "../../../packages/audiobus/instruments/fm/dx7"
+import { decodeDX7Voice, parseDX7Presets } from "../../../packages/audiobus/instruments/fm/dx7"
 import { FM_BANKS, loadFMBank } from "../../../packages/audiobus/instruments/fm/banks"
 import OutputFM from "../../../packages/audiobus/io/outputs/output-fm"
 import { musicalCommand } from "../../../packages/audiobus/io/event-clip"
@@ -16,6 +16,10 @@ import {
 	CONTROL_CHANGE,
 	MIDI_STOP
 } from "../../../packages/audiobus/commands/commands"
+import {
+	CHANNEL_PRESSURE,
+	POLYPHONIC_PRESSURE
+} from "../../../packages/audiobus/midi/midi-command-conversion"
 
 const RATE = 48000
 const outputs: OutputFM[] = []
@@ -360,6 +364,8 @@ it("serialises options, dispatches configuration changes and builds a gui", asyn
 		polyphony: 16,
 		brightness: 1,
 		width: 0.5,
+		chorus: 0.2,
+		glide: 0,
 		attack: 1,
 		release: 1,
 		bank: ""
@@ -381,7 +387,19 @@ it("serialises options, dispatches configuration changes and builds a gui", asyn
 	expect(picker(1).getAttribute("default-value")).toBe("10")
 	choose(1, "20")
 	expect(output.options.preset).toBe(20)
-	expect(gui.querySelectorAll("input[type=number]")).toHaveLength(7)
+	const numberInputs = [...gui.querySelectorAll("input[type=number]")] as HTMLInputElement[]
+	expect(numberInputs).toHaveLength(9)
+	expect(numberInputs.every((input) => Boolean(input.dataset.midiControl))).toBe(true)
+	expect(gui.querySelector("svg.fm-algo-svg")).not.toBeNull()
+	expect(gui.querySelector("svg.fm-algo-svg")!.getAttribute("aria-label")).toContain(
+		"Algorithm 5"
+	)
+	const buttons = [...gui.querySelectorAll(".fm-patch-actions button")] as HTMLButtonElement[]
+	expect(buttons).toHaveLength(3)
+	buttons[1].click()
+	expect(output.options.preset).toBe(21)
+	buttons[0].click()
+	expect(output.options.preset).toBe(20)
 	expect(gui.querySelector("ui-file-input")!.getAttribute("accept")).toBe(".syx")
 	await output.loadDX7File(dx7Voice())
 	expect(names(1)).toEqual(["1. E.PIANO 1"])
@@ -605,4 +623,111 @@ it("lets brightness, the modulation wheel and release time shape a held note", (
 		return rms(render(4800))
 	}
 	expect(tail(4)).toBeGreaterThan(tail(1) * 1.2)
+})
+
+it("holds DX7 envelope stages when adjacent levels are equal instead of skipping them", () => {
+	const makePatch = (rate2: number) =>
+		decodeDX7Voice(
+			dx7Voice((voice) => {
+				for (let op = 0; op < 6; op++) {
+					// L1 = L2 = 99 holds at peak at rate R2 before decaying to L3 = 0.
+					voice.set([99, rate2, 70, 50, 99, 99, 0, 0], op * 21)
+				}
+			})
+		)
+	const measureLater = (rate2: number) => {
+		const { send, render } = processor()
+		send({ type: "patch", part: 0, patch: makePatch(rate2) })
+		send({ type: "on", part: 0, note: 60, velocity: 0.8, time: 0 })
+		render(12000)
+		return rms(render(4096))
+	}
+	expect(measureLater(25)).toBeGreaterThan(measureLater(99) * 2)
+})
+
+it("removes DC offset and keeps DX7 feedback 6 harmonic rather than chaotic", () => {
+	const patch = decodeDX7Voice(
+		dx7Voice((voice) => {
+			voice[134] = 31 // Algorithm 32: OP6 self-feedback
+			voice[135] = 6 // Feedback 6 -> pi/2 radians, bright sawtooth
+			for (let op = 0; op < 5; op++) {
+				voice[op * 21 + 16] = 0
+			}
+			voice[5 * 21 + 16] = 99
+		})
+	)
+	const { send, render } = processor()
+	send({ type: "patch", part: 0, patch })
+	send({ type: "on", part: 0, note: 60, velocity: 1, time: 0 })
+	render(4096)
+	const sound = render(8192)
+	const dc = Math.abs(sound.reduce((sum, s) => sum + s, 0) / sound.length)
+	expect(dc).toBeLessThan(0.01)
+	// Second-difference ratio stays low for a clean sawtooth (chaos is > 1.5)
+	let hf = 0
+	for (let i = 1; i < sound.length - 1; i++) {
+		const d2 = sound[i + 1] - 2 * sound[i] + sound[i - 1]
+		hf += d2 * d2
+	}
+	expect(Math.sqrt(hf / sound.length) / rms(sound)).toBeLessThan(0.6)
+})
+
+it("widens single-carrier patches with chorus and glides pitch between consecutive notes", () => {
+	const singleCarrier = decodeDX7Voice(
+		dx7Voice((voice) => {
+			voice[134] = 15 // Algorithm 16: single carrier (OP1)
+		})
+	)
+	const { node, send } = processor({ tone: { chorus: 0.8, width: 0 } })
+	send({ type: "patch", part: 0, patch: singleCarrier })
+	send({ type: "on", part: 0, note: 60, velocity: 0.8, time: 0 })
+	const channels = [new Float32Array(4096), new Float32Array(4096)]
+	node.process([], [channels], {})
+	expect(channels[0]).not.toEqual(channels[1])
+
+	// Glide shifts the start of a new note toward the previous note's pitch
+	const renderGlide = (glide: number) => {
+		const p = processor({ tone: { glide } })
+		p.play(80, 48, 100)
+		p.render(4800)
+		p.play(80, 60, 100)
+		return p.render(4800)
+	}
+	expect(renderGlide(0.4)).not.toEqual(renderGlide(0))
+})
+
+it("routes aftertouch, pan, chorus, glide, attack, release and controller reset over MIDI", async () => {
+	const { output, messages } = fixture()
+	await output.connect()
+	await output.sendCommand(cmd({ type: CHANNEL_PRESSURE, value: 127 }))
+	await output.sendCommand(cmd({ type: POLYPHONIC_PRESSURE, number: 60, value: 64 }))
+	await output.sendCommand(cmd({ type: CONTROL_CHANGE, number: 10, value: 127 }))
+	await output.sendCommand(cmd({ type: CONTROL_CHANGE, number: 93, value: 127 }))
+	await output.sendCommand(cmd({ type: CONTROL_CHANGE, number: 5, value: 64 }))
+	await output.sendCommand(cmd({ type: CONTROL_CHANGE, number: 65, value: 127 }))
+	await output.sendCommand(cmd({ type: CONTROL_CHANGE, number: 72, value: 96 }))
+	await output.sendCommand(cmd({ type: CONTROL_CHANGE, number: 73, value: 32 }))
+	await output.sendCommand(cmd({ type: CONTROL_CHANGE, number: 121, value: 0 }))
+	const types = messages().map((m: any) => m.type)
+	expect(types).toEqual([
+		"pressure",
+		"polyPressure",
+		"pan",
+		"chorus",
+		"glideTime",
+		"glideOn",
+		"release",
+		"attack",
+		"resetControllers"
+	])
+})
+
+it("parses DX7 .syx files with trailing padding, zeroed checksums and companion ACED frames", () => {
+	const voice = dx7Voice()
+	// Companion DX7II ACED SysEx frame (format 0x05) + single voice with zeroed checksum + trailing zeros
+	const aced = [0xf0, 0x43, 0x00, 0x05, 0x00, 0x04, 0x01, 0x02, 0x03, 0x04, 0x00, 0xf7]
+	const vced = [0xf0, 0x43, 0x00, 0x00, 0x01, 0x1b, ...voice, 0x00, 0xf7, 0x00, 0x00]
+	const parsed = parseDX7Presets(new Uint8Array([...aced, ...vced]))
+	expect(parsed).toHaveLength(1)
+	expect(parsed[0].name).toBe("E.PIANO 1")
 })
