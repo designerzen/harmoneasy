@@ -5,8 +5,10 @@ import {
 	TOPIC_COMMANDS_CHANGED,
 	TOPIC_PROPERTIES_CHANGED,
 	TOPIC_PROPERTIES_LIST_CHANGED,
-	TOPIC_TRANSPORT_CHANGED
+	TOPIC_TRANSPORT_CHANGED,
+	type Json
 } from "audiobus/io/protocol-registry"
+import { parsePresetPage, type PresetPage } from "./preset-page"
 
 export interface ApplicationCommandHost {
 	getTransport(): { bpm: number; running: boolean; clockSource: string }
@@ -16,6 +18,9 @@ export interface ApplicationCommandHost {
 	panic(): void
 	presets(): Promise<ApplicationPreset[]>
 	loadPreset(id: string): Promise<void>
+	getWorkspace?(): Json
+	applySetup?(page: PresetPage): Promise<void>
+	buildUrl?(options: Record<string, string | string[]>, source?: string): string
 }
 
 export interface ApplicationPreset {
@@ -133,6 +138,156 @@ export function registerApplicationCommands(
 			}
 		})
 	]
+	const workspaceCommands: string[] = []
+	if (host.getWorkspace) {
+		workspaceCommands.push("workspace.get")
+		unregister.push(
+			registry.register({
+				id: "workspace.get",
+				title: "Read workspace setup",
+				description:
+					"Read the current workspace as a Harmoneasy preset v1 object (chains, devices, routing, clock and MIDI controls)",
+				inputSchema: EMPTY_SCHEMA,
+				execute: () => host.getWorkspace!()
+			})
+		)
+	}
+	if (host.applySetup) {
+		workspaceCommands.push("workspace.applySetup")
+		unregister.push(
+			registry.register({
+				id: "workspace.applySetup",
+				title: "Apply workspace setup",
+				description:
+					"Validate and replace the running workspace with a harmoneasy-preset v1 JSON string. Connections close while it loads; reconnect afterwards",
+				inputSchema: {
+					type: "object",
+					properties: {
+						setup: {
+							type: "string",
+							description: "JSON string matching the harmoneasy-preset v1 format"
+						}
+					},
+					required: ["setup"],
+					additionalProperties: false
+				},
+				execute: ({ setup }) => {
+					let page: PresetPage
+					try {
+						page = parsePresetPage(setup as string)
+					} catch (error) {
+						throw new ProtocolError(
+							"invalid_params",
+							error instanceof Error ? error.message : "Invalid Harmoneasy preset"
+						)
+					}
+					const devices = Array.isArray(page.workspace.devices)
+						? page.workspace.devices
+						: []
+					const chains = Array.isArray(page.workspace.chains) ? page.workspace.chains : []
+					const remote = devices.some(
+						(device: { direction?: string; definition?: { type?: string } }) =>
+							device.direction === "input" && device.definition?.type === "protocol"
+					)
+					// Reply first: replacing the workspace replaces the Input this request arrived on.
+					setTimeout(() => {
+						host.applySetup!(page).catch((error) =>
+							console.error("Failed to apply workspace setup remotely:", error)
+						)
+					}, 0)
+					return {
+						name: page.name,
+						chains: chains.length,
+						devices: devices.length,
+						remote
+					}
+				}
+			})
+		)
+	}
+	if (host.buildUrl) {
+		workspaceCommands.push("workspace.buildUrl")
+		unregister.push(
+			registry.register({
+				id: "workspace.buildUrl",
+				title: "Build preset URL",
+				description:
+					"Build and validate a shareable parts/v1 URL from a JSON object of parameters and an optional local preset route",
+				inputSchema: {
+					type: "object",
+					properties: {
+						options: {
+							type: "string",
+							description:
+								"JSON object mapping parts/v1 keys to string values or string arrays"
+						},
+						source: {
+							type: "string",
+							description:
+								"Optional local preset or play route to extend (e.g. presets/songs/ode-to-joy)"
+						}
+					},
+					required: ["options"],
+					additionalProperties: false
+				},
+				execute: ({ options, source }) => {
+					let parsed: unknown
+					try {
+						parsed = JSON.parse(options as string)
+					} catch (error) {
+						throw new ProtocolError(
+							"invalid_params",
+							error instanceof Error ? error.message : "Invalid options JSON"
+						)
+					}
+					if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+						throw new ProtocolError(
+							"invalid_params",
+							"options must be a JSON object mapping parameter names to string or string[] values"
+						)
+					}
+					const normalized: Record<string, string | string[]> = {}
+					for (const [key, value] of Object.entries(parsed)) {
+						if (typeof value === "string") {
+							normalized[key] = value
+						} else if (
+							Array.isArray(value) &&
+							value.every((item) => typeof item === "string")
+						) {
+							normalized[key] = value
+						} else {
+							throw new ProtocolError(
+								"invalid_params",
+								`Option ${key} must be a string or an array of strings`
+							)
+						}
+					}
+					try {
+						const url = host.buildUrl!(
+							normalized,
+							typeof source === "string" ? source : ""
+						)
+						return { url }
+					} catch (error) {
+						throw new ProtocolError(
+							"invalid_params",
+							error instanceof Error ? error.message : "Invalid parts URL"
+						)
+					}
+				}
+			})
+		)
+	}
+	if (workspaceCommands.length > 0) {
+		unregister.push(
+			registry.registerBundle({
+				id: "org.audiobus.workspace",
+				version: 1,
+				commands: workspaceCommands,
+				properties: []
+			})
+		)
+	}
 	unregister.push(
 		// Subscribers receive current transport state with the subscription, then changes.
 		registry.retain(TOPIC_TRANSPORT_CHANGED, () => host.getTransport()),

@@ -44,12 +44,17 @@
   <nav aria-label="Agent documentation">
     <a href="#workflow">Build a preset</a>
     <a href="#routing">Routing and configuration</a>
+    <a href="#control">Live control &amp; WebMCP</a>
     <a href="#ensemble">Shared-room MIDI ensemble</a>
     <a href="#reference">Every component</a>
     <a href="{{BASE}}docs/ai/catalog.json">Machine-readable catalog</a>
     <a href="{{BASE}}docs/ai/index.json">Compact component lookup</a>
+    <a href="{{BASE}}docs/ai/commands.json">Runtime commands &amp; WebMCP</a>
+    <a href="{{BASE}}docs/ai/schemas/preset-page.schema.json">Setup JSON Schema</a>
+    <a href="{{BASE}}docs/ai/schemas/parts-config.schema.json">Config JSON Schema</a>
     <a href="{{BASE}}docs/ai/packages/">All packages and submodule docs</a>
     <a href="{{BASE}}docs/ai/preset-url-api.txt">Complete preset URL API</a>
+    <a href="{{BASE}}docs/ai/audiobus-protocol.txt">audioBus Protocol guide</a>
     <a href="{{BASE}}llms-full.txt">Full plain-text documentation</a>
   </nav>
 </header>
@@ -122,7 +127,15 @@ const setup = {
 };
 const url = new URL("parts/v1/", appRoot);
 url.searchParams.set("setup", JSON.stringify(setup));</code></pre>
-  <p>All IDs must be unique and connection references must resolve. Reuse one device across chains only when sharing that instance is intended. Do not include runtime objects (audio contexts, DOM elements, callbacks), credentials or temporary local file URLs. Each decoded <code>setup</code> and <code>config</code> has a 65,536-character limit; long setups can exceed browser or sharing-service URL limits sooner. Use the app's preset export/import or compressed room-sharing workflow for larger workspaces.</p>
+  <p>All IDs must be unique and connection references must resolve. Reuse one device across chains only when sharing that instance is intended. Do not include runtime objects (audio contexts, DOM elements, callbacks), credentials or temporary local file URLs. Each decoded <code>setup</code> and <code>config</code> has a 65,536-character limit; long setups can exceed browser or sharing-service URL limits sooner. Use the app's preset export/import or compressed room-sharing workflow for larger workspaces. Validate generated payloads against <a href="{{BASE}}docs/ai/schemas/preset-page.schema.json">preset-page.schema.json</a> and <a href="{{BASE}}docs/ai/schemas/parts-config.schema.json">parts-config.schema.json</a>.</p>
+</section>
+<section id="control">
+  <h2>Live control: audioBus Protocol and WebMCP</h2>
+  <p>Agents can also inspect and drive a running Harmoneasy instance without scraping the DOM. Read the <a href="{{BASE}}docs/ai/audiobus-protocol.txt">audioBus Protocol guide</a> and <a href="{{BASE}}docs/ai/commands.json">runtime command reference</a> for exact schemas.</p>
+  <ul>
+    <li><strong>WebMCP (<code>navigator.modelContext</code>):</strong> in browsers that expose WebMCP, Harmoneasy automatically registers every available command from its shared registry under <code>harmoneasy_*</code> tool names (such as <code>harmoneasy_transport_setTempo</code>, <code>harmoneasy_workspace_get</code>, <code>harmoneasy_workspace_applySetup</code>, <code>harmoneasy_presets_load</code>, <code>harmoneasy_ui_list</code>) plus property tools (<code>harmoneasy_properties_list</code>, <code>harmoneasy_properties_get</code>, <code>harmoneasy_properties_set</code>).</li>
+    <li><strong>audioBus Protocol (<code>postMessage</code> / loopback MIDI):</strong> include an <code>audioBus Protocol</code> input (<code>type: "protocol"</code>) in a chain to send MIDI notes and call every command in <code>commands.json</code> from an embedding page, opener window or loopback MIDI port. Add a <code>protocol</code> output with <code>sendToConnectedApplications: true</code> to receive played notes back.</li>
+  </ul>
 </section>
 <section id="ensemble">
   <h2>Worked intention: shared tempo and a group playing MIDI song parts</h2>

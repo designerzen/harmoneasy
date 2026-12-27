@@ -27,6 +27,7 @@ import { createPluginGuide } from "./services/plugin-guide"
 import { createCommandPalette } from "./services/command-palette"
 import { registerInterfaceCommands } from "./services/interface-commands"
 import { registerApplicationCommands } from "./services/application-commands"
+import { registerWebMcpBridge } from "./services/webmcp-bridge"
 import { createRemoteControlButton } from "./services/remote-control-window"
 import { createAppFullscreen } from "./services/app-fullscreen"
 import { createThemeControls } from "./services/theme"
@@ -51,7 +52,7 @@ import { mountTimingSettings } from "./services/timing-settings"
 import { readRoomUrl } from "./services/room-url"
 import { loadPresetPage, presetWorkspace } from "./services/preset-page"
 import { PLAY_REDIRECT_KEY, playRoute, playUrl } from "./services/play-page"
-import { restorePartsUrl } from "./services/parts-url"
+import { restorePartsUrl, createPartsUrl } from "./services/parts-url"
 import { createMidiControlPanel } from "./services/midi-control-panel"
 import { startKnownMidiInputs } from "audiobus/hardware/midi-devices/known-midi-inputs"
 import { showMidiDeviceDisconnected } from "./services/midi-device-errors"
@@ -131,9 +132,11 @@ const pluginGuide = createPluginGuide(document)
 createHelpMenu(document, { openAbout: about.open, openPluginGuide: pluginGuide.open })
 // A PIN in the link moves to this device, then leaves the address bar.
 void adoptUrlPin()
+const webMcpBridge = registerWebMcpBridge()
 if (!playerMode().player) {
 	createCommandPalette(document)
 	registerInterfaceCommands(document)
+	webMcpBridge.sync()
 }
 createRemoteControlButton(document)
 createAppFullscreen(document)
@@ -613,11 +616,47 @@ const initialiseApplication = async (
 			}
 			await ioManager.restoreWorkspace(presetWorkspace(entry.page))
 			state.set("io", ioManager.exportWorkspace())
-		}
+		},
+		getWorkspace: () =>
+			JSON.parse(
+				JSON.stringify({
+					format: "harmoneasy-preset",
+					version: 1,
+					name: "Current workspace",
+					description: "Live Harmoneasy workspace snapshot",
+					clock: {
+						bpm: timer.BPM,
+						swing: timer.swing,
+						divisions: timer.divisions,
+						bars: timer.bars
+					},
+					midiControls: {
+						enabled: midiControls.enabled,
+						bindings: midiControls.bindings
+					},
+					workspace: ioManager.exportWorkspaceData({ runState: false })
+				})
+			),
+		applySetup: async (page) => {
+			if (clockSource?.source === "internal" && !netronomeLink?.isFollower) {
+				timer.BPM = page.clock.bpm
+				ui.setTempo(page.clock.bpm)
+				state.set("tempo", page.clock.bpm)
+				netronomeLink?.tempoChanged()
+			}
+			midiControls.enabled = page.midiControls.enabled
+			midiControls.bindings = page.midiControls.bindings
+			await ioManager.restoreWorkspace(presetWorkspace(page))
+			state.set("io", ioManager.exportWorkspace())
+		},
+		buildUrl: (options, source) =>
+			createPartsUrl(window.location.href, import.meta.env.BASE_URL, options, source)
 	})
+	webMcpBridge.sync()
 	window.addEventListener(EVENT_PAGE_HIDE, (event) => {
 		if (!event.persisted) {
 			removeApplicationCommands()
+			webMcpBridge.destroy()
 		}
 	})
 	ui.setPlaying(ioManager.transportRunning)

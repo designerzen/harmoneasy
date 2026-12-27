@@ -172,6 +172,18 @@ Every command is discoverable through `discover()`, with a JSON schema for its a
 
 `remote: true` means the preset has an audioBus Protocol Input, so you can reconnect after loading it. If you load a preset with `remote: false`, the page loses control until Harmoneasy is reopened with a remote-capable preset. One way to reopen it is to navigate the frame to `presets/<route>/`.
 
+### Workspace (`org.audiobus.workspace` v1)
+
+| ID | Arguments | Result |
+| --- | --- | --- |
+| `workspace.get` | — | Current workspace as a `harmoneasy-preset` v1 object (clock, MIDI controls, devices and chains) |
+| `workspace.applySetup` | `{setup}`: JSON string matching `harmoneasy-preset` v1 | `{name, chains, devices, remote}`. Replies first, validates, then replaces the workspace |
+| `workspace.buildUrl` | `{options, source?}`: JSON object of `parts/v1` options and optional local preset/play route | `{url}` validated by Harmoneasy's own URL parser |
+
+### Browser agents (WebMCP)
+
+When the browser exposes `navigator.modelContext` (WebMCP), Harmoneasy mirrors every currently available command from the shared registry as a `harmoneasy_*` tool (for example `harmoneasy_transport_setTempo`, `harmoneasy_workspace_get`, `harmoneasy_ui_list`) alongside `harmoneasy_properties_list`, `harmoneasy_properties_get` and `harmoneasy_properties_set`. Tool availability updates automatically when the transport, clock source or UI changes.
+
 ### Interface controls
 
 | ID | Arguments | Result |

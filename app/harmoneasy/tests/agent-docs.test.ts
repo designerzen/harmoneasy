@@ -186,11 +186,50 @@ describe("published AI agent documentation", () => {
 		const html = assets.get("docs/ai/index.html")!
 		expect(html).not.toContain("{{")
 		expect(html).toContain(`href="${base}docs/ai/catalog.json"`)
+		expect(html).toContain(`href="${base}docs/ai/commands.json"`)
+		expect(html).toContain(`href="${base}docs/ai/audiobus-protocol.txt"`)
+		expect(html).toContain(`href="${base}docs/ai/schemas/preset-page.schema.json"`)
+		expect(html).toContain(`href="${base}docs/ai/schemas/parts-config.schema.json"`)
 		expect(html).toContain('id="transformer-Ensemble"')
 		expect(html).not.toContain("<script")
 		expect(assets.get("llms.txt")).toContain(`${base}docs/ai/`)
+		expect(assets.get("llms.txt")).toContain(`${base}docs/ai/commands.json`)
+		expect(assets.get("llms.txt")).toContain(`${base}docs/ai/audiobus-protocol.txt`)
 		expect(assets.get("llms-full.txt")).toContain("# Complete component catalog")
+		expect(assets.get("llms-full.txt")).toContain("# Runtime commands and WebMCP tools")
 		expect(assets.get("llms-full.txt")).not.toContain("<style>")
+		const commands = JSON.parse(assets.get("docs/ai/commands.json")!)
+		expect(commands.commands.map((command: any) => command.id)).toEqual(
+			expect.arrayContaining([
+				"transport.get",
+				"transport.setTempo",
+				"presets.list",
+				"presets.load",
+				"workspace.get",
+				"workspace.applySetup",
+				"workspace.buildUrl",
+				"ui.list",
+				"ui.activate",
+				"ui.setValue",
+				"midi.noteOn"
+			])
+		)
+		expect(
+			commands.commands.find((command: any) => command.id === "workspace.get")?.webMcpName
+		).toBe("harmoneasy_workspace_get")
+		expect(commands.bundles.map((bundle: any) => bundle.id)).toEqual(
+			expect.arrayContaining([
+				"org.audiobus.transport",
+				"org.audiobus.workspace",
+				"org.audiobus.midi"
+			])
+		)
+		const presetSchema = JSON.parse(assets.get("docs/ai/schemas/preset-page.schema.json")!)
+		expect(presetSchema.properties.format.const).toBe("harmoneasy-preset")
+		expect(presetSchema["x-harmoneasy-registries"].inputs).toContain("keyboard")
+		const configSchema = JSON.parse(assets.get("docs/ai/schemas/parts-config.schema.json")!)
+		expect(Object.keys(configSchema.properties)).toEqual(["devices", "chains", "steps"])
+		expect(assets.get("docs/ai/audiobus-protocol.txt")).toContain("workspace.applySetup")
 		const app = readFileSync("index.html", "utf8")
 		expect(app.match(/Documentation for AI agents/g)?.length).toBeGreaterThanOrEqual(3)
 		expect(app).toContain('rel="help" href="%BASE_URL%docs/ai/"')

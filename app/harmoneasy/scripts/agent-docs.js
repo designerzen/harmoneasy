@@ -230,12 +230,20 @@ export async function agentDocumentationAssets(base = "/") {
 			{
 				name: "agent-docs-commonjs-midi",
 				transform(code, id) {
+					let next = code
 					if (id.endsWith("/midi-song.ts")) {
-						return code.replace(
+						next = next.replace(
 							'import { Midi } from "@tonejs/midi"',
 							'import midiPackage from "@tonejs/midi"; const { Midi } = midiPackage'
 						)
 					}
+					if (next.includes('from "lz-string"') || next.includes("from 'lz-string'")) {
+						next = next.replace(
+							/import\s*\{([^}]+)\}\s*from\s*["']lz-string["']/g,
+							'import __lzString from "lz-string"; const {$1} = __lzString'
+						)
+					}
+					return next === code ? undefined : next
 				}
 			}
 		]
@@ -274,6 +282,11 @@ export async function agentDocumentationAssets(base = "/") {
 		const uiInputs = await load(audioBus + "ui/input-components.ts")
 		const aiInputs = await load(audioBus + "io/inputs/ai-model-catalogue.ts")
 		const requirements = await load(audioBus + "io/device-requirements.ts")
+		const protocolRegistry = await load(audioBus + "io/protocol-registry.ts")
+		const protocolMidiCommands = await load(audioBus + "io/protocol-input-commands.ts")
+		const appCommands = await load("app/harmoneasy/source/services/application-commands.ts")
+		const uiCommands = await load("app/harmoneasy/source/services/interface-commands.ts")
+		const webMcp = await load("app/harmoneasy/source/services/webmcp-bridge.ts")
 		const sourceMaps = {
 			input: await factorySources(audioBus + "io/input-factory.ts", inputTypes),
 			output: await factorySources(audioBus + "io/output-factory.ts", outputTypes),
@@ -525,6 +538,203 @@ export async function agentDocumentationAssets(base = "/") {
 			api = api.replace(match[0], `](${base}${assetName})`)
 		}
 		assets.set("docs/ai/preset-url-api.txt", api)
+		let protocolGuide = await readFile(resolve(repository, "docs/audiobus-protocol.md"), "utf8")
+		for (const match of [...protocolGuide.matchAll(/\]\(\.\.\/([^)#]+)(?:#[^)]*)?\)/g)]) {
+			const assetName = `docs/ai/source/${match[1]}.txt`
+			if (!assets.has(assetName)) {
+				assets.set(assetName, await readFile(resolve(repository, match[1]), "utf8"))
+			}
+			protocolGuide = protocolGuide.replace(match[0], `](${base}${assetName})`)
+		}
+		assets.set("docs/ai/audiobus-protocol.txt", protocolGuide)
+
+		// Generate runtime command & WebMCP tool inventory directly from the live registrars.
+		const commandRegistry = new protocolRegistry.CommandRegistry()
+		const cleanups = [
+			appCommands.registerApplicationCommands(
+				{
+					getTransport: () => ({ bpm: 120, running: false, clockSource: "internal" }),
+					canSetTempo: () => true,
+					setTempo: () => {},
+					transport: async () => {},
+					panic: () => {},
+					presets: async () => [],
+					loadPreset: async () => {},
+					getWorkspace: () => ({}),
+					applySetup: async () => {},
+					buildUrl: () => ""
+				},
+				commandRegistry
+			),
+			uiCommands.registerInterfaceCommands({}, commandRegistry),
+			protocolMidiCommands.registerMidiCommands(commandRegistry, () => {})
+		]
+		let commandsDoc
+		try {
+			commandsDoc = {
+				version: 1,
+				protocolGuide: `${base}docs/ai/audiobus-protocol.txt`,
+				webMcp: {
+					api: "navigator.modelContext",
+					toolNamePrefix: "harmoneasy_",
+					propertyTools: [
+						"harmoneasy_properties_list",
+						"harmoneasy_properties_get",
+						"harmoneasy_properties_set"
+					]
+				},
+				bundles: commandRegistry.listBundles(),
+				properties: commandRegistry
+					.listProperties()
+					.map(({ available: _a, ...prop }) => prop),
+				commands: commandRegistry.list().map(({ available: _a, ...command }) => ({
+					...command,
+					webMcpName: webMcp.webMcpToolName(command.id)
+				}))
+			}
+		} finally {
+			cleanups.forEach((remove) => remove())
+		}
+		assets.set("docs/ai/commands.json", json(commandsDoc))
+
+		// Machine-readable JSON Schemas for setup and config payloads.
+		const registeredIds = (kind) =>
+			entries
+				.filter((entry) => entry.kind === kind && entry.registered)
+				.map((entry) => entry.id)
+				.sort()
+		const presetPageSchema = {
+			$schema: "https://json-schema.org/draft/2020-12/schema",
+			$id: `${siteRootUrl()}docs/ai/schemas/preset-page.schema.json`,
+			title: "Harmoneasy Preset Page (v1)",
+			description:
+				"Validated setup format accepted by ?setup=, preset.json files and the workspace.applySetup command.",
+			type: "object",
+			required: [
+				"format",
+				"version",
+				"name",
+				"description",
+				"clock",
+				"midiControls",
+				"workspace"
+			],
+			properties: {
+				format: { const: "harmoneasy-preset" },
+				version: { const: 1 },
+				name: { type: "string", minLength: 1 },
+				description: { type: "string" },
+				clock: {
+					type: "object",
+					required: ["bpm", "swing", "divisions", "bars"],
+					properties: {
+						bpm: { type: "number", minimum: 10, maximum: 303 },
+						swing: { type: "number", minimum: 0, maximum: 1 },
+						divisions: { type: "integer", minimum: 1, maximum: 960 },
+						bars: { type: "integer", minimum: 1, maximum: 32 }
+					}
+				},
+				midiControls: {
+					type: "object",
+					required: ["enabled", "bindings"],
+					properties: {
+						enabled: { type: "boolean" },
+						bindings: { type: "array", items: { type: "object" } }
+					}
+				},
+				workspace: {
+					type: "object",
+					required: ["version", "devices", "chains"],
+					properties: {
+						version: { const: 2 },
+						activeChainId: { type: "string" },
+						devices: {
+							type: "array",
+							items: {
+								type: "object",
+								required: ["id", "direction", "definition"],
+								properties: {
+									id: { type: "string", minLength: 1 },
+									direction: { enum: ["input", "output"] },
+									definition: {
+										type: "object",
+										required: ["factory", "type"],
+										properties: {
+											factory: { enum: ["input", "output", "instrument"] },
+											type: {
+												type: "string",
+												minLength: 1,
+												description:
+													"Registered input, output, effect:*, wam2:*, webclap:* or instrument ID from docs/ai/catalog.json"
+											},
+											options: { type: "object" }
+										}
+									}
+								}
+							}
+						},
+						chains: {
+							type: "array",
+							items: {
+								type: "object",
+								required: ["id", "inputs", "outputs", "transformers"],
+								properties: {
+									id: { type: "string", minLength: 1 },
+									options: { type: "object" },
+									inputs: { type: "array", items: { type: "string" } },
+									outputs: { type: "array", items: { type: "string" } },
+									transformers: {
+										type: "string",
+										description:
+											"JSON string encoding an array of JSON-encoded transformer step objects ({ type, ...options })"
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"x-harmoneasy-registries": {
+				catalog: `${base}docs/ai/catalog.json`,
+				inputs: registeredIds("input"),
+				outputs: registeredIds("output"),
+				instruments: registeredIds("instrument"),
+				transformers: registeredIds("transformer")
+			}
+		}
+		const partsConfigSchema = {
+			$schema: "https://json-schema.org/draft/2020-12/schema",
+			$id: `${siteRootUrl()}docs/ai/schemas/parts-config.schema.json`,
+			title: "Harmoneasy Parts URL Config Parameter",
+			description:
+				"Shallow-merged option overrides accepted by the ?config= parameter of the Preset URL API.",
+			type: "object",
+			additionalProperties: false,
+			properties: {
+				devices: {
+					type: "object",
+					description: "Map of device ID to option overrides",
+					additionalProperties: { type: "object" }
+				},
+				chains: {
+					type: "object",
+					description: "Map of chain ID to chain option overrides",
+					additionalProperties: { type: "object" }
+				},
+				steps: {
+					type: "object",
+					description:
+						"Map of chain ID to zero-based step index string ('0', '1', ...) to transformer option overrides",
+					additionalProperties: {
+						type: "object",
+						additionalProperties: { type: "object" }
+					}
+				}
+			}
+		}
+		assets.set("docs/ai/schemas/preset-page.schema.json", json(presetPageSchema))
+		assets.set("docs/ai/schemas/parts-config.schema.json", json(partsConfigSchema))
+
 		const guide = await readFile(resolve(repository, "docs/ai-agents.html"), "utf8")
 		const reference = entries
 			.map(
@@ -540,7 +750,7 @@ export async function agentDocumentationAssets(base = "/") {
 				.replaceAll("{{SITE_URL}}", siteUrl)
 				.replace("{{CATALOG}}", reference)
 		)
-		const llms = `# Harmoneasy AI agent documentation\n\nCreate a custom music preset from an intention. All URLs below are relative to this deployment root.\n\n- [Start here](${base}docs/ai/): workflow, routing, shared-room MIDI ensemble recipe and complete component reference.\n- [Component catalog](${base}docs/ai/catalog.json): every input, output, instrument, effect and transformer; exact IDs, requirements, controls, defaults and configuration sources.\n- [Preset URL API](${base}docs/ai/preset-url-api.txt): URL parameters, full setup schema and validation.\n- [Published presets](${base}presets/index.json): routes; fetch a route's preset.json for reusable workspace data.\n- [Full plain-text reference](${base}llms-full.txt).\n\nRead configurationSource for component-specific options. Runtime resources are supplied by the app. The user must start audio and grant permissions. A room name alone does not establish a connection.\n`
+		const llms = `# Harmoneasy AI agent documentation\n\nCreate a custom music preset from an intention, or control a running Harmoneasy instance via audioBus Protocol or WebMCP (\`navigator.modelContext\`). All URLs below are relative to this deployment root.\n\n- [Start here](${base}docs/ai/): workflow, routing, live control, shared-room MIDI ensemble recipe and complete component reference.\n- [Component catalog](${base}docs/ai/catalog.json): every input, output, instrument, effect and transformer; exact IDs, requirements, controls, defaults and configuration sources.\n- [Runtime commands & WebMCP](${base}docs/ai/commands.json): JSON schemas for every transport, workspace, preset, UI and MIDI command, plus WebMCP tool names.\n- [Preset URL API](${base}docs/ai/preset-url-api.txt): URL parameters, full setup schema and validation.\n- [audioBus Protocol guide](${base}docs/ai/audiobus-protocol.txt): live control over postMessage, loopback MIDI and WebMCP.\n- [Setup JSON Schema](${base}docs/ai/schemas/preset-page.schema.json) and [Config JSON Schema](${base}docs/ai/schemas/parts-config.schema.json): machine-readable schemas for \`?setup=\`, \`?config=\`, \`preset.json\` and \`workspace.applySetup\`.\n- [Published presets](${base}presets/index.json): routes; fetch a route's preset.json for reusable workspace data.\n- [Full plain-text reference](${base}llms-full.txt).\n\nRead configurationSource for component-specific options. Runtime resources are supplied by the app. The user must start audio and grant permissions. A room name alone does not establish a connection.\n`
 		const discovery = `${llms}\n- [Compact component lookup](${base}docs/ai/index.json): find an ID, then fetch its individual reference.\n- [All package documentation](${base}docs/ai/packages/): workspace packages and Git submodules, with READMEs and source links.\n- [Package catalog JSON](${base}docs/ai/packages/index.json): installed versions, commit provenance, exports, scripts and every package document.\n`
 		assets.set("llms.txt", discovery)
 		const plainGuide = guide
@@ -557,7 +767,7 @@ export async function agentDocumentationAssets(base = "/") {
 				(pkg) => `\n\n# Package: ${pkg.name}\n${assets.get(pkg.readme.slice(base.length))}`
 			)
 			.join("")
-		const full = `${discovery}\n${plainGuide}\n\n${api}\n\n# Complete component catalog\n${json(catalog)}\n\n# Package catalog\n${json(packageDocs.packages)}${packageText}`
+		const full = `${discovery}\n${plainGuide}\n\n${api}\n\n${protocolGuide}\n\n# Runtime commands and WebMCP tools\n${json(commandsDoc)}\n\n# Complete component catalog\n${json(catalog)}\n\n# Package catalog\n${json(packageDocs.packages)}${packageText}`
 		assets.set("llms-full.txt", full)
 		if (relativeBase) {
 			for (const [name, content] of assets) {
@@ -599,9 +809,15 @@ export function agentDocsPlugin() {
 		},
 		configureServer(server) {
 			server.watcher.add(
-				["packages", "docs", "readme.md", ".gitmodules"].map((path) =>
-					resolve(repository, path)
-				)
+				[
+					"packages",
+					"docs",
+					"readme.md",
+					".gitmodules",
+					"app/harmoneasy/source/services/application-commands.ts",
+					"app/harmoneasy/source/services/interface-commands.ts",
+					"app/harmoneasy/source/services/webmcp-bridge.ts"
+				].map((path) => resolve(repository, path))
 			)
 			for (const event of ["add", "change", "unlink", "addDir", "unlinkDir"]) {
 				server.watcher.on(event, () => {

@@ -113,3 +113,101 @@ it("lists and loads published presets, replying before the workspace is replaced
 	remove()
 	expect(registry.list().some((command) => command.id.startsWith("presets."))).toBe(false)
 })
+
+it("reads, validates, applies workspace setups and builds parts URLs", async () => {
+	vi.useFakeTimers()
+	const registry = new CommandRegistry()
+	const applied: any[] = []
+	const snapshot = {
+		format: "harmoneasy-preset",
+		version: 1,
+		name: "Current workspace",
+		description: "Live snapshot",
+		clock: { bpm: 110, swing: 0, divisions: 24, bars: 4 },
+		midiControls: { enabled: true, bindings: [] },
+		workspace: {
+			version: 2,
+			activeChainId: "main",
+			devices: [
+				{
+					id: "remote",
+					direction: "input",
+					definition: {
+						factory: "input",
+						type: "protocol",
+						options: { acceptUnpaired: true }
+					}
+				},
+				{
+					id: "synth",
+					direction: "output",
+					definition: { factory: "output", type: "moog" }
+				}
+			],
+			chains: [
+				{
+					id: "main",
+					options: { name: "Main", active: true },
+					inputs: ["remote"],
+					outputs: ["synth"],
+					transformers: "[]"
+				}
+			]
+		}
+	}
+	const remove = registerApplicationCommands(
+		{
+			getTransport: () => ({ bpm: 110, running: false, clockSource: "internal" }),
+			canSetTempo: () => true,
+			setTempo: () => {},
+			transport: async () => {},
+			panic: () => {},
+			presets: async () => [],
+			loadPreset: async () => {},
+			getWorkspace: () => snapshot,
+			applySetup: async (page) => {
+				applied.push(page)
+			},
+			buildUrl: (options, source) =>
+				`https://example.test/${source ? `${source}/` : ""}parts/v1/?${new URLSearchParams(
+					Object.entries(options).flatMap(([k, v]) =>
+						Array.isArray(v) ? v.map((item) => [k, item]) : [[k, v]]
+					)
+				).toString()}`
+		},
+		registry
+	)
+	expect(registry.listBundles().map((bundle) => bundle.id)).toContain("org.audiobus.workspace")
+	expect(await registry.call("workspace.get")).toEqual(snapshot)
+	await expect(
+		registry.call("workspace.applySetup", { setup: "{bad json" })
+	).rejects.toMatchObject({ code: "invalid_params" })
+	await expect(
+		registry.call("workspace.applySetup", { setup: JSON.stringify({ format: "wrong" }) })
+	).rejects.toMatchObject({ code: "invalid_params" })
+	expect(
+		await registry.call("workspace.applySetup", { setup: JSON.stringify(snapshot) })
+	).toEqual({
+		name: "Current workspace",
+		chains: 1,
+		devices: 2,
+		remote: true
+	})
+	expect(applied).toHaveLength(0)
+	await vi.advanceTimersByTimeAsync(0)
+	expect(applied).toHaveLength(1)
+	expect(applied[0].name).toBe("Current workspace")
+	expect(
+		await registry.call("workspace.buildUrl", {
+			options: JSON.stringify({ outputs: ["moog", "notation"], bpm: "120" }),
+			source: "presets/songs/ode-to-joy"
+		})
+	).toEqual({
+		url: "https://example.test/presets/songs/ode-to-joy/parts/v1/?outputs=moog&outputs=notation&bpm=120"
+	})
+	await expect(
+		registry.call("workspace.buildUrl", { options: JSON.stringify({ bpm: 120 }) })
+	).rejects.toMatchObject({ code: "invalid_params" })
+	remove()
+	expect(registry.list().some((command) => command.id.startsWith("workspace."))).toBe(false)
+})
