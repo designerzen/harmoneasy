@@ -1,0 +1,1048 @@
+{
+	"name": "flue",
+	"filename": "flue.dsp",
+	"version": "0.10.0",
+	"compile_options": "-lang wasm -double",
+	"library_list": ["dsp/pipeorgan.lib","/usr/local/share/faust/basics.lib","/usr/local/share/faust/aanl.lib","/usr/local/share/faust/maths.lib","/usr/local/share/faust/platform.lib","/usr/local/share/faust/interpolators.lib","/usr/local/share/faust/oscillators.lib","/usr/local/share/faust/filters.lib","/usr/local/share/faust/signals.lib","/usr/local/share/faust/routes.lib"],
+	"include_pathnames": ["dsp","/usr/local/share/faust","/usr/share/faust"],
+	"size": 150456,
+	"inputs": 1,
+	"outputs": 2,
+	"sr_index": 0,
+	"meta": [ 
+		{ "aanl.lib/clip:deprecated": "internal helper, renamed _clip" },
+		{ "aanl.lib/name": "Faust Antialiased Nonlinearities" },
+		{ "aanl.lib/version": "1.6.2" },
+		{ "author": "Grame, after VibeOrgan by Pemace Electro" },
+		{ "basics.lib/name": "Faust Basic Element Library" },
+		{ "basics.lib/version": "1.23.10" },
+		{ "compile_options": "-lang wasm -double" },
+		{ "filename": "flue.dsp" },
+		{ "filters.lib/_tanhalf:author": "Julius O. Smith III" },
+		{ "filters.lib/_tanhalf:license": "MIT" },
+		{ "filters.lib/fir:author": "Julius O. Smith III" },
+		{ "filters.lib/fir:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>" },
+		{ "filters.lib/fir:license": "LicenseRef-STK-4.3" },
+		{ "filters.lib/highpass:author": "Julius O. Smith III" },
+		{ "filters.lib/highpass:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>" },
+		{ "filters.lib/highpass:license": "LicenseRef-STK-4.3" },
+		{ "filters.lib/iir:author": "Julius O. Smith III" },
+		{ "filters.lib/iir:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>" },
+		{ "filters.lib/iir:license": "LicenseRef-STK-4.3" },
+		{ "filters.lib/lowpass0_highpass1:author": "Julius O. Smith III" },
+		{ "filters.lib/lowpass0_highpass1:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>" },
+		{ "filters.lib/lowpass0_highpass1:license": "LicenseRef-STK-4.3" },
+		{ "filters.lib/lowpass:author": "Julius O. Smith III" },
+		{ "filters.lib/lowpass:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>" },
+		{ "filters.lib/lowpass:license": "LicenseRef-STK-4.3" },
+		{ "filters.lib/name": "Faust Filters Library" },
+		{ "filters.lib/svf:author": "Oleg Nesterov" },
+		{ "filters.lib/svf:copyright": "Copyright (C) 2020 Oleg Nesterov <oleg@redhat.com>" },
+		{ "filters.lib/svf:license": "LicenseRef-STK-4.3" },
+		{ "filters.lib/tf1s:author": "Julius O. Smith III" },
+		{ "filters.lib/tf1s:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>" },
+		{ "filters.lib/tf1s:license": "LicenseRef-STK-4.3" },
+		{ "filters.lib/tf2:author": "Julius O. Smith III" },
+		{ "filters.lib/tf2:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>" },
+		{ "filters.lib/tf2:license": "LicenseRef-STK-4.3" },
+		{ "filters.lib/tf2s_df:author": "Julius O. Smith III" },
+		{ "filters.lib/tf2s_df:copyright": "Copyright (C) 2003-2019 by Julius O. Smith III <jos@ccrma.stanford.edu>" },
+		{ "filters.lib/tf2s_df:license": "LicenseRef-STK-4.3" },
+		{ "filters.lib/version": "1.13.7" },
+		{ "interpolators.lib/lagrangeCoeffs:author": "Dario Sanfilippo" },
+		{ "interpolators.lib/lagrangeCoeffs:copyright": "Copyright (C) 2021 Dario Sanfilippo     <sanfilippo.dario@gmail.com>" },
+		{ "interpolators.lib/lagrangeCoeffs:license": "MIT" },
+		{ "interpolators.lib/name": "Faust Interpolator Library" },
+		{ "interpolators.lib/version": "1.7.0" },
+		{ "license": "GPL-3.0-only" },
+		{ "maths.lib/author": "GRAME" },
+		{ "maths.lib/copyright": "GRAME" },
+		{ "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception" },
+		{ "maths.lib/name": "Faust Math Library" },
+		{ "maths.lib/version": "2.9.6" },
+		{ "name": "flue" },
+		{ "oscillators.lib/name": "Faust Oscillator Library" },
+		{ "oscillators.lib/version": "1.9.6" },
+		{ "pipeorgan.lib/author": "Grame, after VibeOrgan by Pemace Electro" },
+		{ "pipeorgan.lib/copyright": "Copyright (C) 2026 Pemace Electro (VibeOrgan), Grame (Faust port)" },
+		{ "pipeorgan.lib/fastTanh:author": "Grame, after VibeOrgan by Pemace Electro" },
+		{ "pipeorgan.lib/fastTanh:license": "GPL-3.0-only" },
+		{ "pipeorgan.lib/flueOversampling:author": "Grame, after VibeOrgan by Pemace Electro" },
+		{ "pipeorgan.lib/flueOversampling:license": "GPL-3.0-only" },
+		{ "pipeorgan.lib/fluePipe:author": "Grame, after VibeOrgan by Pemace Electro" },
+		{ "pipeorgan.lib/fluePipe:license": "GPL-3.0-only" },
+		{ "pipeorgan.lib/fluePipe_ui:author": "Grame, after VibeOrgan by Pemace Electro" },
+		{ "pipeorgan.lib/fluePipe_ui:license": "GPL-3.0-only" },
+		{ "pipeorgan.lib/license": "GPL-3.0-only" },
+		{ "pipeorgan.lib/name": "Pipe organ library" },
+		{ "pipeorgan.lib/version": "0.5.2" },
+		{ "platform.lib/name": "Generic Platform Library" },
+		{ "platform.lib/version": "1.3.2" },
+		{ "routes.lib/name": "Faust Signal Routing Library" },
+		{ "routes.lib/version": "1.4.1" },
+		{ "signals.lib/name": "Faust Routing Library" },
+		{ "signals.lib/version": "1.8.3" }
+	],
+	"ui": [ 
+		{
+			"type": "hgroup",
+			"label": "Flue pipe",
+			"items": [ 
+				{
+					"type": "vgroup",
+					"label": "Pipe",
+					"meta": [
+						{ "0": "" }
+					],
+					"items": [ 
+						{
+							"type": "nentry",
+							"label": "freq",
+							"varname": "fEntry1",
+							"shortname": "freq",
+							"address": "/Flue_pipe/Pipe/freq",
+							"index": 16,
+							"meta": [
+								{ "0": "" },
+								{ "unit": "Hz" }
+							],
+							"init": 261.6255653,
+							"min": 20,
+							"max": 21600,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "gain",
+							"varname": "fEntry56",
+							"shortname": "gain",
+							"address": "/Flue_pipe/Pipe/gain",
+							"index": 496,
+							"meta": [
+								{ "1": "" }
+							],
+							"init": 0.5,
+							"min": 0,
+							"max": 65536,
+							"step": 0.0001
+						},
+						{
+							"type": "button",
+							"label": "gate",
+							"varname": "fButton0",
+							"shortname": "gate",
+							"address": "/Flue_pipe/Pipe/gate",
+							"index": 416,
+							"meta": [
+								{ "2": "" }
+							]
+						},
+						{
+							"type": "nentry",
+							"label": "seed",
+							"varname": "fEntry38",
+							"shortname": "seed",
+							"address": "/Flue_pipe/Pipe/seed",
+							"index": 512,
+							"meta": [
+								{ "3": "" }
+							],
+							"init": 12345,
+							"min": -2147483648,
+							"max": 2147483647,
+							"step": 1
+						},
+						{
+							"type": "nentry",
+							"label": "pan",
+							"varname": "fEntry57",
+							"shortname": "pan",
+							"address": "/Flue_pipe/Pipe/pan",
+							"index": 504,
+							"meta": [
+								{ "4": "" },
+								{ "unit": "rad" }
+							],
+							"init": 0,
+							"min": -0.7853981634,
+							"max": 0.7853981634,
+							"step": 0.0001
+						},
+						{
+							"type": "hbargraph",
+							"label": "alive",
+							"varname": "fHbargraph58",
+							"shortname": "alive",
+							"address": "/Flue_pipe/Pipe/alive",
+							"index": 1744,
+							"meta": [
+								{ "6": "" }
+							],
+							"min": 0,
+							"max": 1
+						}
+					]
+				},
+				{
+					"type": "vgroup",
+					"label": "Wind",
+					"meta": [
+						{ "1": "" }
+					],
+					"items": [ 
+						{
+							"type": "nentry",
+							"label": "pressure",
+							"varname": "fEntry6",
+							"shortname": "pressure",
+							"address": "/Flue_pipe/Wind/pressure",
+							"index": 232,
+							"meta": [
+								{ "0": "" }
+							],
+							"init": 0.67,
+							"min": 0,
+							"max": 4,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "windAttack",
+							"varname": "fEntry19",
+							"shortname": "windAttack",
+							"address": "/Flue_pipe/Wind/windAttack",
+							"index": 144,
+							"meta": [
+								{ "1": "" }
+							],
+							"init": 2.8,
+							"min": 0.02,
+							"max": 50,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "windDecay",
+							"varname": "fEntry20",
+							"shortname": "windDecay",
+							"address": "/Flue_pipe/Wind/windDecay",
+							"index": 160,
+							"meta": [
+								{ "2": "" }
+							],
+							"init": 1,
+							"min": 0.02,
+							"max": 50,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "windSustain",
+							"varname": "fEntry21",
+							"shortname": "windSustain",
+							"address": "/Flue_pipe/Wind/windSustain",
+							"index": 152,
+							"meta": [
+								{ "3": "" }
+							],
+							"init": 0.95,
+							"min": 0,
+							"max": 1,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "windRelease",
+							"varname": "fEntry22",
+							"shortname": "windRelease",
+							"address": "/Flue_pipe/Wind/windRelease",
+							"index": 168,
+							"meta": [
+								{ "4": "" }
+							],
+							"init": 1,
+							"min": 0.02,
+							"max": 50,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "foot_pressure_rise",
+							"varname": "fEntry32",
+							"shortname": "foot_pressure_rise",
+							"address": "/Flue_pipe/Wind/foot_pressure_rise",
+							"index": 328,
+							"meta": [
+								{ "5": "" },
+								{ "unit": "ms" }
+							],
+							"init": 4,
+							"min": 0.2,
+							"max": 200,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "wander_depth",
+							"varname": "fEntry40",
+							"shortname": "wander_depth",
+							"address": "/Flue_pipe/Wind/wander_depth",
+							"index": 384,
+							"meta": [
+								{ "6": "" }
+							],
+							"init": 0.004,
+							"min": 0,
+							"max": 0.05,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "wander_rate_hz",
+							"varname": "fEntry41",
+							"shortname": "wander_rate_hz",
+							"address": "/Flue_pipe/Wind/wander_rate_hz",
+							"index": 448,
+							"meta": [
+								{ "7": "" },
+								{ "unit": "Hz" }
+							],
+							"init": 1.3,
+							"min": 0.05,
+							"max": 20,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "wind_sensitivity",
+							"varname": "fEntry39",
+							"shortname": "wind_sensitivity",
+							"address": "/Flue_pipe/Wind/wind_sensitivity",
+							"index": 376,
+							"meta": [
+								{ "8": "" }
+							],
+							"init": 1,
+							"min": 0,
+							"max": 2,
+							"step": 0.0001
+						}
+					]
+				},
+				{
+					"type": "vgroup",
+					"label": "Mouth",
+					"meta": [
+						{ "2": "" }
+					],
+					"items": [ 
+						{
+							"type": "nentry",
+							"label": "jetRatio",
+							"varname": "fEntry7",
+							"shortname": "jetRatio",
+							"address": "/Flue_pipe/Mouth/jetRatio",
+							"index": 264,
+							"meta": [
+								{ "0": "" }
+							],
+							"init": 0.42,
+							"min": 0.01,
+							"max": 2.5,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "turbulence",
+							"varname": "fEntry43",
+							"shortname": "turbulence",
+							"address": "/Flue_pipe/Mouth/turbulence",
+							"index": 400,
+							"meta": [
+								{ "10": "" }
+							],
+							"init": 0.1,
+							"min": 0,
+							"max": 1,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "speaking_mode",
+							"varname": "fEntry37",
+							"shortname": "speaking_mode",
+							"address": "/Flue_pipe/Mouth/speaking_mode",
+							"index": 248,
+							"meta": [
+								{ "11": "" }
+							],
+							"init": 1,
+							"min": 1,
+							"max": 3,
+							"step": 1
+						},
+						{
+							"type": "nentry",
+							"label": "mouth_tone_periods",
+							"varname": "fEntry35",
+							"shortname": "mouth_tone_periods",
+							"address": "/Flue_pipe/Mouth/mouth_tone_periods",
+							"index": 352,
+							"meta": [
+								{ "12": "" }
+							],
+							"init": 14,
+							"min": 0,
+							"max": 100,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "tone_gain",
+							"varname": "fEntry3",
+							"shortname": "tone_gain",
+							"address": "/Flue_pipe/Mouth/tone_gain",
+							"index": 336,
+							"meta": [
+								{ "13": "" }
+							],
+							"init": 0,
+							"min": 0,
+							"max": 1000000000,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "tone_limit",
+							"varname": "fEntry4",
+							"shortname": "tone_limit",
+							"address": "/Flue_pipe/Mouth/tone_limit",
+							"index": 344,
+							"meta": [
+								{ "14": "" }
+							],
+							"init": 0,
+							"min": 0,
+							"max": 1000000000,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "jetOffset",
+							"varname": "fEntry8",
+							"shortname": "jetOffset",
+							"address": "/Flue_pipe/Mouth/jetOffset",
+							"index": 272,
+							"meta": [
+								{ "1": "" },
+								{ "unit": "ms" }
+							],
+							"init": 0,
+							"min": -10,
+							"max": 10,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "jet_height",
+							"varname": "fEntry27",
+							"shortname": "jet_height",
+							"address": "/Flue_pipe/Mouth/jet_height",
+							"index": 296,
+							"meta": [
+								{ "2": "" }
+							],
+							"init": 0.35,
+							"min": 0.05,
+							"max": 1,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "cut_up",
+							"varname": "fEntry28",
+							"shortname": "cut_up",
+							"address": "/Flue_pipe/Mouth/cut_up",
+							"index": 240,
+							"meta": [
+								{ "3": "" }
+							],
+							"init": 0.7,
+							"min": 0.2,
+							"max": 3,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "cut_up_slope",
+							"varname": "fEntry36",
+							"shortname": "cut_up_slope",
+							"address": "/Flue_pipe/Mouth/cut_up_slope",
+							"index": 256,
+							"meta": [
+								{ "4": "" }
+							],
+							"init": 0,
+							"min": -0.5,
+							"max": 0.5,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "labium_offset",
+							"varname": "fEntry29",
+							"shortname": "labium_offset",
+							"address": "/Flue_pipe/Mouth/labium_offset",
+							"index": 304,
+							"meta": [
+								{ "5": "" }
+							],
+							"init": 0.1,
+							"min": -1,
+							"max": 1,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "jet_convection",
+							"varname": "fEntry30",
+							"shortname": "jet_convection",
+							"address": "/Flue_pipe/Mouth/jet_convection",
+							"index": 280,
+							"meta": [
+								{ "6": "" }
+							],
+							"init": 0.5,
+							"min": 0.2,
+							"max": 0.7,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "jet_growth",
+							"varname": "fEntry31",
+							"shortname": "jet_growth",
+							"address": "/Flue_pipe/Mouth/jet_growth",
+							"index": 288,
+							"meta": [
+								{ "7": "" }
+							],
+							"init": 0.5,
+							"min": 0.05,
+							"max": 1,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "mouth_width",
+							"varname": "fEntry34",
+							"shortname": "mouth_width",
+							"address": "/Flue_pipe/Mouth/mouth_width",
+							"index": 312,
+							"meta": [
+								{ "8": "" }
+							],
+							"init": 0.25,
+							"min": 0.1,
+							"max": 0.4,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "mouth_loss",
+							"varname": "fEntry33",
+							"shortname": "mouth_loss",
+							"address": "/Flue_pipe/Mouth/mouth_loss",
+							"index": 320,
+							"meta": [
+								{ "9": "" }
+							],
+							"init": 2.8,
+							"min": 0,
+							"max": 10,
+							"step": 0.0001
+						}
+					]
+				},
+				{
+					"type": "vgroup",
+					"label": "Chiff",
+					"meta": [
+						{ "3": "" }
+					],
+					"items": [ 
+						{
+							"type": "nentry",
+							"label": "noiseAttack",
+							"varname": "fEntry16",
+							"shortname": "noiseAttack",
+							"address": "/Flue_pipe/Chiff/noiseAttack",
+							"index": 184,
+							"meta": [
+								{ "0": "" }
+							],
+							"init": 0.448807382,
+							"min": 0,
+							"max": 4,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "noiseSustain",
+							"varname": "fEntry17",
+							"shortname": "noiseSustain",
+							"address": "/Flue_pipe/Chiff/noiseSustain",
+							"index": 216,
+							"meta": [
+								{ "1": "" }
+							],
+							"init": 0.0623875657,
+							"min": 0,
+							"max": 1,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "excitationScale",
+							"varname": "fEntry18",
+							"shortname": "excitationScale",
+							"address": "/Flue_pipe/Chiff/excitationScale",
+							"index": 368,
+							"meta": [
+								{ "2": "" }
+							],
+							"init": 0.33,
+							"min": 0,
+							"max": 2,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "excCutoff",
+							"varname": "fEntry13",
+							"shortname": "excCutoff",
+							"address": "/Flue_pipe/Chiff/excCutoff",
+							"index": 464,
+							"meta": [
+								{ "3": "" },
+								{ "unit": "Hz" }
+							],
+							"init": 327.031957,
+							"min": 20,
+							"max": 20000,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "chiffAttack",
+							"varname": "fEntry23",
+							"shortname": "chiffAttack",
+							"address": "/Flue_pipe/Chiff/chiffAttack",
+							"index": 176,
+							"meta": [
+								{ "4": "" }
+							],
+							"init": 1,
+							"min": 0.02,
+							"max": 50,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "chiffDecay",
+							"varname": "fEntry24",
+							"shortname": "chiffDecay",
+							"address": "/Flue_pipe/Chiff/chiffDecay",
+							"index": 200,
+							"meta": [
+								{ "5": "" },
+								{ "unit": "s" }
+							],
+							"init": 0.1,
+							"min": 0.001,
+							"max": 2,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "chiffRelease",
+							"varname": "fEntry25",
+							"shortname": "chiffRelease",
+							"address": "/Flue_pipe/Chiff/chiffRelease",
+							"index": 224,
+							"meta": [
+								{ "6": "" }
+							],
+							"init": 1,
+							"min": 0.02,
+							"max": 50,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "chiff_periods",
+							"varname": "fEntry26",
+							"shortname": "chiff_periods",
+							"address": "/Flue_pipe/Chiff/chiff_periods",
+							"index": 208,
+							"meta": [
+								{ "7": "" }
+							],
+							"init": 20,
+							"min": 0,
+							"max": 200,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "chiff_db",
+							"varname": "fEntry5",
+							"shortname": "chiff_db",
+							"address": "/Flue_pipe/Chiff/chiff_db",
+							"index": 192,
+							"meta": [
+								{ "8": "" },
+								{ "unit": "dB" }
+							],
+							"init": 0,
+							"min": -12,
+							"max": 12,
+							"step": 0.0001
+						}
+					]
+				},
+				{
+					"type": "vgroup",
+					"label": "Bore",
+					"meta": [
+						{ "4": "" }
+					],
+					"items": [ 
+						{
+							"type": "nentry",
+							"label": "bore",
+							"varname": "fEntry2",
+							"shortname": "bore",
+							"address": "/Flue_pipe/Bore/bore",
+							"index": 360,
+							"meta": [
+								{ "0": "" },
+								{ "unit": "ms" }
+							],
+							"init": 7,
+							"min": 0,
+							"max": 80,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "lengthRatio",
+							"varname": "fEntry9",
+							"shortname": "lengthRatio",
+							"address": "/Flue_pipe/Bore/lengthRatio",
+							"index": 48,
+							"meta": [
+								{ "1": "" }
+							],
+							"init": 0.47,
+							"min": 0.01,
+							"max": 10,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "closed",
+							"varname": "fEntry10",
+							"shortname": "closed",
+							"address": "/Flue_pipe/Bore/closed",
+							"index": 24,
+							"meta": [
+								{ "2": "" }
+							],
+							"init": 0,
+							"min": 0,
+							"max": 1,
+							"step": 1
+						},
+						{
+							"type": "nentry",
+							"label": "boreDiameter",
+							"varname": "fEntry11",
+							"shortname": "boreDiameter",
+							"address": "/Flue_pipe/Bore/boreDiameter",
+							"index": 40,
+							"meta": [
+								{ "3": "" },
+								{ "unit": "mm" }
+							],
+							"init": 67.0603219,
+							"min": 0.1,
+							"max": 1200,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "boreTaper",
+							"varname": "fEntry12",
+							"shortname": "boreTaper",
+							"address": "/Flue_pipe/Bore/boreTaper",
+							"index": 32,
+							"meta": [
+								{ "4": "" }
+							],
+							"init": 1,
+							"min": 0.05,
+							"max": 20,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "node_hole",
+							"varname": "fEntry42",
+							"shortname": "node_hole",
+							"address": "/Flue_pipe/Bore/node_hole",
+							"index": 392,
+							"meta": [
+								{ "5": "" }
+							],
+							"init": 0,
+							"min": 0,
+							"max": 0.5,
+							"step": 0.0001
+						}
+					]
+				},
+				{
+					"type": "vgroup",
+					"label": "Voicing",
+					"meta": [
+						{ "5": "" }
+					],
+					"items": [ 
+						{
+							"type": "nentry",
+							"label": "outputLevel",
+							"varname": "fEntry44",
+							"shortname": "outputLevel",
+							"address": "/Flue_pipe/Voicing/outputLevel",
+							"index": 408,
+							"meta": [
+								{ "0": "" }
+							],
+							"init": 0.221787816,
+							"min": 0,
+							"max": 4,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "formant_hz",
+							"varname": "fEntry52",
+							"shortname": "formant_hz",
+							"address": "/Flue_pipe/Voicing/formant_hz",
+							"index": 112,
+							"meta": [
+								{ "10": "" },
+								{ "unit": "Hz" }
+							],
+							"init": 0,
+							"min": 0,
+							"max": 8000,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "formant_slope",
+							"varname": "fEntry53",
+							"shortname": "formant_slope",
+							"address": "/Flue_pipe/Voicing/formant_slope",
+							"index": 120,
+							"meta": [
+								{ "11": "" }
+							],
+							"init": 0,
+							"min": 0,
+							"max": 1,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "formant_gain_db",
+							"varname": "fEntry54",
+							"shortname": "formant_gain_db",
+							"address": "/Flue_pipe/Voicing/formant_gain_db",
+							"index": 136,
+							"meta": [
+								{ "12": "" },
+								{ "unit": "dB" }
+							],
+							"init": 0,
+							"min": -24,
+							"max": 24,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "formant_q",
+							"varname": "fEntry55",
+							"shortname": "formant_q",
+							"address": "/Flue_pipe/Voicing/formant_q",
+							"index": 128,
+							"meta": [
+								{ "13": "" }
+							],
+							"init": 4,
+							"min": 0.5,
+							"max": 20,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "outputHighpass",
+							"varname": "fEntry14",
+							"shortname": "outputHighpass",
+							"address": "/Flue_pipe/Voicing/outputHighpass",
+							"index": 472,
+							"meta": [
+								{ "1": "" },
+								{ "unit": "Hz" }
+							],
+							"init": 20,
+							"min": 1,
+							"max": 1000,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "radiationCutoff",
+							"varname": "fEntry15",
+							"shortname": "radiationCutoff",
+							"address": "/Flue_pipe/Voicing/radiationCutoff",
+							"index": 424,
+							"meta": [
+								{ "2": "" },
+								{ "unit": "Hz" }
+							],
+							"init": 6500,
+							"min": 50,
+							"max": 24000,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "harmonic2Gain",
+							"varname": "fEntry45",
+							"shortname": "harmonic2Gain",
+							"address": "/Flue_pipe/Voicing/harmonic2Gain",
+							"index": 56,
+							"meta": [
+								{ "3": "" },
+								{ "unit": "dB" }
+							],
+							"init": 16.098,
+							"min": -48,
+							"max": 48,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "harmonic3Gain",
+							"varname": "fEntry46",
+							"shortname": "harmonic3Gain",
+							"address": "/Flue_pipe/Voicing/harmonic3Gain",
+							"index": 64,
+							"meta": [
+								{ "4": "" },
+								{ "unit": "dB" }
+							],
+							"init": -5.57,
+							"min": -48,
+							"max": 48,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "harmonic4Gain",
+							"varname": "fEntry47",
+							"shortname": "harmonic4Gain",
+							"address": "/Flue_pipe/Voicing/harmonic4Gain",
+							"index": 72,
+							"meta": [
+								{ "5": "" },
+								{ "unit": "dB" }
+							],
+							"init": 4.133,
+							"min": -48,
+							"max": 48,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "harmonic5Gain",
+							"varname": "fEntry48",
+							"shortname": "harmonic5Gain",
+							"address": "/Flue_pipe/Voicing/harmonic5Gain",
+							"index": 80,
+							"meta": [
+								{ "6": "" },
+								{ "unit": "dB" }
+							],
+							"init": -5.002,
+							"min": -48,
+							"max": 48,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "harmonic6Gain",
+							"varname": "fEntry49",
+							"shortname": "harmonic6Gain",
+							"address": "/Flue_pipe/Voicing/harmonic6Gain",
+							"index": 88,
+							"meta": [
+								{ "7": "" },
+								{ "unit": "dB" }
+							],
+							"init": -2.256,
+							"min": -48,
+							"max": 48,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "harmonic7Gain",
+							"varname": "fEntry50",
+							"shortname": "harmonic7Gain",
+							"address": "/Flue_pipe/Voicing/harmonic7Gain",
+							"index": 96,
+							"meta": [
+								{ "8": "" },
+								{ "unit": "dB" }
+							],
+							"init": -3.693,
+							"min": -48,
+							"max": 48,
+							"step": 0.0001
+						},
+						{
+							"type": "nentry",
+							"label": "harmonic8Gain",
+							"varname": "fEntry51",
+							"shortname": "harmonic8Gain",
+							"address": "/Flue_pipe/Voicing/harmonic8Gain",
+							"index": 104,
+							"meta": [
+								{ "9": "" },
+								{ "unit": "dB" }
+							],
+							"init": -6.846,
+							"min": -48,
+							"max": 48,
+							"step": 0.0001
+						}
+					]
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,186 @@
+{
+	"name": "Fork Lift cabinet",
+	"filename": "cabinet.dsp",
+	"version": "0.10.0",
+	"compile_options": "-lang wasm -double",
+	"library_list": ["dsp/forklift.lib","/usr/local/share/faust/basics.lib","/usr/local/share/faust/maths.lib","/usr/local/share/faust/platform.lib","/usr/local/share/faust/aanl.lib","/usr/local/share/faust/filters.lib","/usr/local/share/faust/signals.lib","/usr/local/share/faust/routes.lib"],
+	"include_pathnames": ["dsp","/usr/local/share/faust","/usr/share/faust"],
+	"size": 2280,
+	"inputs": 3,
+	"outputs": 2,
+	"sr_index": 0,
+	"meta": [ 
+		{ "aanl.lib/clip:deprecated": "internal helper, renamed _clip" },
+		{ "aanl.lib/name": "Faust Antialiased Nonlinearities" },
+		{ "aanl.lib/version": "1.6.2" },
+		{ "author": "Grame, after Frodhes by Leonardo Mirabal and its JSFX port by chmaha" },
+		{ "basics.lib/name": "Faust Basic Element Library" },
+		{ "basics.lib/version": "1.23.10" },
+		{ "compile_options": "-lang wasm -double" },
+		{ "filename": "cabinet.dsp" },
+		{ "filters.lib/name": "Faust Filters Library" },
+		{ "filters.lib/svf:author": "Oleg Nesterov" },
+		{ "filters.lib/svf:copyright": "Copyright (C) 2020 Oleg Nesterov <oleg@redhat.com>" },
+		{ "filters.lib/svf:license": "LicenseRef-STK-4.3" },
+		{ "filters.lib/version": "1.13.7" },
+		{ "forklift.lib/author": "Grame, after Frodhes by Leonardo Mirabal and its JSFX port by chmaha" },
+		{ "forklift.lib/body:author": "Grame, after Frodhes by Leonardo Mirabal and its JSFX port by chmaha" },
+		{ "forklift.lib/body:license": "GPL-3.0-only" },
+		{ "forklift.lib/cabinet:author": "Grame, after Frodhes by Leonardo Mirabal and its JSFX port by chmaha" },
+		{ "forklift.lib/cabinet:license": "GPL-3.0-only" },
+		{ "forklift.lib/copyright": "Copyright (C) 2026 Leonardo Mirabal (Frodhes), chmaha (JSFX port), Grame (Faust port)" },
+		{ "forklift.lib/license": "GPL-3.0-only" },
+		{ "forklift.lib/name": "Fork Lift library" },
+		{ "forklift.lib/pedalNoise:author": "Grame, after Frodhes by Leonardo Mirabal and its JSFX port by chmaha" },
+		{ "forklift.lib/pedalNoise:license": "GPL-3.0-only" },
+		{ "forklift.lib/version": "0.5.0" },
+		{ "forklift.lib/vibrato:author": "Grame, after Frodhes by Leonardo Mirabal and its JSFX port by chmaha" },
+		{ "forklift.lib/vibrato:license": "GPL-3.0-only" },
+		{ "license": "GPL-3.0-only" },
+		{ "maths.lib/author": "GRAME" },
+		{ "maths.lib/copyright": "GRAME" },
+		{ "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception" },
+		{ "maths.lib/name": "Faust Math Library" },
+		{ "maths.lib/version": "2.9.6" },
+		{ "name": "Fork Lift cabinet" },
+		{ "platform.lib/name": "Generic Platform Library" },
+		{ "platform.lib/version": "1.3.2" },
+		{ "routes.lib/name": "Faust Signal Routing Library" },
+		{ "routes.lib/version": "1.4.1" },
+		{ "signals.lib/name": "Faust Routing Library" },
+		{ "signals.lib/version": "1.8.3" },
+		{ "version": "0.5.0" }
+	],
+	"ui": [ 
+		{
+			"type": "vgroup",
+			"label": "Fork Lift cabinet",
+			"items": [ 
+				{
+					"type": "nentry",
+					"label": "Type",
+					"varname": "fEntry2",
+					"shortname": "Type",
+					"address": "/Fork_Lift_cabinet/Type",
+					"index": 32,
+					"meta": [
+						{ "0": "" },
+						{ "style": "menu{'Stage':0;'Suitcase':1;'Early Felt':2;'Bell Dyno':3}" }
+					],
+					"init": 0,
+					"min": 0,
+					"max": 3,
+					"step": 1
+				},
+				{
+					"type": "hslider",
+					"label": "Noise",
+					"varname": "fHslider1",
+					"shortname": "Noise",
+					"address": "/Fork_Lift_cabinet/Noise",
+					"index": 40,
+					"meta": [
+						{ "1": "" }
+					],
+					"init": 48,
+					"min": 0,
+					"max": 127,
+					"step": 1
+				},
+				{
+					"type": "hslider",
+					"label": "pedal",
+					"varname": "fHslider0",
+					"shortname": "pedal",
+					"address": "/Fork_Lift_cabinet/pedal",
+					"index": 104,
+					"meta": [
+						{ "2": "" },
+						{ "midi": "ctrl 64" }
+					],
+					"init": 0,
+					"min": 0,
+					"max": 1,
+					"step": 0.01
+				},
+				{
+					"type": "nentry",
+					"label": "Vibrato",
+					"varname": "fEntry3",
+					"shortname": "Vibrato",
+					"address": "/Fork_Lift_cabinet/Vibrato",
+					"index": 408,
+					"meta": [
+						{ "3": "" },
+						{ "style": "menu{'Off':0;'Pan':1;'Tremolo':2}" }
+					],
+					"init": 0,
+					"min": 0,
+					"max": 2,
+					"step": 1
+				},
+				{
+					"type": "hslider",
+					"label": "Vibrato Depth",
+					"varname": "fHslider4",
+					"shortname": "Vibrato_Depth",
+					"address": "/Fork_Lift_cabinet/Vibrato_Depth",
+					"index": 24,
+					"meta": [
+						{ "4": "" }
+					],
+					"init": 64,
+					"min": 0,
+					"max": 127,
+					"step": 1
+				},
+				{
+					"type": "hslider",
+					"label": "Vibrato Rate",
+					"varname": "fHslider5",
+					"shortname": "Vibrato_Rate",
+					"address": "/Fork_Lift_cabinet/Vibrato_Rate",
+					"index": 16,
+					"meta": [
+						{ "5": "" }
+					],
+					"init": 90,
+					"min": 0,
+					"max": 127,
+					"step": 1
+				},
+				{
+					"type": "hslider",
+					"label": "Vibrato Shape",
+					"varname": "fHslider6",
+					"shortname": "Vibrato_Shape",
+					"address": "/Fork_Lift_cabinet/Vibrato_Shape",
+					"index": 8,
+					"meta": [
+						{ "6": "" }
+					],
+					"init": 0,
+					"min": 0,
+					"max": 127,
+					"step": 1
+				},
+				{
+					"type": "hslider",
+					"label": "Volume",
+					"varname": "fHslider7",
+					"shortname": "Volume",
+					"address": "/Fork_Lift_cabinet/Volume",
+					"index": 72,
+					"meta": [
+						{ "7": "" },
+						{ "unit": "dB" }
+					],
+					"init": 0,
+					"min": -12,
+					"max": 12,
+					"step": 0.1
+				}
+			]
+		}
+	]
+}

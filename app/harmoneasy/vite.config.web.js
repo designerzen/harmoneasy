@@ -1,3 +1,4 @@
+import { faustLocalPlugin } from "./scripts/faust-local.js"
 import { defineConfig } from "vite"
 import { xrDawFilesPlugin } from "./scripts/xr-daw-files.js"
 import { crossOriginIsolationPlugin } from "audiobus/io/cross-origin-files.js"
@@ -65,6 +66,7 @@ const webNativeAddonPlugin = {
 
 export default defineConfig({
 	plugins: [
+		faustLocalPlugin(),
 		xrDawFilesPlugin(),
 		buildVersionPlugin(),
 		webNativeAddonPlugin,

@@ -345,6 +345,9 @@ export async function agentDocumentationAssets(base = "/") {
 			if (kind === "output" && ["pink-trombone", "voice-workshop", "chimera"].includes(id)) {
 				path = resolve(repository, `packages/audiobus-output-${id}/output-${id}.ts`)
 			}
+			if (kind === "output" && id.startsWith("faust:")) {
+				path = resolve(repository, audioBus + "io/output-factory.ts")
+			}
 			if (kind === "output" && id === "aquarium") {
 				path = resolve(
 					repository,
@@ -376,6 +379,11 @@ export async function agentDocumentationAssets(base = "/") {
 			const source = await sourceUrl(path)
 			const text = assets.get(source.slice(base.length))
 			const relatedSources = {}
+			if (kind === "output" && id.startsWith("faust:")) {
+				relatedSources.faust = await sourceUrl(
+					resolve(repository, "app/harmoneasy/source/libs/faust-outputs.ts")
+				)
+			}
 			for (const match of text.matchAll(
 				/\bimport\s+(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/g
 			)) {

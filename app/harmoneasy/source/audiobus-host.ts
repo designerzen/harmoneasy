@@ -1,3 +1,4 @@
+import { registerFaustOutputs } from "./libs/faust-outputs"
 import { setControlRenderer } from "audiobus/io/component-ui"
 import { registerOutput } from "audiobus/io/output-factory"
 import { registerInstrument } from "audiobus/instruments/instrument-types"
@@ -48,6 +49,7 @@ async function samplerPanel(device: OpenDAWVaporisateur) {
 export function configureAudiobus(): void {
 	setControlRenderer(createDomGui)
 	registerXrDaw()
+	registerFaustOutputs()
 	registerOutput(pinkTromboneOutput)
 	registerOutput(voiceWorkshopOutput)
 	registerOutput(chimeraOutput)

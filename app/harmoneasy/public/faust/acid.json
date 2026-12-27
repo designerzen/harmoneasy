@@ -1,0 +1,1771 @@
+{
+	"name": "Acid",
+	"filename": "acid.dsp",
+	"version": "0.10.0",
+	"compile_options": "-lang wasm -double",
+	"library_list": ["dsp/acid.lib","/usr/local/share/faust/basics.lib","/usr/local/share/faust/maths.lib","/usr/local/share/faust/platform.lib","/usr/local/share/faust/routes.lib","dsp/acidtables.lib","/usr/local/share/faust/interpolators.lib","/usr/local/share/faust/signals.lib"],
+	"include_pathnames": ["dsp","/usr/local/share/faust","/usr/share/faust"],
+	"size": 330144,
+	"inputs": 0,
+	"outputs": 2,
+	"sr_index": 0,
+	"meta": [ 
+		{ "acid.lib/author": "Grame, after Open303 by Robin Schmidt and its JSFX port by chmaha" },
+		{ "acid.lib/copyright": "Copyright (C) 2009 Robin Schmidt (Open303), 2026 chmaha (JSFX port), Grame (Faust port)" },
+		{ "acid.lib/license": "GPL-3.0-or-later" },
+		{ "acid.lib/name": "Acid bass library" },
+		{ "acid.lib/sequencer:license": "GPL-3.0-or-later" },
+		{ "acid.lib/version": "0.5.0" },
+		{ "acid.lib/voice:license": "GPL-3.0-or-later" },
+		{ "acidtables.lib/author": "Grame, after Open303 by Robin Schmidt and its JSFX port by chmaha" },
+		{ "acidtables.lib/license": "GPL-3.0-or-later" },
+		{ "acidtables.lib/name": "Tables of the acid bass library" },
+		{ "author": "Grame, after Open303 by Robin Schmidt and its JSFX port by chmaha" },
+		{ "basics.lib/name": "Faust Basic Element Library" },
+		{ "basics.lib/sAndH:author": "Romain Michon" },
+		{ "basics.lib/version": "1.23.10" },
+		{ "compile_options": "-lang wasm -double" },
+		{ "filename": "acid.dsp" },
+		{ "interpolators.lib/interpolate_linear:author": "Stéphane Letz" },
+		{ "interpolators.lib/interpolate_linear:licence": "MIT" },
+		{ "interpolators.lib/name": "Faust Interpolator Library" },
+		{ "interpolators.lib/version": "1.7.0" },
+		{ "license": "GPL-3.0-or-later" },
+		{ "maths.lib/author": "GRAME" },
+		{ "maths.lib/copyright": "GRAME" },
+		{ "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception" },
+		{ "maths.lib/name": "Faust Math Library" },
+		{ "maths.lib/version": "2.9.6" },
+		{ "name": "Acid" },
+		{ "options": "[midi:on]" },
+		{ "platform.lib/name": "Generic Platform Library" },
+		{ "platform.lib/version": "1.3.2" },
+		{ "routes.lib/name": "Faust Signal Routing Library" },
+		{ "routes.lib/version": "1.4.1" },
+		{ "signals.lib/name": "Faust Routing Library" },
+		{ "signals.lib/version": "1.8.3" },
+		{ "version": "0.5.0" }
+	],
+	"ui": [ 
+		{
+			"type": "vgroup",
+			"label": "Acid",
+			"items": [ 
+				{
+					"type": "hgroup",
+					"label": "Sound",
+					"meta": [
+						{ "0": "" }
+					],
+					"items": [ 
+						{
+							"type": "hslider",
+							"label": "Waveform",
+							"varname": "fHslider89",
+							"shortname": "Waveform",
+							"address": "/Acid/Sound/Waveform",
+							"index": 408,
+							"meta": [
+								{ "0": "" }
+							],
+							"init": 0.85,
+							"min": 0,
+							"max": 1,
+							"step": 0.01
+						},
+						{
+							"type": "hslider",
+							"label": "Tuning",
+							"varname": "fHslider90",
+							"shortname": "Tuning",
+							"address": "/Acid/Sound/Tuning",
+							"index": 416,
+							"meta": [
+								{ "1": "" },
+								{ "unit": "Hz" }
+							],
+							"init": 440,
+							"min": 400,
+							"max": 480,
+							"step": 0.1
+						},
+						{
+							"type": "hslider",
+							"label": "Cutoff",
+							"varname": "fHslider100",
+							"shortname": "Cutoff",
+							"address": "/Acid/Sound/Cutoff",
+							"index": 8,
+							"meta": [
+								{ "2": "" },
+								{ "midi": "ctrl 74" },
+								{ "scale": "log" },
+								{ "unit": "Hz" }
+							],
+							"init": 500,
+							"min": 314,
+							"max": 2394,
+							"step": 1
+						},
+						{
+							"type": "hslider",
+							"label": "Resonance",
+							"varname": "fHslider104",
+							"shortname": "Resonance",
+							"address": "/Acid/Sound/Resonance",
+							"index": 736,
+							"meta": [
+								{ "3": "" },
+								{ "midi": "ctrl 71" },
+								{ "unit": "%" }
+							],
+							"init": 50,
+							"min": 0,
+							"max": 100,
+							"step": 0.1
+						},
+						{
+							"type": "hslider",
+							"label": "Env Mod",
+							"varname": "fHslider101",
+							"shortname": "Env_Mod",
+							"address": "/Acid/Sound/Env_Mod",
+							"index": 744,
+							"meta": [
+								{ "4": "" },
+								{ "midi": "ctrl 81" },
+								{ "unit": "%" }
+							],
+							"init": 25,
+							"min": 0,
+							"max": 100,
+							"step": 0.1
+						},
+						{
+							"type": "hslider",
+							"label": "Decay",
+							"varname": "fHslider97",
+							"shortname": "Decay",
+							"address": "/Acid/Sound/Decay",
+							"index": 1016,
+							"meta": [
+								{ "5": "" },
+								{ "scale": "log" },
+								{ "unit": "ms" }
+							],
+							"init": 400,
+							"min": 200,
+							"max": 2000,
+							"step": 1
+						},
+						{
+							"type": "hslider",
+							"label": "Accent",
+							"varname": "fHslider96",
+							"shortname": "Accent",
+							"address": "/Acid/Sound/Accent",
+							"index": 800,
+							"meta": [
+								{ "6": "" },
+								{ "unit": "%" }
+							],
+							"init": 50,
+							"min": 0,
+							"max": 100,
+							"step": 0.1
+						},
+						{
+							"type": "hslider",
+							"label": "Volume",
+							"varname": "fHslider105",
+							"shortname": "Volume",
+							"address": "/Acid/Sound/Volume",
+							"index": 928,
+							"meta": [
+								{ "7": "" },
+								{ "midi": "ctrl 7" },
+								{ "unit": "dB" }
+							],
+							"init": -6,
+							"min": -60,
+							"max": 0,
+							"step": 0.1
+						},
+						{
+							"type": "hbargraph",
+							"label": "Opening",
+							"varname": "fHbargraph103",
+							"shortname": "Opening",
+							"address": "/Acid/Sound/Opening",
+							"index": 1240,
+							"meta": [
+								{ "8": "" },
+								{ "hidden": "1" },
+								{ "unit": "Hz" }
+							],
+							"min": 200,
+							"max": 20000
+						}
+					]
+				},
+				{
+					"type": "hgroup",
+					"label": "Setup",
+					"meta": [
+						{ "1": "" }
+					],
+					"items": [ 
+						{
+							"type": "nentry",
+							"label": "Filter Mode",
+							"varname": "fEntry99",
+							"shortname": "Filter_Mode",
+							"address": "/Acid/Setup/Filter_Mode",
+							"index": 680,
+							"meta": [
+								{ "0": "" },
+								{ "style": "menu{'Flat':0;'Low Pass 6':1;'Low Pass 12':2;'Low Pass 18':3;'Low Pass 24':4;'High Pass 6':5;'High Pass 12':6;'High Pass 18':7;'High Pass 24':8;'Band Pass 12/12':9;'Band Pass 6/18':10;'Band Pass 18/6':11;'Band Pass 6/12':12;'Band Pass 12/6':13;'Band Pass 6/6':14;'Acid':15}" }
+							],
+							"init": 15,
+							"min": 0,
+							"max": 15,
+							"step": 1
+						},
+						{
+							"type": "hslider",
+							"label": "Slide",
+							"varname": "fHslider91",
+							"shortname": "Slide",
+							"address": "/Acid/Setup/Slide",
+							"index": 1056,
+							"meta": [
+								{ "1": "" },
+								{ "unit": "ms" }
+							],
+							"init": 60,
+							"min": 0,
+							"max": 300,
+							"step": 1
+						},
+						{
+							"type": "hslider",
+							"label": "Attack",
+							"varname": "fHslider102",
+							"shortname": "Attack",
+							"address": "/Acid/Setup/Attack",
+							"index": 1040,
+							"meta": [
+								{ "2": "" },
+								{ "unit": "ms" }
+							],
+							"init": 0,
+							"min": 0,
+							"max": 30,
+							"step": 0.1
+						},
+						{
+							"type": "hslider",
+							"label": "Accent Decay",
+							"varname": "fHslider98",
+							"shortname": "Accent_Decay",
+							"address": "/Acid/Setup/Accent_Decay",
+							"index": 1024,
+							"meta": [
+								{ "3": "" },
+								{ "scale": "log" },
+								{ "unit": "ms" }
+							],
+							"init": 200,
+							"min": 30,
+							"max": 3000,
+							"step": 1
+						},
+						{
+							"type": "hslider",
+							"label": "Amp Decay",
+							"varname": "fHslider95",
+							"shortname": "Amp_Decay",
+							"address": "/Acid/Setup/Amp_Decay",
+							"index": 1000,
+							"meta": [
+								{ "4": "" },
+								{ "scale": "log" },
+								{ "unit": "ms" }
+							],
+							"init": 1230,
+							"min": 16,
+							"max": 3000,
+							"step": 1
+						},
+						{
+							"type": "hslider",
+							"label": "Amp Release",
+							"varname": "fHslider93",
+							"shortname": "Amp_Release",
+							"address": "/Acid/Setup/Amp_Release",
+							"index": 976,
+							"meta": [
+								{ "5": "" },
+								{ "scale": "log" },
+								{ "unit": "ms" }
+							],
+							"init": 1,
+							"min": 0.5,
+							"max": 100,
+							"step": 0.1
+						},
+						{
+							"type": "hslider",
+							"label": "Amp Sustain",
+							"varname": "fHslider94",
+							"shortname": "Amp_Sustain",
+							"address": "/Acid/Setup/Amp_Sustain",
+							"index": 792,
+							"meta": [
+								{ "6": "" },
+								{ "unit": "dB" }
+							],
+							"init": -60,
+							"min": -60,
+							"max": 0,
+							"step": 0.1
+						}
+					]
+				},
+				{
+					"type": "hgroup",
+					"label": "Sequencer",
+					"meta": [
+						{ "2": "" }
+					],
+					"items": [ 
+						{
+							"type": "nentry",
+							"label": "Sequencer",
+							"varname": "fEntry0",
+							"shortname": "Sequencer",
+							"address": "/Acid/Sequencer/Sequencer",
+							"index": 688,
+							"meta": [
+								{ "0": "" },
+								{ "style": "menu{'Off':0;'Keys':1;'Run':2}" }
+							],
+							"init": 0,
+							"min": 0,
+							"max": 2,
+							"step": 1
+						},
+						{
+							"type": "checkbox",
+							"label": "Run",
+							"varname": "fCheckbox20",
+							"shortname": "Run",
+							"address": "/Acid/Sequencer/Run",
+							"index": 704,
+							"meta": [
+								{ "1": "" }
+							]
+						},
+						{
+							"type": "nentry",
+							"label": "Root",
+							"varname": "fEntry3",
+							"shortname": "Root",
+							"address": "/Acid/Sequencer/Root",
+							"index": 728,
+							"meta": [
+								{ "2": "" }
+							],
+							"init": 36,
+							"min": 0,
+							"max": 127,
+							"step": 1
+						},
+						{
+							"type": "hslider",
+							"label": "Tempo",
+							"varname": "fHslider22",
+							"shortname": "Tempo",
+							"address": "/Acid/Sequencer/Tempo",
+							"index": 760,
+							"meta": [
+								{ "3": "" },
+								{ "unit": "bpm" }
+							],
+							"init": 120,
+							"min": 20,
+							"max": 300,
+							"step": 0.1
+						},
+						{
+							"type": "hslider",
+							"label": "Length",
+							"varname": "fHslider87",
+							"shortname": "Length",
+							"address": "/Acid/Sequencer/Length",
+							"index": 784,
+							"meta": [
+								{ "4": "" }
+							],
+							"init": 0.5,
+							"min": 0.05,
+							"max": 1,
+							"step": 0.01
+						},
+						{
+							"type": "nentry",
+							"label": "Position",
+							"varname": "fEntry21",
+							"shortname": "Position",
+							"address": "/Acid/Sequencer/Position",
+							"index": 712,
+							"meta": [
+								{ "5": "" },
+								{ "hidden": "1" }
+							],
+							"init": 0,
+							"min": 0,
+							"max": 1000000000,
+							"step": 0.0001
+						},
+						{
+							"type": "hbargraph",
+							"label": "Step",
+							"varname": "fHbargraph106",
+							"shortname": "Step",
+							"address": "/Acid/Sequencer/Step",
+							"index": 1272,
+							"meta": [
+								{ "6": "" },
+								{ "hidden": "1" }
+							],
+							"min": 0,
+							"max": 15
+						}
+					]
+				},
+				{
+					"type": "vgroup",
+					"label": "Steps",
+					"meta": [
+						{ "3": "" }
+					],
+					"items": [ 
+						{
+							"type": "hgroup",
+							"label": "On",
+							"meta": [
+								{ "0": "" }
+							],
+							"items": [ 
+								{
+									"type": "nentry",
+									"label": "On 1",
+									"varname": "fEntry39",
+									"shortname": "On_1",
+									"address": "/Acid/Steps/On/On_1",
+									"index": 16,
+									"meta": [
+										{ "0": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "On 2",
+									"varname": "fEntry40",
+									"shortname": "On_2",
+									"address": "/Acid/Steps/On/On_2",
+									"index": 24,
+									"meta": [
+										{ "1": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "On 3",
+									"varname": "fEntry41",
+									"shortname": "On_3",
+									"address": "/Acid/Steps/On/On_3",
+									"index": 32,
+									"meta": [
+										{ "2": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "On 4",
+									"varname": "fEntry42",
+									"shortname": "On_4",
+									"address": "/Acid/Steps/On/On_4",
+									"index": 40,
+									"meta": [
+										{ "3": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "On 5",
+									"varname": "fEntry43",
+									"shortname": "On_5",
+									"address": "/Acid/Steps/On/On_5",
+									"index": 48,
+									"meta": [
+										{ "4": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "On 6",
+									"varname": "fEntry44",
+									"shortname": "On_6",
+									"address": "/Acid/Steps/On/On_6",
+									"index": 56,
+									"meta": [
+										{ "5": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "On 7",
+									"varname": "fEntry45",
+									"shortname": "On_7",
+									"address": "/Acid/Steps/On/On_7",
+									"index": 64,
+									"meta": [
+										{ "6": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "On 8",
+									"varname": "fEntry46",
+									"shortname": "On_8",
+									"address": "/Acid/Steps/On/On_8",
+									"index": 72,
+									"meta": [
+										{ "7": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "On 9",
+									"varname": "fEntry47",
+									"shortname": "On_9",
+									"address": "/Acid/Steps/On/On_9",
+									"index": 80,
+									"meta": [
+										{ "8": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "On 10",
+									"varname": "fEntry48",
+									"shortname": "On_10",
+									"address": "/Acid/Steps/On/On_10",
+									"index": 88,
+									"meta": [
+										{ "9": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "On 11",
+									"varname": "fEntry49",
+									"shortname": "On_11",
+									"address": "/Acid/Steps/On/On_11",
+									"index": 96,
+									"meta": [
+										{ "10": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "On 12",
+									"varname": "fEntry50",
+									"shortname": "On_12",
+									"address": "/Acid/Steps/On/On_12",
+									"index": 104,
+									"meta": [
+										{ "11": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "On 13",
+									"varname": "fEntry51",
+									"shortname": "On_13",
+									"address": "/Acid/Steps/On/On_13",
+									"index": 112,
+									"meta": [
+										{ "12": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "On 14",
+									"varname": "fEntry52",
+									"shortname": "On_14",
+									"address": "/Acid/Steps/On/On_14",
+									"index": 120,
+									"meta": [
+										{ "13": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "On 15",
+									"varname": "fEntry53",
+									"shortname": "On_15",
+									"address": "/Acid/Steps/On/On_15",
+									"index": 128,
+									"meta": [
+										{ "14": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "On 16",
+									"varname": "fEntry54",
+									"shortname": "On_16",
+									"address": "/Acid/Steps/On/On_16",
+									"index": 136,
+									"meta": [
+										{ "15": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "hgroup",
+							"label": "Note",
+							"meta": [
+								{ "1": "" }
+							],
+							"items": [ 
+								{
+									"type": "nentry",
+									"label": "Note 1",
+									"varname": "fEntry4",
+									"shortname": "Note_1",
+									"address": "/Acid/Steps/Note/Note_1",
+									"index": 424,
+									"meta": [
+										{ "0": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 11,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Note 2",
+									"varname": "fEntry5",
+									"shortname": "Note_2",
+									"address": "/Acid/Steps/Note/Note_2",
+									"index": 432,
+									"meta": [
+										{ "1": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 11,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Note 3",
+									"varname": "fEntry6",
+									"shortname": "Note_3",
+									"address": "/Acid/Steps/Note/Note_3",
+									"index": 440,
+									"meta": [
+										{ "2": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 11,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Note 4",
+									"varname": "fEntry7",
+									"shortname": "Note_4",
+									"address": "/Acid/Steps/Note/Note_4",
+									"index": 448,
+									"meta": [
+										{ "3": "" }
+									],
+									"init": 3,
+									"min": 0,
+									"max": 11,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Note 5",
+									"varname": "fEntry8",
+									"shortname": "Note_5",
+									"address": "/Acid/Steps/Note/Note_5",
+									"index": 456,
+									"meta": [
+										{ "4": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 11,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Note 6",
+									"varname": "fEntry9",
+									"shortname": "Note_6",
+									"address": "/Acid/Steps/Note/Note_6",
+									"index": 464,
+									"meta": [
+										{ "5": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 11,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Note 7",
+									"varname": "fEntry10",
+									"shortname": "Note_7",
+									"address": "/Acid/Steps/Note/Note_7",
+									"index": 472,
+									"meta": [
+										{ "6": "" }
+									],
+									"init": 7,
+									"min": 0,
+									"max": 11,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Note 8",
+									"varname": "fEntry11",
+									"shortname": "Note_8",
+									"address": "/Acid/Steps/Note/Note_8",
+									"index": 480,
+									"meta": [
+										{ "7": "" }
+									],
+									"init": 10,
+									"min": 0,
+									"max": 11,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Note 9",
+									"varname": "fEntry12",
+									"shortname": "Note_9",
+									"address": "/Acid/Steps/Note/Note_9",
+									"index": 488,
+									"meta": [
+										{ "8": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 11,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Note 10",
+									"varname": "fEntry13",
+									"shortname": "Note_10",
+									"address": "/Acid/Steps/Note/Note_10",
+									"index": 496,
+									"meta": [
+										{ "9": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 11,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Note 11",
+									"varname": "fEntry14",
+									"shortname": "Note_11",
+									"address": "/Acid/Steps/Note/Note_11",
+									"index": 504,
+									"meta": [
+										{ "10": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 11,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Note 12",
+									"varname": "fEntry15",
+									"shortname": "Note_12",
+									"address": "/Acid/Steps/Note/Note_12",
+									"index": 512,
+									"meta": [
+										{ "11": "" }
+									],
+									"init": 5,
+									"min": 0,
+									"max": 11,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Note 13",
+									"varname": "fEntry16",
+									"shortname": "Note_13",
+									"address": "/Acid/Steps/Note/Note_13",
+									"index": 520,
+									"meta": [
+										{ "12": "" }
+									],
+									"init": 3,
+									"min": 0,
+									"max": 11,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Note 14",
+									"varname": "fEntry17",
+									"shortname": "Note_14",
+									"address": "/Acid/Steps/Note/Note_14",
+									"index": 528,
+									"meta": [
+										{ "13": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 11,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Note 15",
+									"varname": "fEntry18",
+									"shortname": "Note_15",
+									"address": "/Acid/Steps/Note/Note_15",
+									"index": 536,
+									"meta": [
+										{ "14": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 11,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Note 16",
+									"varname": "fEntry19",
+									"shortname": "Note_16",
+									"address": "/Acid/Steps/Note/Note_16",
+									"index": 544,
+									"meta": [
+										{ "15": "" }
+									],
+									"init": 7,
+									"min": 0,
+									"max": 11,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "hgroup",
+							"label": "Octave",
+							"meta": [
+								{ "2": "" }
+							],
+							"items": [ 
+								{
+									"type": "nentry",
+									"label": "Octave 1",
+									"varname": "fEntry23",
+									"shortname": "Octave_1",
+									"address": "/Acid/Steps/Octave/Octave_1",
+									"index": 552,
+									"meta": [
+										{ "0": "" }
+									],
+									"init": 0,
+									"min": -2,
+									"max": 2,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Octave 2",
+									"varname": "fEntry24",
+									"shortname": "Octave_2",
+									"address": "/Acid/Steps/Octave/Octave_2",
+									"index": 560,
+									"meta": [
+										{ "1": "" }
+									],
+									"init": 0,
+									"min": -2,
+									"max": 2,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Octave 3",
+									"varname": "fEntry25",
+									"shortname": "Octave_3",
+									"address": "/Acid/Steps/Octave/Octave_3",
+									"index": 568,
+									"meta": [
+										{ "2": "" }
+									],
+									"init": 1,
+									"min": -2,
+									"max": 2,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Octave 4",
+									"varname": "fEntry26",
+									"shortname": "Octave_4",
+									"address": "/Acid/Steps/Octave/Octave_4",
+									"index": 576,
+									"meta": [
+										{ "3": "" }
+									],
+									"init": 0,
+									"min": -2,
+									"max": 2,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Octave 5",
+									"varname": "fEntry27",
+									"shortname": "Octave_5",
+									"address": "/Acid/Steps/Octave/Octave_5",
+									"index": 584,
+									"meta": [
+										{ "4": "" }
+									],
+									"init": 0,
+									"min": -2,
+									"max": 2,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Octave 6",
+									"varname": "fEntry28",
+									"shortname": "Octave_6",
+									"address": "/Acid/Steps/Octave/Octave_6",
+									"index": 592,
+									"meta": [
+										{ "5": "" }
+									],
+									"init": 0,
+									"min": -2,
+									"max": 2,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Octave 7",
+									"varname": "fEntry29",
+									"shortname": "Octave_7",
+									"address": "/Acid/Steps/Octave/Octave_7",
+									"index": 600,
+									"meta": [
+										{ "6": "" }
+									],
+									"init": -1,
+									"min": -2,
+									"max": 2,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Octave 8",
+									"varname": "fEntry30",
+									"shortname": "Octave_8",
+									"address": "/Acid/Steps/Octave/Octave_8",
+									"index": 608,
+									"meta": [
+										{ "7": "" }
+									],
+									"init": -1,
+									"min": -2,
+									"max": 2,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Octave 9",
+									"varname": "fEntry31",
+									"shortname": "Octave_9",
+									"address": "/Acid/Steps/Octave/Octave_9",
+									"index": 616,
+									"meta": [
+										{ "8": "" }
+									],
+									"init": 0,
+									"min": -2,
+									"max": 2,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Octave 10",
+									"varname": "fEntry32",
+									"shortname": "Octave_10",
+									"address": "/Acid/Steps/Octave/Octave_10",
+									"index": 624,
+									"meta": [
+										{ "9": "" }
+									],
+									"init": 1,
+									"min": -2,
+									"max": 2,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Octave 11",
+									"varname": "fEntry33",
+									"shortname": "Octave_11",
+									"address": "/Acid/Steps/Octave/Octave_11",
+									"index": 632,
+									"meta": [
+										{ "10": "" }
+									],
+									"init": 0,
+									"min": -2,
+									"max": 2,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Octave 12",
+									"varname": "fEntry34",
+									"shortname": "Octave_12",
+									"address": "/Acid/Steps/Octave/Octave_12",
+									"index": 640,
+									"meta": [
+										{ "11": "" }
+									],
+									"init": 0,
+									"min": -2,
+									"max": 2,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Octave 13",
+									"varname": "fEntry35",
+									"shortname": "Octave_13",
+									"address": "/Acid/Steps/Octave/Octave_13",
+									"index": 648,
+									"meta": [
+										{ "12": "" }
+									],
+									"init": 0,
+									"min": -2,
+									"max": 2,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Octave 14",
+									"varname": "fEntry36",
+									"shortname": "Octave_14",
+									"address": "/Acid/Steps/Octave/Octave_14",
+									"index": 656,
+									"meta": [
+										{ "13": "" }
+									],
+									"init": 0,
+									"min": -2,
+									"max": 2,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Octave 15",
+									"varname": "fEntry37",
+									"shortname": "Octave_15",
+									"address": "/Acid/Steps/Octave/Octave_15",
+									"index": 664,
+									"meta": [
+										{ "14": "" }
+									],
+									"init": 0,
+									"min": -2,
+									"max": 2,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Octave 16",
+									"varname": "fEntry38",
+									"shortname": "Octave_16",
+									"address": "/Acid/Steps/Octave/Octave_16",
+									"index": 672,
+									"meta": [
+										{ "15": "" }
+									],
+									"init": 0,
+									"min": -2,
+									"max": 2,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "hgroup",
+							"label": "Accent",
+							"meta": [
+								{ "3": "" }
+							],
+							"items": [ 
+								{
+									"type": "nentry",
+									"label": "Accent 1",
+									"varname": "fEntry55",
+									"shortname": "Accent_1",
+									"address": "/Acid/Steps/Accent/Accent_1",
+									"index": 280,
+									"meta": [
+										{ "0": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Accent 2",
+									"varname": "fEntry56",
+									"shortname": "Accent_2",
+									"address": "/Acid/Steps/Accent/Accent_2",
+									"index": 288,
+									"meta": [
+										{ "1": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Accent 3",
+									"varname": "fEntry57",
+									"shortname": "Accent_3",
+									"address": "/Acid/Steps/Accent/Accent_3",
+									"index": 296,
+									"meta": [
+										{ "2": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Accent 4",
+									"varname": "fEntry58",
+									"shortname": "Accent_4",
+									"address": "/Acid/Steps/Accent/Accent_4",
+									"index": 304,
+									"meta": [
+										{ "3": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Accent 5",
+									"varname": "fEntry59",
+									"shortname": "Accent_5",
+									"address": "/Acid/Steps/Accent/Accent_5",
+									"index": 312,
+									"meta": [
+										{ "4": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Accent 6",
+									"varname": "fEntry60",
+									"shortname": "Accent_6",
+									"address": "/Acid/Steps/Accent/Accent_6",
+									"index": 320,
+									"meta": [
+										{ "5": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Accent 7",
+									"varname": "fEntry61",
+									"shortname": "Accent_7",
+									"address": "/Acid/Steps/Accent/Accent_7",
+									"index": 328,
+									"meta": [
+										{ "6": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Accent 8",
+									"varname": "fEntry62",
+									"shortname": "Accent_8",
+									"address": "/Acid/Steps/Accent/Accent_8",
+									"index": 336,
+									"meta": [
+										{ "7": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Accent 9",
+									"varname": "fEntry63",
+									"shortname": "Accent_9",
+									"address": "/Acid/Steps/Accent/Accent_9",
+									"index": 344,
+									"meta": [
+										{ "8": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Accent 10",
+									"varname": "fEntry64",
+									"shortname": "Accent_10",
+									"address": "/Acid/Steps/Accent/Accent_10",
+									"index": 352,
+									"meta": [
+										{ "9": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Accent 11",
+									"varname": "fEntry65",
+									"shortname": "Accent_11",
+									"address": "/Acid/Steps/Accent/Accent_11",
+									"index": 360,
+									"meta": [
+										{ "10": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Accent 12",
+									"varname": "fEntry66",
+									"shortname": "Accent_12",
+									"address": "/Acid/Steps/Accent/Accent_12",
+									"index": 368,
+									"meta": [
+										{ "11": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Accent 13",
+									"varname": "fEntry67",
+									"shortname": "Accent_13",
+									"address": "/Acid/Steps/Accent/Accent_13",
+									"index": 376,
+									"meta": [
+										{ "12": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Accent 14",
+									"varname": "fEntry68",
+									"shortname": "Accent_14",
+									"address": "/Acid/Steps/Accent/Accent_14",
+									"index": 384,
+									"meta": [
+										{ "13": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Accent 15",
+									"varname": "fEntry69",
+									"shortname": "Accent_15",
+									"address": "/Acid/Steps/Accent/Accent_15",
+									"index": 392,
+									"meta": [
+										{ "14": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Accent 16",
+									"varname": "fEntry70",
+									"shortname": "Accent_16",
+									"address": "/Acid/Steps/Accent/Accent_16",
+									"index": 400,
+									"meta": [
+										{ "15": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "hgroup",
+							"label": "Slide",
+							"meta": [
+								{ "4": "" }
+							],
+							"items": [ 
+								{
+									"type": "nentry",
+									"label": "Slide 1",
+									"varname": "fEntry71",
+									"shortname": "Slide_1",
+									"address": "/Acid/Steps/Slide/Slide_1",
+									"index": 144,
+									"meta": [
+										{ "0": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Slide 2",
+									"varname": "fEntry72",
+									"shortname": "Slide_2",
+									"address": "/Acid/Steps/Slide/Slide_2",
+									"index": 152,
+									"meta": [
+										{ "1": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Slide 3",
+									"varname": "fEntry73",
+									"shortname": "Slide_3",
+									"address": "/Acid/Steps/Slide/Slide_3",
+									"index": 160,
+									"meta": [
+										{ "2": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Slide 4",
+									"varname": "fEntry74",
+									"shortname": "Slide_4",
+									"address": "/Acid/Steps/Slide/Slide_4",
+									"index": 168,
+									"meta": [
+										{ "3": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Slide 5",
+									"varname": "fEntry75",
+									"shortname": "Slide_5",
+									"address": "/Acid/Steps/Slide/Slide_5",
+									"index": 176,
+									"meta": [
+										{ "4": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Slide 6",
+									"varname": "fEntry76",
+									"shortname": "Slide_6",
+									"address": "/Acid/Steps/Slide/Slide_6",
+									"index": 184,
+									"meta": [
+										{ "5": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Slide 7",
+									"varname": "fEntry77",
+									"shortname": "Slide_7",
+									"address": "/Acid/Steps/Slide/Slide_7",
+									"index": 192,
+									"meta": [
+										{ "6": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Slide 8",
+									"varname": "fEntry78",
+									"shortname": "Slide_8",
+									"address": "/Acid/Steps/Slide/Slide_8",
+									"index": 200,
+									"meta": [
+										{ "7": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Slide 9",
+									"varname": "fEntry79",
+									"shortname": "Slide_9",
+									"address": "/Acid/Steps/Slide/Slide_9",
+									"index": 208,
+									"meta": [
+										{ "8": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Slide 10",
+									"varname": "fEntry80",
+									"shortname": "Slide_10",
+									"address": "/Acid/Steps/Slide/Slide_10",
+									"index": 216,
+									"meta": [
+										{ "9": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Slide 11",
+									"varname": "fEntry81",
+									"shortname": "Slide_11",
+									"address": "/Acid/Steps/Slide/Slide_11",
+									"index": 224,
+									"meta": [
+										{ "10": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Slide 12",
+									"varname": "fEntry82",
+									"shortname": "Slide_12",
+									"address": "/Acid/Steps/Slide/Slide_12",
+									"index": 232,
+									"meta": [
+										{ "11": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Slide 13",
+									"varname": "fEntry83",
+									"shortname": "Slide_13",
+									"address": "/Acid/Steps/Slide/Slide_13",
+									"index": 240,
+									"meta": [
+										{ "12": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Slide 14",
+									"varname": "fEntry84",
+									"shortname": "Slide_14",
+									"address": "/Acid/Steps/Slide/Slide_14",
+									"index": 248,
+									"meta": [
+										{ "13": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Slide 15",
+									"varname": "fEntry85",
+									"shortname": "Slide_15",
+									"address": "/Acid/Steps/Slide/Slide_15",
+									"index": 256,
+									"meta": [
+										{ "14": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Slide 16",
+									"varname": "fEntry86",
+									"shortname": "Slide_16",
+									"address": "/Acid/Steps/Slide/Slide_16",
+									"index": 264,
+									"meta": [
+										{ "15": "" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "hgroup",
+					"label": "Keyboard",
+					"meta": [
+						{ "4": "" }
+					],
+					"items": [ 
+						{
+							"type": "nentry",
+							"label": "key",
+							"varname": "fEntry2",
+							"shortname": "key",
+							"address": "/Acid/Keyboard/key",
+							"index": 720,
+							"meta": [
+								{ "0": "" }
+							],
+							"init": 36,
+							"min": 0,
+							"max": 127,
+							"step": 1
+						},
+						{
+							"type": "nentry",
+							"label": "gate",
+							"varname": "fEntry1",
+							"shortname": "gate",
+							"address": "/Acid/Keyboard/gate",
+							"index": 696,
+							"meta": [
+								{ "1": "" }
+							],
+							"init": 0,
+							"min": 0,
+							"max": 2,
+							"step": 1
+						},
+						{
+							"type": "checkbox",
+							"label": "accented",
+							"varname": "fCheckbox88",
+							"shortname": "accented",
+							"address": "/Acid/Keyboard/accented",
+							"index": 272,
+							"meta": [
+								{ "2": "" }
+							]
+						},
+						{
+							"type": "hslider",
+							"label": "Bend",
+							"varname": "fHslider92",
+							"shortname": "Bend",
+							"address": "/Acid/Keyboard/Bend",
+							"index": 856,
+							"meta": [
+								{ "3": "" },
+								{ "midi": "pitchwheel" },
+								{ "unit": "st" }
+							],
+							"init": 0,
+							"min": -12,
+							"max": 12,
+							"step": 0.001
+						}
+					]
+				}
+			]
+		}
+	]
+}

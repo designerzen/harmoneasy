@@ -1,0 +1,285 @@
+{
+	"name": "Fork Lift tine",
+	"filename": "tine.dsp",
+	"version": "0.10.0",
+	"compile_options": "-lang wasm -double",
+	"library_list": ["dsp/forklift.lib","/usr/local/share/faust/signals.lib","/usr/local/share/faust/basics.lib","/usr/local/share/faust/aanl.lib","dsp/forklifttables.lib","/usr/local/share/faust/maths.lib","/usr/local/share/faust/platform.lib"],
+	"include_pathnames": ["dsp","/usr/local/share/faust","/usr/share/faust"],
+	"size": 402904,
+	"inputs": 0,
+	"outputs": 3,
+	"sr_index": 0,
+	"meta": [ 
+		{ "aanl.lib/clip:deprecated": "internal helper, renamed _clip" },
+		{ "aanl.lib/name": "Faust Antialiased Nonlinearities" },
+		{ "aanl.lib/version": "1.6.2" },
+		{ "author": "Grame, after Frodhes by Leonardo Mirabal and its JSFX port by chmaha" },
+		{ "basics.lib/name": "Faust Basic Element Library" },
+		{ "basics.lib/version": "1.23.10" },
+		{ "compile_options": "-lang wasm -double" },
+		{ "filename": "tine.dsp" },
+		{ "forklift.lib/author": "Grame, after Frodhes by Leonardo Mirabal and its JSFX port by chmaha" },
+		{ "forklift.lib/copyright": "Copyright (C) 2026 Leonardo Mirabal (Frodhes), chmaha (JSFX port), Grame (Faust port)" },
+		{ "forklift.lib/license": "GPL-3.0-only" },
+		{ "forklift.lib/name": "Fork Lift library" },
+		{ "forklift.lib/tine:author": "Grame, after Frodhes by Leonardo Mirabal and its JSFX port by chmaha" },
+		{ "forklift.lib/tine:license": "GPL-3.0-only" },
+		{ "forklift.lib/version": "0.5.0" },
+		{ "forklifttables.lib/author": "Grame, after Frodhes by Leonardo Mirabal and its JSFX port by chmaha" },
+		{ "forklifttables.lib/license": "GPL-3.0-only" },
+		{ "forklifttables.lib/name": "Tables of the Fork Lift library" },
+		{ "license": "GPL-3.0-only" },
+		{ "maths.lib/author": "GRAME" },
+		{ "maths.lib/copyright": "GRAME" },
+		{ "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception" },
+		{ "maths.lib/name": "Faust Math Library" },
+		{ "maths.lib/version": "2.9.6" },
+		{ "name": "Fork Lift tine" },
+		{ "platform.lib/name": "Generic Platform Library" },
+		{ "platform.lib/version": "1.3.2" },
+		{ "signals.lib/name": "Faust Routing Library" },
+		{ "signals.lib/version": "1.8.3" },
+		{ "version": "0.5.0" }
+	],
+	"ui": [ 
+		{
+			"type": "vgroup",
+			"label": "Fork Lift tine",
+			"items": [ 
+				{
+					"type": "nentry",
+					"label": "Type",
+					"varname": "fEntry8",
+					"shortname": "Type",
+					"address": "/Fork_Lift_tine/Type",
+					"index": 40,
+					"meta": [
+						{ "0": "" },
+						{ "style": "menu{'Stage':0;'Suitcase':1;'Early Felt':2;'Bell Dyno':3}" }
+					],
+					"init": 0,
+					"min": 0,
+					"max": 3,
+					"step": 1
+				},
+				{
+					"type": "hslider",
+					"label": "Tone",
+					"varname": "fHslider14",
+					"shortname": "Tone",
+					"address": "/Fork_Lift_tine/Tone",
+					"index": 472,
+					"meta": [
+						{ "1": "" }
+					],
+					"init": 64,
+					"min": 0,
+					"max": 127,
+					"step": 1
+				},
+				{
+					"type": "hslider",
+					"label": "Bark",
+					"varname": "fHslider12",
+					"shortname": "Bark",
+					"address": "/Fork_Lift_tine/Bark",
+					"index": 496,
+					"meta": [
+						{ "2": "" }
+					],
+					"init": 64,
+					"min": 0,
+					"max": 127,
+					"step": 1
+				},
+				{
+					"type": "hslider",
+					"label": "Bell",
+					"varname": "fHslider13",
+					"shortname": "Bell",
+					"address": "/Fork_Lift_tine/Bell",
+					"index": 520,
+					"meta": [
+						{ "3": "" }
+					],
+					"init": 64,
+					"min": 0,
+					"max": 127,
+					"step": 1
+				},
+				{
+					"type": "hslider",
+					"label": "Hammer",
+					"varname": "fHslider7",
+					"shortname": "Hammer",
+					"address": "/Fork_Lift_tine/Hammer",
+					"index": 192,
+					"meta": [
+						{ "4": "" }
+					],
+					"init": 64,
+					"min": 0,
+					"max": 127,
+					"step": 1
+				},
+				{
+					"type": "hslider",
+					"label": "Decay",
+					"varname": "fHslider9",
+					"shortname": "Decay",
+					"address": "/Fork_Lift_tine/Decay",
+					"index": 56,
+					"meta": [
+						{ "5": "" }
+					],
+					"init": 64,
+					"min": 0,
+					"max": 127,
+					"step": 1
+				},
+				{
+					"type": "hslider",
+					"label": "Release",
+					"varname": "fHslider10",
+					"shortname": "Release",
+					"address": "/Fork_Lift_tine/Release",
+					"index": 64,
+					"meta": [
+						{ "6": "" }
+					],
+					"init": 64,
+					"min": 0,
+					"max": 127,
+					"step": 1
+				},
+				{
+					"type": "hslider",
+					"label": "Noise",
+					"varname": "fHslider3",
+					"shortname": "Noise",
+					"address": "/Fork_Lift_tine/Noise",
+					"index": 128,
+					"meta": [
+						{ "7": "" }
+					],
+					"init": 48,
+					"min": 0,
+					"max": 127,
+					"step": 1
+				},
+				{
+					"type": "hslider",
+					"label": "Spread",
+					"varname": "fHslider15",
+					"shortname": "Spread",
+					"address": "/Fork_Lift_tine/Spread",
+					"index": 464,
+					"meta": [
+						{ "8": "" }
+					],
+					"init": 0,
+					"min": 0,
+					"max": 127,
+					"step": 1
+				},
+				{
+					"type": "hslider",
+					"label": "Tune",
+					"varname": "fHslider11",
+					"shortname": "Tune",
+					"address": "/Fork_Lift_tine/Tune",
+					"index": 480,
+					"meta": [
+						{ "9": "" },
+						{ "unit": "cent" }
+					],
+					"init": 0,
+					"min": -50,
+					"max": 50,
+					"step": 1
+				},
+				{
+					"type": "hslider",
+					"label": "gain",
+					"varname": "fHslider5",
+					"shortname": "gain",
+					"address": "/Fork_Lift_tine/gain",
+					"index": 32,
+					"init": 0.8,
+					"min": 0,
+					"max": 1,
+					"step": 0.001
+				},
+				{
+					"type": "button",
+					"label": "gate",
+					"varname": "fButton0",
+					"shortname": "gate",
+					"address": "/Fork_Lift_tine/gate",
+					"index": 24
+				},
+				{
+					"type": "hslider",
+					"label": "key",
+					"varname": "fHslider4",
+					"shortname": "key",
+					"address": "/Fork_Lift_tine/key",
+					"index": 16,
+					"init": 60,
+					"min": 21,
+					"max": 108,
+					"step": 1
+				},
+				{
+					"type": "hbargraph",
+					"label": "level",
+					"varname": "fHbargraph16",
+					"shortname": "level",
+					"address": "/Fork_Lift_tine/level",
+					"index": 1352,
+					"min": 0,
+					"max": 1
+				},
+				{
+					"type": "hslider",
+					"label": "off",
+					"varname": "fHslider6",
+					"shortname": "off",
+					"address": "/Fork_Lift_tine/off",
+					"index": 48,
+					"init": 0,
+					"min": 0,
+					"max": 1,
+					"step": 0.001
+				},
+				{
+					"type": "hslider",
+					"label": "pedal",
+					"varname": "fHslider2",
+					"shortname": "pedal",
+					"address": "/Fork_Lift_tine/pedal",
+					"index": 80,
+					"meta": [
+						{ "midi": "ctrl 64" }
+					],
+					"init": 0,
+					"min": 0,
+					"max": 1,
+					"step": 0.01
+				},
+				{
+					"type": "nentry",
+					"label": "strike",
+					"varname": "fEntry1",
+					"shortname": "strike",
+					"address": "/Fork_Lift_tine/strike",
+					"index": 8,
+					"init": 0,
+					"min": 0,
+					"max": 1000000000,
+					"step": 1
+				}
+			]
+		}
+	]
+}

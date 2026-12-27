@@ -1,0 +1,2699 @@
+{
+	"name": "Console",
+	"filename": "console.dsp",
+	"version": "0.10.0",
+	"compile_options": "-lang wasm -double",
+	"library_list": ["dsp/tonewheel.lib","dsp/tonewheeltables.lib","/usr/local/share/faust/basics.lib","/usr/local/share/faust/maths.lib","/usr/local/share/faust/platform.lib","/usr/local/share/faust/interpolators.lib","/usr/local/share/faust/signals.lib"],
+	"include_pathnames": ["dsp","/usr/local/share/faust","/usr/share/faust"],
+	"size": 56088,
+	"inputs": 0,
+	"outputs": 1,
+	"sr_index": 0,
+	"meta": [ 
+		{ "author": "Grame, after setBfree and its JSFX port by chmaha" },
+		{ "basics.lib/name": "Faust Basic Element Library" },
+		{ "basics.lib/sAndH:author": "Romain Michon" },
+		{ "basics.lib/version": "1.23.10" },
+		{ "compile_options": "-lang wasm -double" },
+		{ "filename": "console.dsp" },
+		{ "interpolators.lib/interpolate_linear:author": "Stéphane Letz" },
+		{ "interpolators.lib/interpolate_linear:licence": "MIT" },
+		{ "interpolators.lib/name": "Faust Interpolator Library" },
+		{ "interpolators.lib/version": "1.7.0" },
+		{ "license": "GPL-3.0-or-later" },
+		{ "maths.lib/author": "GRAME" },
+		{ "maths.lib/copyright": "GRAME" },
+		{ "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception" },
+		{ "maths.lib/name": "Faust Math Library" },
+		{ "maths.lib/version": "2.9.6" },
+		{ "name": "Console" },
+		{ "platform.lib/name": "Generic Platform Library" },
+		{ "platform.lib/version": "1.3.2" },
+		{ "signals.lib/name": "Faust Routing Library" },
+		{ "signals.lib/version": "1.8.3" },
+		{ "tonewheel.lib/author": "Grame, after setBfree by Fredrik Kilander, Robin Gareus, Ken Restivo and Will Panther and its JSFX port by chmaha" },
+		{ "tonewheel.lib/copyright": "Copyright (C) 2003-2004 Fredrik Kilander, 2008-2018 Robin Gareus, 2010 Ken Restivo, 2012 Will Panther (setBfree), 2026 chmaha (JSFX port), Grame (Faust port)" },
+		{ "tonewheel.lib/license": "GPL-3.0-or-later" },
+		{ "tonewheel.lib/moving:license": "GPL-3.0-or-later" },
+		{ "tonewheel.lib/name": "Tonewheel organ library" },
+		{ "tonewheel.lib/organ:license": "GPL-3.0-or-later" },
+		{ "tonewheel.lib/scanner:license": "GPL-3.0-or-later" },
+		{ "tonewheel.lib/version": "0.5.0" },
+		{ "tonewheeltables.lib/author": "Grame, after setBfree and its JSFX port by chmaha" },
+		{ "tonewheeltables.lib/copyright": "Copyright (C) 2003-2004 Fredrik Kilander, 2008-2018 Robin Gareus, 2010 Ken Restivo, 2012 Will Panther (setBfree), 2026 chmaha (JSFX port), Grame (Faust port)" },
+		{ "tonewheeltables.lib/license": "GPL-3.0-or-later" },
+		{ "tonewheeltables.lib/name": "Tonewheel organ tables" },
+		{ "version": "0.5.0" }
+	],
+	"ui": [ 
+		{
+			"type": "vgroup",
+			"label": "Console",
+			"items": [ 
+				{
+					"type": "hgroup",
+					"label": "Drawbars",
+					"meta": [
+						{ "0": "" }
+					],
+					"items": [ 
+						{
+							"type": "hgroup",
+							"label": "Upper",
+							"meta": [
+								{ "0": "" }
+							],
+							"items": [ 
+								{
+									"type": "vslider",
+									"label": "Upper 1",
+									"varname": "fVslider19",
+									"shortname": "Upper_1",
+									"address": "/Console/Drawbars/Upper/Upper_1",
+									"index": 1736,
+									"meta": [
+										{ "0": "" }
+									],
+									"init": 8,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Upper 2",
+									"varname": "fVslider21",
+									"shortname": "Upper_2",
+									"address": "/Console/Drawbars/Upper/Upper_2",
+									"index": 1744,
+									"meta": [
+										{ "1": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Upper 3",
+									"varname": "fVslider22",
+									"shortname": "Upper_3",
+									"address": "/Console/Drawbars/Upper/Upper_3",
+									"index": 1752,
+									"meta": [
+										{ "2": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Upper 4",
+									"varname": "fVslider23",
+									"shortname": "Upper_4",
+									"address": "/Console/Drawbars/Upper/Upper_4",
+									"index": 1760,
+									"meta": [
+										{ "3": "" }
+									],
+									"init": 8,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Upper 5",
+									"varname": "fVslider24",
+									"shortname": "Upper_5",
+									"address": "/Console/Drawbars/Upper/Upper_5",
+									"index": 1728,
+									"meta": [
+										{ "4": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Upper 6",
+									"varname": "fVslider25",
+									"shortname": "Upper_6",
+									"address": "/Console/Drawbars/Upper/Upper_6",
+									"index": 1720,
+									"meta": [
+										{ "5": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Upper 7",
+									"varname": "fVslider26",
+									"shortname": "Upper_7",
+									"address": "/Console/Drawbars/Upper/Upper_7",
+									"index": 1712,
+									"meta": [
+										{ "6": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Upper 8",
+									"varname": "fVslider27",
+									"shortname": "Upper_8",
+									"address": "/Console/Drawbars/Upper/Upper_8",
+									"index": 1704,
+									"meta": [
+										{ "7": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Upper 9",
+									"varname": "fVslider28",
+									"shortname": "Upper_9",
+									"address": "/Console/Drawbars/Upper/Upper_9",
+									"index": 1688,
+									"meta": [
+										{ "8": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "hgroup",
+							"label": "Lower",
+							"meta": [
+								{ "1": "" }
+							],
+							"items": [ 
+								{
+									"type": "vslider",
+									"label": "Lower 1",
+									"varname": "fVslider40",
+									"shortname": "Lower_1",
+									"address": "/Console/Drawbars/Lower/Lower_1",
+									"index": 1816,
+									"meta": [
+										{ "0": "" }
+									],
+									"init": 7,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Lower 2",
+									"varname": "fVslider41",
+									"shortname": "Lower_2",
+									"address": "/Console/Drawbars/Lower/Lower_2",
+									"index": 1824,
+									"meta": [
+										{ "1": "" }
+									],
+									"init": 8,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Lower 3",
+									"varname": "fVslider42",
+									"shortname": "Lower_3",
+									"address": "/Console/Drawbars/Lower/Lower_3",
+									"index": 1832,
+									"meta": [
+										{ "2": "" }
+									],
+									"init": 7,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Lower 4",
+									"varname": "fVslider43",
+									"shortname": "Lower_4",
+									"address": "/Console/Drawbars/Lower/Lower_4",
+									"index": 1840,
+									"meta": [
+										{ "3": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Lower 5",
+									"varname": "fVslider44",
+									"shortname": "Lower_5",
+									"address": "/Console/Drawbars/Lower/Lower_5",
+									"index": 1808,
+									"meta": [
+										{ "4": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Lower 6",
+									"varname": "fVslider45",
+									"shortname": "Lower_6",
+									"address": "/Console/Drawbars/Lower/Lower_6",
+									"index": 1800,
+									"meta": [
+										{ "5": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Lower 7",
+									"varname": "fVslider46",
+									"shortname": "Lower_7",
+									"address": "/Console/Drawbars/Lower/Lower_7",
+									"index": 1792,
+									"meta": [
+										{ "6": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Lower 8",
+									"varname": "fVslider47",
+									"shortname": "Lower_8",
+									"address": "/Console/Drawbars/Lower/Lower_8",
+									"index": 1784,
+									"meta": [
+										{ "7": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Lower 9",
+									"varname": "fVslider48",
+									"shortname": "Lower_9",
+									"address": "/Console/Drawbars/Lower/Lower_9",
+									"index": 1776,
+									"meta": [
+										{ "8": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "hgroup",
+							"label": "Pedal",
+							"meta": [
+								{ "2": "" }
+							],
+							"items": [ 
+								{
+									"type": "vslider",
+									"label": "Pedal 1",
+									"varname": "fVslider2",
+									"shortname": "Pedal_1",
+									"address": "/Console/Drawbars/Pedal/Pedal_1",
+									"index": 1592,
+									"meta": [
+										{ "0": "" }
+									],
+									"init": 7,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Pedal 2",
+									"varname": "fVslider3",
+									"shortname": "Pedal_2",
+									"address": "/Console/Drawbars/Pedal/Pedal_2",
+									"index": 1608,
+									"meta": [
+										{ "1": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Pedal 3",
+									"varname": "fVslider4",
+									"shortname": "Pedal_3",
+									"address": "/Console/Drawbars/Pedal/Pedal_3",
+									"index": 1672,
+									"meta": [
+										{ "2": "" }
+									],
+									"init": 8,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Pedal 4",
+									"varname": "fVslider5",
+									"shortname": "Pedal_4",
+									"address": "/Console/Drawbars/Pedal/Pedal_4",
+									"index": 1616,
+									"meta": [
+										{ "3": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Pedal 5",
+									"varname": "fVslider6",
+									"shortname": "Pedal_5",
+									"address": "/Console/Drawbars/Pedal/Pedal_5",
+									"index": 1624,
+									"meta": [
+										{ "4": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Pedal 6",
+									"varname": "fVslider7",
+									"shortname": "Pedal_6",
+									"address": "/Console/Drawbars/Pedal/Pedal_6",
+									"index": 1632,
+									"meta": [
+										{ "5": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Pedal 7",
+									"varname": "fVslider8",
+									"shortname": "Pedal_7",
+									"address": "/Console/Drawbars/Pedal/Pedal_7",
+									"index": 1640,
+									"meta": [
+										{ "6": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Pedal 8",
+									"varname": "fVslider9",
+									"shortname": "Pedal_8",
+									"address": "/Console/Drawbars/Pedal/Pedal_8",
+									"index": 1648,
+									"meta": [
+										{ "7": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								},
+								{
+									"type": "vslider",
+									"label": "Pedal 9",
+									"varname": "fVslider10",
+									"shortname": "Pedal_9",
+									"address": "/Console/Drawbars/Pedal/Pedal_9",
+									"index": 1656,
+									"meta": [
+										{ "8": "" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 8,
+									"step": 1
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "hgroup",
+					"label": "Stops",
+					"meta": [
+						{ "1": "" }
+					],
+					"items": [ 
+						{
+							"type": "hgroup",
+							"label": "Percussion",
+							"meta": [
+								{ "0": "" }
+							],
+							"items": [ 
+								{
+									"type": "checkbox",
+									"label": "Percussion",
+									"varname": "fCheckbox29",
+									"shortname": "Percussion",
+									"address": "/Console/Stops/Percussion/Percussion",
+									"index": 1584,
+									"meta": [
+										{ "0": "" }
+									]
+								},
+								{
+									"type": "checkbox",
+									"label": "Soft",
+									"varname": "fCheckbox201",
+									"shortname": "Soft",
+									"address": "/Console/Stops/Percussion/Soft",
+									"index": 64,
+									"meta": [
+										{ "1": "" }
+									]
+								},
+								{
+									"type": "nentry",
+									"label": "Fast",
+									"varname": "fEntry204",
+									"shortname": "Fast",
+									"address": "/Console/Stops/Percussion/Fast",
+									"index": 1552,
+									"meta": [
+										{ "2": "" },
+										{ "style": "menu{'Slow':0;'Fast':1}" }
+									],
+									"init": 1,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								},
+								{
+									"type": "nentry",
+									"label": "Second",
+									"varname": "fEntry195",
+									"shortname": "Second",
+									"address": "/Console/Stops/Percussion/Second",
+									"index": 2112,
+									"meta": [
+										{ "3": "" },
+										{ "style": "menu{'Third':0;'Second':1}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 1,
+									"step": 1
+								}
+							]
+						},
+						{
+							"type": "hgroup",
+							"label": "Vibrato",
+							"meta": [
+								{ "1": "" }
+							],
+							"items": [ 
+								{
+									"type": "nentry",
+									"label": "Vibrato",
+									"varname": "fEntry196",
+									"shortname": "Vibrato",
+									"address": "/Console/Stops/Vibrato/Vibrato",
+									"index": 40,
+									"meta": [
+										{ "0": "" },
+										{ "style": "menu{'V1':0;'C1':1;'V2':2;'C2':3;'V3':4;'C3':5}" }
+									],
+									"init": 4,
+									"min": 0,
+									"max": 5,
+									"step": 1
+								},
+								{
+									"type": "checkbox",
+									"label": "Vibrato Upper",
+									"varname": "fCheckbox38",
+									"shortname": "Vibrato_Upper",
+									"address": "/Console/Stops/Vibrato/Vibrato_Upper",
+									"index": 1680,
+									"meta": [
+										{ "1": "" }
+									]
+								},
+								{
+									"type": "checkbox",
+									"label": "Vibrato Lower",
+									"varname": "fCheckbox57",
+									"shortname": "Vibrato_Lower",
+									"address": "/Console/Stops/Vibrato/Vibrato_Lower",
+									"index": 1768,
+									"meta": [
+										{ "2": "" }
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "hgroup",
+					"label": "Sound",
+					"meta": [
+						{ "2": "" }
+					],
+					"items": [ 
+						{
+							"type": "hslider",
+							"label": "Swell",
+							"varname": "fHslider208",
+							"shortname": "Swell",
+							"address": "/Console/Sound/Swell",
+							"index": 1576,
+							"meta": [
+								{ "0": "" },
+								{ "midi": "ctrl 11" }
+							],
+							"init": 1,
+							"min": 0,
+							"max": 1,
+							"step": 0.001
+						}
+					]
+				},
+				{
+					"type": "tgroup",
+					"label": "Setup",
+					"meta": [
+						{ "3": "" }
+					],
+					"items": [ 
+						{
+							"type": "vgroup",
+							"label": "Wheels",
+							"meta": [
+								{ "0": "" }
+							],
+							"items": [ 
+								{
+									"type": "hslider",
+									"label": "Tuning",
+									"varname": "fHslider193",
+									"shortname": "Tuning",
+									"address": "/Console/Setup/Wheels/Tuning",
+									"index": 1360,
+									"meta": [
+										{ "0": "" },
+										{ "unit": "Hz" }
+									],
+									"init": 440,
+									"min": 220,
+									"max": 880,
+									"step": 0.1
+								},
+								{
+									"type": "nentry",
+									"label": "Gears",
+									"varname": "fEntry194",
+									"shortname": "Gears",
+									"address": "/Console/Setup/Wheels/Gears",
+									"index": 1352,
+									"meta": [
+										{ "1": "" },
+										{ "style": "menu{'60 Hz':0;'50 Hz':1;'Equal':2}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 2,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Compartment",
+									"varname": "fHslider0",
+									"shortname": "Compartment",
+									"address": "/Console/Setup/Wheels/Compartment",
+									"index": 1600,
+									"meta": [
+										{ "2": "" }
+									],
+									"init": 0.01,
+									"min": 0,
+									"max": 1,
+									"step": 0.0001
+								},
+								{
+									"type": "hslider",
+									"label": "Strip",
+									"varname": "fHslider17",
+									"shortname": "Strip",
+									"address": "/Console/Setup/Wheels/Strip",
+									"index": 1664,
+									"meta": [
+										{ "3": "" }
+									],
+									"init": 0.01,
+									"min": 0,
+									"max": 1,
+									"step": 0.0001
+								},
+								{
+									"type": "hslider",
+									"label": "Wiring",
+									"varname": "fHslider20",
+									"shortname": "Wiring",
+									"address": "/Console/Setup/Wheels/Wiring",
+									"index": 1696,
+									"meta": [
+										{ "4": "" }
+									],
+									"init": 0.01,
+									"min": 0,
+									"max": 1,
+									"step": 0.0001
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "Contacts",
+							"meta": [
+								{ "1": "" }
+							],
+							"items": [ 
+								{
+									"type": "nentry",
+									"label": "Attack",
+									"varname": "fEntry190",
+									"shortname": "Attack",
+									"address": "/Console/Setup/Contacts/Attack",
+									"index": 8,
+									"meta": [
+										{ "0": "" },
+										{ "style": "menu{'Click':0;'Shelf':1;'Cosine':2;'Linear':3}" }
+									],
+									"init": 0,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Click",
+									"varname": "fHslider189",
+									"shortname": "Click",
+									"address": "/Console/Setup/Contacts/Click",
+									"index": 16,
+									"meta": [
+										{ "1": "" }
+									],
+									"init": 0.5,
+									"min": 0,
+									"max": 1,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Click Shortest",
+									"varname": "fHslider187",
+									"shortname": "Click_Shortest",
+									"address": "/Console/Setup/Contacts/Click_Shortest",
+									"index": 1888,
+									"meta": [
+										{ "2": "" },
+										{ "unit": "ms" }
+									],
+									"init": 0.363,
+									"min": 0,
+									"max": 2.6,
+									"step": 0.001
+								},
+								{
+									"type": "hslider",
+									"label": "Click Longest",
+									"varname": "fHslider188",
+									"shortname": "Click_Longest",
+									"address": "/Console/Setup/Contacts/Click_Longest",
+									"index": 1912,
+									"meta": [
+										{ "3": "" },
+										{ "unit": "ms" }
+									],
+									"init": 1.814,
+									"min": 0,
+									"max": 2.6,
+									"step": 0.001
+								},
+								{
+									"type": "nentry",
+									"label": "Release",
+									"varname": "fEntry192",
+									"shortname": "Release",
+									"address": "/Console/Setup/Contacts/Release",
+									"index": 24,
+									"meta": [
+										{ "4": "" },
+										{ "style": "menu{'Click':0;'Shelf':1;'Cosine':2;'Linear':3}" }
+									],
+									"init": 3,
+									"min": 0,
+									"max": 3,
+									"step": 1
+								},
+								{
+									"type": "hslider",
+									"label": "Click Off",
+									"varname": "fHslider191",
+									"shortname": "Click_Off",
+									"address": "/Console/Setup/Contacts/Click_Off",
+									"index": 32,
+									"meta": [
+										{ "5": "" }
+									],
+									"init": 0.25,
+									"min": 0,
+									"max": 1,
+									"step": 0.01
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "Percussion",
+							"meta": [
+								{ "2": "" }
+							],
+							"items": [ 
+								{
+									"type": "hslider",
+									"label": "Fast Decay",
+									"varname": "fHslider206",
+									"shortname": "Fast_Decay",
+									"address": "/Console/Setup/Percussion/Fast_Decay",
+									"index": 1568,
+									"meta": [
+										{ "0": "" },
+										{ "unit": "s" }
+									],
+									"init": 0.3,
+									"min": 0.1,
+									"max": 10,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Slow Decay",
+									"varname": "fHslider205",
+									"shortname": "Slow_Decay",
+									"address": "/Console/Setup/Percussion/Slow_Decay",
+									"index": 1560,
+									"meta": [
+										{ "1": "" },
+										{ "unit": "s" }
+									],
+									"init": 1.5,
+									"min": 0.1,
+									"max": 10,
+									"step": 0.01
+								},
+								{
+									"type": "hslider",
+									"label": "Normal Level",
+									"varname": "fHslider202",
+									"shortname": "Normal_Level",
+									"address": "/Console/Setup/Percussion/Normal_Level",
+									"index": 72,
+									"meta": [
+										{ "2": "" }
+									],
+									"init": 1,
+									"min": 0.01,
+									"max": 1,
+									"step": 0.0001
+								},
+								{
+									"type": "hslider",
+									"label": "Soft Level",
+									"varname": "fHslider203",
+									"shortname": "Soft_Level",
+									"address": "/Console/Setup/Percussion/Soft_Level",
+									"index": 80,
+									"meta": [
+										{ "3": "" }
+									],
+									"init": 0.5012,
+									"min": 0.01,
+									"max": 1,
+									"step": 0.0001
+								},
+								{
+									"type": "hslider",
+									"label": "Percussion Level",
+									"varname": "fHslider207",
+									"shortname": "Percussion_Level",
+									"address": "/Console/Setup/Percussion/Percussion_Level",
+									"index": 56,
+									"meta": [
+										{ "4": "" }
+									],
+									"init": 11,
+									"min": 0,
+									"max": 22,
+									"step": 0.01
+								}
+							]
+						},
+						{
+							"type": "vgroup",
+							"label": "Scanner",
+							"meta": [
+								{ "3": "" }
+							],
+							"items": [ 
+								{
+									"type": "hslider",
+									"label": "Scanner Rate",
+									"varname": "fHslider200",
+									"shortname": "Scanner_Rate",
+									"address": "/Console/Setup/Scanner/Scanner_Rate",
+									"index": 48,
+									"meta": [
+										{ "0": "" },
+										{ "unit": "Hz" }
+									],
+									"init": 7.25,
+									"min": 4,
+									"max": 22,
+									"step": 0.05
+								},
+								{
+									"type": "hslider",
+									"label": "Depth 1",
+									"varname": "fHslider197",
+									"shortname": "Depth_1",
+									"address": "/Console/Setup/Scanner/Depth_1",
+									"index": 1528,
+									"meta": [
+										{ "1": "" }
+									],
+									"init": 3,
+									"min": 0,
+									"max": 12,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Depth 2",
+									"varname": "fHslider198",
+									"shortname": "Depth_2",
+									"address": "/Console/Setup/Scanner/Depth_2",
+									"index": 1536,
+									"meta": [
+										{ "2": "" }
+									],
+									"init": 6,
+									"min": 0,
+									"max": 12,
+									"step": 0.1
+								},
+								{
+									"type": "hslider",
+									"label": "Depth 3",
+									"varname": "fHslider199",
+									"shortname": "Depth_3",
+									"address": "/Console/Setup/Scanner/Depth_3",
+									"index": 1544,
+									"meta": [
+										{ "3": "" }
+									],
+									"init": 9,
+									"min": 0,
+									"max": 12,
+									"step": 0.1
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "hgroup",
+					"label": "Keys",
+					"meta": [
+						{ "9": "" },
+						{ "hidden": "1" }
+					],
+					"items": [ 
+						{
+							"type": "button",
+							"label": "l0",
+							"varname": "fButton56",
+							"shortname": "l0",
+							"address": "/Console/Keys/l0",
+							"index": 1128,
+							"meta": [
+								{ "midi": "key 36 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l10",
+							"varname": "fButton73",
+							"shortname": "l10",
+							"address": "/Console/Keys/l10",
+							"index": 1000,
+							"meta": [
+								{ "midi": "key 46 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l11",
+							"varname": "fButton75",
+							"shortname": "l11",
+							"address": "/Console/Keys/l11",
+							"index": 984,
+							"meta": [
+								{ "midi": "key 47 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l12",
+							"varname": "fButton53",
+							"shortname": "l12",
+							"address": "/Console/Keys/l12",
+							"index": 1152,
+							"meta": [
+								{ "midi": "key 48 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l13",
+							"varname": "fButton77",
+							"shortname": "l13",
+							"address": "/Console/Keys/l13",
+							"index": 968,
+							"meta": [
+								{ "midi": "key 49 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l14",
+							"varname": "fButton79",
+							"shortname": "l14",
+							"address": "/Console/Keys/l14",
+							"index": 952,
+							"meta": [
+								{ "midi": "key 50 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l15",
+							"varname": "fButton81",
+							"shortname": "l15",
+							"address": "/Console/Keys/l15",
+							"index": 936,
+							"meta": [
+								{ "midi": "key 51 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l16",
+							"varname": "fButton83",
+							"shortname": "l16",
+							"address": "/Console/Keys/l16",
+							"index": 920,
+							"meta": [
+								{ "midi": "key 52 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l17",
+							"varname": "fButton52",
+							"shortname": "l17",
+							"address": "/Console/Keys/l17",
+							"index": 1160,
+							"meta": [
+								{ "midi": "key 53 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l18",
+							"varname": "fButton85",
+							"shortname": "l18",
+							"address": "/Console/Keys/l18",
+							"index": 904,
+							"meta": [
+								{ "midi": "key 54 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l19",
+							"varname": "fButton87",
+							"shortname": "l19",
+							"address": "/Console/Keys/l19",
+							"index": 888,
+							"meta": [
+								{ "midi": "key 55 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l1",
+							"varname": "fButton59",
+							"shortname": "l1",
+							"address": "/Console/Keys/l1",
+							"index": 1112,
+							"meta": [
+								{ "midi": "key 37 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l20",
+							"varname": "fButton89",
+							"shortname": "l20",
+							"address": "/Console/Keys/l20",
+							"index": 872,
+							"meta": [
+								{ "midi": "key 56 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l21",
+							"varname": "fButton91",
+							"shortname": "l21",
+							"address": "/Console/Keys/l21",
+							"index": 856,
+							"meta": [
+								{ "midi": "key 57 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l22",
+							"varname": "fButton93",
+							"shortname": "l22",
+							"address": "/Console/Keys/l22",
+							"index": 840,
+							"meta": [
+								{ "midi": "key 58 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l23",
+							"varname": "fButton95",
+							"shortname": "l23",
+							"address": "/Console/Keys/l23",
+							"index": 824,
+							"meta": [
+								{ "midi": "key 59 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l24",
+							"varname": "fButton51",
+							"shortname": "l24",
+							"address": "/Console/Keys/l24",
+							"index": 1168,
+							"meta": [
+								{ "midi": "key 60 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l25",
+							"varname": "fButton97",
+							"shortname": "l25",
+							"address": "/Console/Keys/l25",
+							"index": 808,
+							"meta": [
+								{ "midi": "key 61 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l26",
+							"varname": "fButton99",
+							"shortname": "l26",
+							"address": "/Console/Keys/l26",
+							"index": 792,
+							"meta": [
+								{ "midi": "key 62 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l27",
+							"varname": "fButton101",
+							"shortname": "l27",
+							"address": "/Console/Keys/l27",
+							"index": 776,
+							"meta": [
+								{ "midi": "key 63 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l28",
+							"varname": "fButton103",
+							"shortname": "l28",
+							"address": "/Console/Keys/l28",
+							"index": 760,
+							"meta": [
+								{ "midi": "key 64 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l29",
+							"varname": "fButton49",
+							"shortname": "l29",
+							"address": "/Console/Keys/l29",
+							"index": 1184,
+							"meta": [
+								{ "midi": "key 65 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l2",
+							"varname": "fButton61",
+							"shortname": "l2",
+							"address": "/Console/Keys/l2",
+							"index": 1096,
+							"meta": [
+								{ "midi": "key 38 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l30",
+							"varname": "fButton105",
+							"shortname": "l30",
+							"address": "/Console/Keys/l30",
+							"index": 744,
+							"meta": [
+								{ "midi": "key 66 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l31",
+							"varname": "fButton107",
+							"shortname": "l31",
+							"address": "/Console/Keys/l31",
+							"index": 728,
+							"meta": [
+								{ "midi": "key 67 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l32",
+							"varname": "fButton109",
+							"shortname": "l32",
+							"address": "/Console/Keys/l32",
+							"index": 712,
+							"meta": [
+								{ "midi": "key 68 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l33",
+							"varname": "fButton111",
+							"shortname": "l33",
+							"address": "/Console/Keys/l33",
+							"index": 696,
+							"meta": [
+								{ "midi": "key 69 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l34",
+							"varname": "fButton113",
+							"shortname": "l34",
+							"address": "/Console/Keys/l34",
+							"index": 680,
+							"meta": [
+								{ "midi": "key 70 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l35",
+							"varname": "fButton115",
+							"shortname": "l35",
+							"address": "/Console/Keys/l35",
+							"index": 664,
+							"meta": [
+								{ "midi": "key 71 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l36",
+							"varname": "fButton50",
+							"shortname": "l36",
+							"address": "/Console/Keys/l36",
+							"index": 1176,
+							"meta": [
+								{ "midi": "key 72 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l37",
+							"varname": "fButton117",
+							"shortname": "l37",
+							"address": "/Console/Keys/l37",
+							"index": 648,
+							"meta": [
+								{ "midi": "key 73 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l38",
+							"varname": "fButton119",
+							"shortname": "l38",
+							"address": "/Console/Keys/l38",
+							"index": 632,
+							"meta": [
+								{ "midi": "key 74 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l39",
+							"varname": "fButton121",
+							"shortname": "l39",
+							"address": "/Console/Keys/l39",
+							"index": 616,
+							"meta": [
+								{ "midi": "key 75 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l3",
+							"varname": "fButton63",
+							"shortname": "l3",
+							"address": "/Console/Keys/l3",
+							"index": 1080,
+							"meta": [
+								{ "midi": "key 39 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l40",
+							"varname": "fButton123",
+							"shortname": "l40",
+							"address": "/Console/Keys/l40",
+							"index": 600,
+							"meta": [
+								{ "midi": "key 76 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l41",
+							"varname": "fButton125",
+							"shortname": "l41",
+							"address": "/Console/Keys/l41",
+							"index": 584,
+							"meta": [
+								{ "midi": "key 77 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l42",
+							"varname": "fButton127",
+							"shortname": "l42",
+							"address": "/Console/Keys/l42",
+							"index": 568,
+							"meta": [
+								{ "midi": "key 78 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l43",
+							"varname": "fButton129",
+							"shortname": "l43",
+							"address": "/Console/Keys/l43",
+							"index": 552,
+							"meta": [
+								{ "midi": "key 79 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l44",
+							"varname": "fButton131",
+							"shortname": "l44",
+							"address": "/Console/Keys/l44",
+							"index": 536,
+							"meta": [
+								{ "midi": "key 80 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l45",
+							"varname": "fButton133",
+							"shortname": "l45",
+							"address": "/Console/Keys/l45",
+							"index": 520,
+							"meta": [
+								{ "midi": "key 81 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l46",
+							"varname": "fButton135",
+							"shortname": "l46",
+							"address": "/Console/Keys/l46",
+							"index": 504,
+							"meta": [
+								{ "midi": "key 82 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l47",
+							"varname": "fButton137",
+							"shortname": "l47",
+							"address": "/Console/Keys/l47",
+							"index": 488,
+							"meta": [
+								{ "midi": "key 83 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l48",
+							"varname": "fButton39",
+							"shortname": "l48",
+							"address": "/Console/Keys/l48",
+							"index": 1192,
+							"meta": [
+								{ "midi": "key 84 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l49",
+							"varname": "fButton139",
+							"shortname": "l49",
+							"address": "/Console/Keys/l49",
+							"index": 472,
+							"meta": [
+								{ "midi": "key 85 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l4",
+							"varname": "fButton65",
+							"shortname": "l4",
+							"address": "/Console/Keys/l4",
+							"index": 1064,
+							"meta": [
+								{ "midi": "key 40 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l50",
+							"varname": "fButton141",
+							"shortname": "l50",
+							"address": "/Console/Keys/l50",
+							"index": 456,
+							"meta": [
+								{ "midi": "key 86 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l51",
+							"varname": "fButton143",
+							"shortname": "l51",
+							"address": "/Console/Keys/l51",
+							"index": 440,
+							"meta": [
+								{ "midi": "key 87 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l52",
+							"varname": "fButton145",
+							"shortname": "l52",
+							"address": "/Console/Keys/l52",
+							"index": 424,
+							"meta": [
+								{ "midi": "key 88 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l53",
+							"varname": "fButton147",
+							"shortname": "l53",
+							"address": "/Console/Keys/l53",
+							"index": 408,
+							"meta": [
+								{ "midi": "key 89 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l54",
+							"varname": "fButton149",
+							"shortname": "l54",
+							"address": "/Console/Keys/l54",
+							"index": 392,
+							"meta": [
+								{ "midi": "key 90 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l55",
+							"varname": "fButton151",
+							"shortname": "l55",
+							"address": "/Console/Keys/l55",
+							"index": 376,
+							"meta": [
+								{ "midi": "key 91 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l56",
+							"varname": "fButton153",
+							"shortname": "l56",
+							"address": "/Console/Keys/l56",
+							"index": 360,
+							"meta": [
+								{ "midi": "key 92 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l57",
+							"varname": "fButton155",
+							"shortname": "l57",
+							"address": "/Console/Keys/l57",
+							"index": 344,
+							"meta": [
+								{ "midi": "key 93 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l58",
+							"varname": "fButton157",
+							"shortname": "l58",
+							"address": "/Console/Keys/l58",
+							"index": 328,
+							"meta": [
+								{ "midi": "key 94 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l59",
+							"varname": "fButton159",
+							"shortname": "l59",
+							"address": "/Console/Keys/l59",
+							"index": 312,
+							"meta": [
+								{ "midi": "key 95 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l5",
+							"varname": "fButton55",
+							"shortname": "l5",
+							"address": "/Console/Keys/l5",
+							"index": 1136,
+							"meta": [
+								{ "midi": "key 41 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l60",
+							"varname": "fButton161",
+							"shortname": "l60",
+							"address": "/Console/Keys/l60",
+							"index": 296,
+							"meta": [
+								{ "midi": "key 96 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l6",
+							"varname": "fButton67",
+							"shortname": "l6",
+							"address": "/Console/Keys/l6",
+							"index": 1048,
+							"meta": [
+								{ "midi": "key 42 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l7",
+							"varname": "fButton69",
+							"shortname": "l7",
+							"address": "/Console/Keys/l7",
+							"index": 1032,
+							"meta": [
+								{ "midi": "key 43 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l8",
+							"varname": "fButton54",
+							"shortname": "l8",
+							"address": "/Console/Keys/l8",
+							"index": 1144,
+							"meta": [
+								{ "midi": "key 44 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "l9",
+							"varname": "fButton71",
+							"shortname": "l9",
+							"address": "/Console/Keys/l9",
+							"index": 1016,
+							"meta": [
+								{ "midi": "key 45 2" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p0",
+							"varname": "fButton1",
+							"shortname": "p0",
+							"address": "/Console/Keys/p0",
+							"index": 1312,
+							"meta": [
+								{ "midi": "key 24 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p10",
+							"varname": "fButton169",
+							"shortname": "p10",
+							"address": "/Console/Keys/p10",
+							"index": 232,
+							"meta": [
+								{ "midi": "key 34 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p11",
+							"varname": "fButton170",
+							"shortname": "p11",
+							"address": "/Console/Keys/p11",
+							"index": 224,
+							"meta": [
+								{ "midi": "key 35 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p12",
+							"varname": "fButton14",
+							"shortname": "p12",
+							"address": "/Console/Keys/p12",
+							"index": 1288,
+							"meta": [
+								{ "midi": "key 36 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p13",
+							"varname": "fButton171",
+							"shortname": "p13",
+							"address": "/Console/Keys/p13",
+							"index": 216,
+							"meta": [
+								{ "midi": "key 37 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p14",
+							"varname": "fButton172",
+							"shortname": "p14",
+							"address": "/Console/Keys/p14",
+							"index": 208,
+							"meta": [
+								{ "midi": "key 38 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p15",
+							"varname": "fButton173",
+							"shortname": "p15",
+							"address": "/Console/Keys/p15",
+							"index": 200,
+							"meta": [
+								{ "midi": "key 39 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p16",
+							"varname": "fButton174",
+							"shortname": "p16",
+							"address": "/Console/Keys/p16",
+							"index": 192,
+							"meta": [
+								{ "midi": "key 40 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p17",
+							"varname": "fButton13",
+							"shortname": "p17",
+							"address": "/Console/Keys/p17",
+							"index": 1296,
+							"meta": [
+								{ "midi": "key 41 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p18",
+							"varname": "fButton175",
+							"shortname": "p18",
+							"address": "/Console/Keys/p18",
+							"index": 184,
+							"meta": [
+								{ "midi": "key 42 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p19",
+							"varname": "fButton176",
+							"shortname": "p19",
+							"address": "/Console/Keys/p19",
+							"index": 176,
+							"meta": [
+								{ "midi": "key 43 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p1",
+							"varname": "fButton162",
+							"shortname": "p1",
+							"address": "/Console/Keys/p1",
+							"index": 288,
+							"meta": [
+								{ "midi": "key 25 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p20",
+							"varname": "fButton177",
+							"shortname": "p20",
+							"address": "/Console/Keys/p20",
+							"index": 168,
+							"meta": [
+								{ "midi": "key 44 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p21",
+							"varname": "fButton178",
+							"shortname": "p21",
+							"address": "/Console/Keys/p21",
+							"index": 160,
+							"meta": [
+								{ "midi": "key 45 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p22",
+							"varname": "fButton179",
+							"shortname": "p22",
+							"address": "/Console/Keys/p22",
+							"index": 152,
+							"meta": [
+								{ "midi": "key 46 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p23",
+							"varname": "fButton180",
+							"shortname": "p23",
+							"address": "/Console/Keys/p23",
+							"index": 144,
+							"meta": [
+								{ "midi": "key 47 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p24",
+							"varname": "fButton12",
+							"shortname": "p24",
+							"address": "/Console/Keys/p24",
+							"index": 1304,
+							"meta": [
+								{ "midi": "key 48 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p25",
+							"varname": "fButton181",
+							"shortname": "p25",
+							"address": "/Console/Keys/p25",
+							"index": 136,
+							"meta": [
+								{ "midi": "key 49 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p26",
+							"varname": "fButton182",
+							"shortname": "p26",
+							"address": "/Console/Keys/p26",
+							"index": 128,
+							"meta": [
+								{ "midi": "key 50 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p27",
+							"varname": "fButton183",
+							"shortname": "p27",
+							"address": "/Console/Keys/p27",
+							"index": 120,
+							"meta": [
+								{ "midi": "key 51 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p28",
+							"varname": "fButton184",
+							"shortname": "p28",
+							"address": "/Console/Keys/p28",
+							"index": 112,
+							"meta": [
+								{ "midi": "key 52 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p29",
+							"varname": "fButton11",
+							"shortname": "p29",
+							"address": "/Console/Keys/p29",
+							"index": 1320,
+							"meta": [
+								{ "midi": "key 53 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p2",
+							"varname": "fButton163",
+							"shortname": "p2",
+							"address": "/Console/Keys/p2",
+							"index": 280,
+							"meta": [
+								{ "midi": "key 26 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p30",
+							"varname": "fButton185",
+							"shortname": "p30",
+							"address": "/Console/Keys/p30",
+							"index": 104,
+							"meta": [
+								{ "midi": "key 54 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p31",
+							"varname": "fButton186",
+							"shortname": "p31",
+							"address": "/Console/Keys/p31",
+							"index": 96,
+							"meta": [
+								{ "midi": "key 55 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p3",
+							"varname": "fButton164",
+							"shortname": "p3",
+							"address": "/Console/Keys/p3",
+							"index": 272,
+							"meta": [
+								{ "midi": "key 27 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p4",
+							"varname": "fButton165",
+							"shortname": "p4",
+							"address": "/Console/Keys/p4",
+							"index": 264,
+							"meta": [
+								{ "midi": "key 28 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p5",
+							"varname": "fButton16",
+							"shortname": "p5",
+							"address": "/Console/Keys/p5",
+							"index": 1272,
+							"meta": [
+								{ "midi": "key 29 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p6",
+							"varname": "fButton166",
+							"shortname": "p6",
+							"address": "/Console/Keys/p6",
+							"index": 256,
+							"meta": [
+								{ "midi": "key 30 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p7",
+							"varname": "fButton167",
+							"shortname": "p7",
+							"address": "/Console/Keys/p7",
+							"index": 248,
+							"meta": [
+								{ "midi": "key 31 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p8",
+							"varname": "fButton15",
+							"shortname": "p8",
+							"address": "/Console/Keys/p8",
+							"index": 1280,
+							"meta": [
+								{ "midi": "key 32 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "p9",
+							"varname": "fButton168",
+							"shortname": "p9",
+							"address": "/Console/Keys/p9",
+							"index": 240,
+							"meta": [
+								{ "midi": "key 33 3" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u0",
+							"varname": "fButton37",
+							"shortname": "u0",
+							"address": "/Console/Keys/u0",
+							"index": 1200,
+							"meta": [
+								{ "midi": "key 36 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u10",
+							"varname": "fButton72",
+							"shortname": "u10",
+							"address": "/Console/Keys/u10",
+							"index": 1008,
+							"meta": [
+								{ "midi": "key 46 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u11",
+							"varname": "fButton74",
+							"shortname": "u11",
+							"address": "/Console/Keys/u11",
+							"index": 992,
+							"meta": [
+								{ "midi": "key 47 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u12",
+							"varname": "fButton34",
+							"shortname": "u12",
+							"address": "/Console/Keys/u12",
+							"index": 1224,
+							"meta": [
+								{ "midi": "key 48 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u13",
+							"varname": "fButton76",
+							"shortname": "u13",
+							"address": "/Console/Keys/u13",
+							"index": 976,
+							"meta": [
+								{ "midi": "key 49 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u14",
+							"varname": "fButton78",
+							"shortname": "u14",
+							"address": "/Console/Keys/u14",
+							"index": 960,
+							"meta": [
+								{ "midi": "key 50 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u15",
+							"varname": "fButton80",
+							"shortname": "u15",
+							"address": "/Console/Keys/u15",
+							"index": 944,
+							"meta": [
+								{ "midi": "key 51 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u16",
+							"varname": "fButton82",
+							"shortname": "u16",
+							"address": "/Console/Keys/u16",
+							"index": 928,
+							"meta": [
+								{ "midi": "key 52 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u17",
+							"varname": "fButton33",
+							"shortname": "u17",
+							"address": "/Console/Keys/u17",
+							"index": 1232,
+							"meta": [
+								{ "midi": "key 53 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u18",
+							"varname": "fButton84",
+							"shortname": "u18",
+							"address": "/Console/Keys/u18",
+							"index": 912,
+							"meta": [
+								{ "midi": "key 54 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u19",
+							"varname": "fButton86",
+							"shortname": "u19",
+							"address": "/Console/Keys/u19",
+							"index": 896,
+							"meta": [
+								{ "midi": "key 55 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u1",
+							"varname": "fButton58",
+							"shortname": "u1",
+							"address": "/Console/Keys/u1",
+							"index": 1120,
+							"meta": [
+								{ "midi": "key 37 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u20",
+							"varname": "fButton88",
+							"shortname": "u20",
+							"address": "/Console/Keys/u20",
+							"index": 880,
+							"meta": [
+								{ "midi": "key 56 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u21",
+							"varname": "fButton90",
+							"shortname": "u21",
+							"address": "/Console/Keys/u21",
+							"index": 864,
+							"meta": [
+								{ "midi": "key 57 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u22",
+							"varname": "fButton92",
+							"shortname": "u22",
+							"address": "/Console/Keys/u22",
+							"index": 848,
+							"meta": [
+								{ "midi": "key 58 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u23",
+							"varname": "fButton94",
+							"shortname": "u23",
+							"address": "/Console/Keys/u23",
+							"index": 832,
+							"meta": [
+								{ "midi": "key 59 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u24",
+							"varname": "fButton32",
+							"shortname": "u24",
+							"address": "/Console/Keys/u24",
+							"index": 1240,
+							"meta": [
+								{ "midi": "key 60 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u25",
+							"varname": "fButton96",
+							"shortname": "u25",
+							"address": "/Console/Keys/u25",
+							"index": 816,
+							"meta": [
+								{ "midi": "key 61 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u26",
+							"varname": "fButton98",
+							"shortname": "u26",
+							"address": "/Console/Keys/u26",
+							"index": 800,
+							"meta": [
+								{ "midi": "key 62 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u27",
+							"varname": "fButton100",
+							"shortname": "u27",
+							"address": "/Console/Keys/u27",
+							"index": 784,
+							"meta": [
+								{ "midi": "key 63 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u28",
+							"varname": "fButton102",
+							"shortname": "u28",
+							"address": "/Console/Keys/u28",
+							"index": 768,
+							"meta": [
+								{ "midi": "key 64 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u29",
+							"varname": "fButton30",
+							"shortname": "u29",
+							"address": "/Console/Keys/u29",
+							"index": 1256,
+							"meta": [
+								{ "midi": "key 65 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u2",
+							"varname": "fButton60",
+							"shortname": "u2",
+							"address": "/Console/Keys/u2",
+							"index": 1104,
+							"meta": [
+								{ "midi": "key 38 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u30",
+							"varname": "fButton104",
+							"shortname": "u30",
+							"address": "/Console/Keys/u30",
+							"index": 752,
+							"meta": [
+								{ "midi": "key 66 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u31",
+							"varname": "fButton106",
+							"shortname": "u31",
+							"address": "/Console/Keys/u31",
+							"index": 736,
+							"meta": [
+								{ "midi": "key 67 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u32",
+							"varname": "fButton108",
+							"shortname": "u32",
+							"address": "/Console/Keys/u32",
+							"index": 720,
+							"meta": [
+								{ "midi": "key 68 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u33",
+							"varname": "fButton110",
+							"shortname": "u33",
+							"address": "/Console/Keys/u33",
+							"index": 704,
+							"meta": [
+								{ "midi": "key 69 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u34",
+							"varname": "fButton112",
+							"shortname": "u34",
+							"address": "/Console/Keys/u34",
+							"index": 688,
+							"meta": [
+								{ "midi": "key 70 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u35",
+							"varname": "fButton114",
+							"shortname": "u35",
+							"address": "/Console/Keys/u35",
+							"index": 672,
+							"meta": [
+								{ "midi": "key 71 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u36",
+							"varname": "fButton31",
+							"shortname": "u36",
+							"address": "/Console/Keys/u36",
+							"index": 1248,
+							"meta": [
+								{ "midi": "key 72 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u37",
+							"varname": "fButton116",
+							"shortname": "u37",
+							"address": "/Console/Keys/u37",
+							"index": 656,
+							"meta": [
+								{ "midi": "key 73 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u38",
+							"varname": "fButton118",
+							"shortname": "u38",
+							"address": "/Console/Keys/u38",
+							"index": 640,
+							"meta": [
+								{ "midi": "key 74 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u39",
+							"varname": "fButton120",
+							"shortname": "u39",
+							"address": "/Console/Keys/u39",
+							"index": 624,
+							"meta": [
+								{ "midi": "key 75 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u3",
+							"varname": "fButton62",
+							"shortname": "u3",
+							"address": "/Console/Keys/u3",
+							"index": 1088,
+							"meta": [
+								{ "midi": "key 39 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u40",
+							"varname": "fButton122",
+							"shortname": "u40",
+							"address": "/Console/Keys/u40",
+							"index": 608,
+							"meta": [
+								{ "midi": "key 76 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u41",
+							"varname": "fButton124",
+							"shortname": "u41",
+							"address": "/Console/Keys/u41",
+							"index": 592,
+							"meta": [
+								{ "midi": "key 77 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u42",
+							"varname": "fButton126",
+							"shortname": "u42",
+							"address": "/Console/Keys/u42",
+							"index": 576,
+							"meta": [
+								{ "midi": "key 78 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u43",
+							"varname": "fButton128",
+							"shortname": "u43",
+							"address": "/Console/Keys/u43",
+							"index": 560,
+							"meta": [
+								{ "midi": "key 79 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u44",
+							"varname": "fButton130",
+							"shortname": "u44",
+							"address": "/Console/Keys/u44",
+							"index": 544,
+							"meta": [
+								{ "midi": "key 80 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u45",
+							"varname": "fButton132",
+							"shortname": "u45",
+							"address": "/Console/Keys/u45",
+							"index": 528,
+							"meta": [
+								{ "midi": "key 81 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u46",
+							"varname": "fButton134",
+							"shortname": "u46",
+							"address": "/Console/Keys/u46",
+							"index": 512,
+							"meta": [
+								{ "midi": "key 82 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u47",
+							"varname": "fButton136",
+							"shortname": "u47",
+							"address": "/Console/Keys/u47",
+							"index": 496,
+							"meta": [
+								{ "midi": "key 83 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u48",
+							"varname": "fButton18",
+							"shortname": "u48",
+							"address": "/Console/Keys/u48",
+							"index": 1264,
+							"meta": [
+								{ "midi": "key 84 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u49",
+							"varname": "fButton138",
+							"shortname": "u49",
+							"address": "/Console/Keys/u49",
+							"index": 480,
+							"meta": [
+								{ "midi": "key 85 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u4",
+							"varname": "fButton64",
+							"shortname": "u4",
+							"address": "/Console/Keys/u4",
+							"index": 1072,
+							"meta": [
+								{ "midi": "key 40 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u50",
+							"varname": "fButton140",
+							"shortname": "u50",
+							"address": "/Console/Keys/u50",
+							"index": 464,
+							"meta": [
+								{ "midi": "key 86 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u51",
+							"varname": "fButton142",
+							"shortname": "u51",
+							"address": "/Console/Keys/u51",
+							"index": 448,
+							"meta": [
+								{ "midi": "key 87 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u52",
+							"varname": "fButton144",
+							"shortname": "u52",
+							"address": "/Console/Keys/u52",
+							"index": 432,
+							"meta": [
+								{ "midi": "key 88 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u53",
+							"varname": "fButton146",
+							"shortname": "u53",
+							"address": "/Console/Keys/u53",
+							"index": 416,
+							"meta": [
+								{ "midi": "key 89 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u54",
+							"varname": "fButton148",
+							"shortname": "u54",
+							"address": "/Console/Keys/u54",
+							"index": 400,
+							"meta": [
+								{ "midi": "key 90 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u55",
+							"varname": "fButton150",
+							"shortname": "u55",
+							"address": "/Console/Keys/u55",
+							"index": 384,
+							"meta": [
+								{ "midi": "key 91 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u56",
+							"varname": "fButton152",
+							"shortname": "u56",
+							"address": "/Console/Keys/u56",
+							"index": 368,
+							"meta": [
+								{ "midi": "key 92 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u57",
+							"varname": "fButton154",
+							"shortname": "u57",
+							"address": "/Console/Keys/u57",
+							"index": 352,
+							"meta": [
+								{ "midi": "key 93 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u58",
+							"varname": "fButton156",
+							"shortname": "u58",
+							"address": "/Console/Keys/u58",
+							"index": 336,
+							"meta": [
+								{ "midi": "key 94 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u59",
+							"varname": "fButton158",
+							"shortname": "u59",
+							"address": "/Console/Keys/u59",
+							"index": 320,
+							"meta": [
+								{ "midi": "key 95 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u5",
+							"varname": "fButton36",
+							"shortname": "u5",
+							"address": "/Console/Keys/u5",
+							"index": 1208,
+							"meta": [
+								{ "midi": "key 41 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u60",
+							"varname": "fButton160",
+							"shortname": "u60",
+							"address": "/Console/Keys/u60",
+							"index": 304,
+							"meta": [
+								{ "midi": "key 96 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u6",
+							"varname": "fButton66",
+							"shortname": "u6",
+							"address": "/Console/Keys/u6",
+							"index": 1056,
+							"meta": [
+								{ "midi": "key 42 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u7",
+							"varname": "fButton68",
+							"shortname": "u7",
+							"address": "/Console/Keys/u7",
+							"index": 1040,
+							"meta": [
+								{ "midi": "key 43 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u8",
+							"varname": "fButton35",
+							"shortname": "u8",
+							"address": "/Console/Keys/u8",
+							"index": 1216,
+							"meta": [
+								{ "midi": "key 44 1" }
+							]
+						},
+						{
+							"type": "button",
+							"label": "u9",
+							"varname": "fButton70",
+							"shortname": "u9",
+							"address": "/Console/Keys/u9",
+							"index": 1024,
+							"meta": [
+								{ "midi": "key 45 1" }
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+}
