@@ -8,7 +8,9 @@ import {
 } from "../../../packages/audiobus/wam/moog/parameters"
 import { createMoogGui, destroyMoogGui } from "../../../packages/audiobus/wam/moog/gui"
 import { WAM_AUTOMATION_EVENT, WAM_MIDI_EVENT } from "../../../packages/audiobus/wam/host"
+import { formatMoogValue } from "../../../packages/audiobus/wam/moog/gui-controls"
 import { createOutputById } from "../../../packages/audiobus/io/output-factory"
+import { defineGadgetStubs } from "./gadget-stubs"
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -392,6 +394,7 @@ describe("Moog GUI and output", () => {
 		await output.destroyGui!()
 	})
 	it("schedules automation, reflects host changes and cleans up GUI listeners", async () => {
+		defineGadgetStubs()
 		const node = Object.assign(new EventTarget(), {
 			context: { currentTime: 2 },
 			getParameterValues: async () => ({}),
@@ -399,16 +402,34 @@ describe("Moog GUI and output", () => {
 		})
 		const remove = vi.spyOn(node, "removeEventListener")
 		const gui = await createMoogGui(node)
-		expect(gui.shadowRoot!.querySelectorAll("fieldset")).toHaveLength(6)
-		expect(gui.shadowRoot!.querySelectorAll("input, select")).toHaveLength(
-			Object.keys(MOOG_PARAMETERS).length
+		const root = gui.shadowRoot!
+		expect(root.querySelectorAll("fieldset")).toHaveLength(8)
+		expect(root.querySelectorAll("input, select")).toHaveLength(0)
+		const controls = [...root.querySelectorAll("ag-dial, ui-segmented-control")]
+		expect(
+			controls
+				.map(
+					(control) => control.getAttribute("label") ?? control.getAttribute("aria-label")
+				)
+				.sort()
+		).toEqual(
+			Object.values(MOOG_PARAMETERS)
+				.map(({ label }) => label)
+				.sort()
 		)
 		expect(Object.values(MOOG_CONTROL_GROUPS).flat().sort()).toEqual(
 			Object.keys(MOOG_PARAMETERS).sort()
 		)
-		const cutoff = gui.shadowRoot!.querySelector<HTMLInputElement>('[aria-label="Cutoff"]')!
-		cutoff.value = "1"
+		type Dial = HTMLElement & { value: number }
+		const cutoff = root.querySelector<Dial>('ag-dial[label="Cutoff"]')!
+		const readout = cutoff.parentElement!.querySelector(".value")!
+		const response = root.querySelector('[data-module="filter"] .trace')!
+		const initial = response.getAttribute("d")
+		expect(readout.textContent).toBe("1.20 kHz")
+		cutoff.value = 100
 		cutoff.dispatchEvent(new Event("input"))
+		expect(readout.textContent).toBe("20.0 kHz")
+		expect(response.getAttribute("d")).not.toBe(initial)
 		expect(node.scheduleEvents).toHaveBeenCalledWith({
 			type: WAM_AUTOMATION_EVENT,
 			time: 2,
@@ -419,13 +440,36 @@ describe("Moog GUI and output", () => {
 				detail: { data: { id: "frequency", value: 20 } }
 			})
 		)
-		expect(cutoff.value).toBe("0")
+		expect(cutoff.value).toBe(0)
+		const scheduled = node.scheduleEvents.mock.calls.length
+		expect(scheduled).toBe(1)
 		node.dispatchEvent(
 			new CustomEvent(WAM_AUTOMATION_EVENT, {
 				detail: { data: { id: "frequency", value: 1, normalized: true } }
 			})
 		)
-		expect(cutoff.value).toBe("1")
+		expect(cutoff.value).toBe(100)
+		cutoff.dispatchEvent(new Event("dblclick"))
+		expect(node.scheduleEvents).toHaveBeenLastCalledWith({
+			type: WAM_AUTOMATION_EVENT,
+			time: 2,
+			data: { id: "frequency", value: 1200, normalized: false }
+		})
+		const waveform = root.querySelector<HTMLElement & { value: string }>(
+			'[aria-label="Osc 1 waveform"]'
+		)!
+		waveform.dispatchEvent(new CustomEvent("valuechange", { detail: { value: "2" } }))
+		expect(node.scheduleEvents).toHaveBeenLastCalledWith({
+			type: WAM_AUTOMATION_EVENT,
+			time: 2,
+			data: { id: "waveform", value: 2, normalized: false }
+		})
+		node.dispatchEvent(
+			new CustomEvent(WAM_AUTOMATION_EVENT, {
+				detail: { data: { id: "waveform", value: 3 } }
+			})
+		)
+		expect(waveform.value).toBe("3")
 		gui.shadowRoot!.querySelector("button")!.click()
 		expect(node.scheduleEvents).toHaveBeenCalledWith({
 			type: WAM_MIDI_EVENT,
@@ -434,6 +478,17 @@ describe("Moog GUI and output", () => {
 		})
 		destroyMoogGui(gui)
 		expect(remove).toHaveBeenCalledWith(WAM_AUTOMATION_EVENT, expect.any(Function))
+	})
+	it("writes values the way a player reads them", () => {
+		const format = (id: keyof typeof MOOG_PARAMETERS, value: number) =>
+			formatMoogValue(MOOG_PARAMETERS[id], value)
+		expect(format("frequency", 640)).toBe("640 Hz")
+		expect(format("lfoRate", 0.05)).toBe("0.05 Hz")
+		expect(format("attack", 0.001)).toBe("1 ms")
+		expect(format("release", 4)).toBe("4.00 s")
+		expect(format("detune", -7)).toBe("−7 ct")
+		expect(format("filterAmount", 0)).toBe("0.0 oct")
+		expect(format("gain", 2)).toBe("50%")
 	})
 	it("creates an output routed to the mixer and forwards MIDI through the WAM node", async () => {
 		vi.stubGlobal("AudioWorklet", class {})

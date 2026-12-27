@@ -1,8 +1,8 @@
 /**
  * happy-dom has no `attachInternals`, so the real accessible-gadgets cannot be defined there.
- * These stand in for the three the session bar uses, with the surface the app relies on: a
- * numeric `value` and `input` events for ag-slider, a silent `value` for ui-select, and a silent
- * `checked` with `checkedchange` on click for ui-checkbox.
+ * These stand in for the ones under test, with the surface the app relies on: a numeric `value` and
+ * `input` events for ag-slider and ag-dial, a silent `value` for ui-select and ui-segmented-control,
+ * and a silent `checked` with `checkedchange` on click for ui-checkbox.
  */
 const number = (element: HTMLElement, name: string, fallback: number) => {
 	const value = Number(element.getAttribute(name) ?? fallback)
@@ -10,9 +10,12 @@ const number = (element: HTMLElement, name: string, fallback: number) => {
 }
 
 export function defineGadgetStubs(): void {
-	if (!customElements.get("ag-slider")) {
+	for (const tag of ["ag-slider", "ag-dial"]) {
+		if (customElements.get(tag)) {
+			continue
+		}
 		customElements.define(
-			"ag-slider",
+			tag,
 			class extends HTMLElement {
 				get min() {
 					return number(this, "min", 0)
@@ -54,9 +57,12 @@ export function defineGadgetStubs(): void {
 			}
 		)
 	}
-	if (!customElements.get("ui-select")) {
+	for (const tag of ["ui-select", "ui-segmented-control"]) {
+		if (customElements.get(tag)) {
+			continue
+		}
 		customElements.define(
-			"ui-select",
+			tag,
 			class extends HTMLElement {
 				private chosen?: string
 				get value(): string {
