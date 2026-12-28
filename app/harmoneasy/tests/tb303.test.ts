@@ -4,11 +4,17 @@ import { readFileSync } from "node:fs"
 import register303 from "../../../packages/audiobus/instruments/303/processor.js"
 import { SYNTH_303_PARAMETERS } from "../../../packages/audiobus/instruments/303/parameters"
 import registerTB303Processor from "../../../packages/audiobus/wam/tb303/processor.js"
-import { TB303_ID, TB303_PARAMETERS } from "../../../packages/audiobus/wam/tb303/parameters"
+import {
+	TB303_CONTROL_GROUPS,
+	TB303_ID,
+	TB303_PARAMETERS
+} from "../../../packages/audiobus/wam/tb303/parameters"
 import { createTB303Gui, destroyTB303Gui } from "../../../packages/audiobus/wam/tb303/gui"
+import { formatValue } from "../../../packages/audiobus/wam/panel/controls"
 import { WAM_AUTOMATION_EVENT, WAM_MIDI_EVENT } from "../../../packages/audiobus/wam/host"
 import { restoreDevice } from "../../../packages/audiobus/io/workspace-devices"
 import { createContextSetup, START_CONTEXTS } from "../source/services/start-contexts"
+import { defineGadgetStubs } from "./gadget-stubs"
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -487,14 +493,22 @@ describe("TB-303 output and panel", () => {
 			scheduleEvents: vi.fn()
 		})
 		const remove = vi.spyOn(node, "removeEventListener")
+		defineGadgetStubs()
 		const gui = await createTB303Gui(node)
 		const root = gui.shadowRoot!
-		expect(root.querySelectorAll('input[type="range"]')).toHaveLength(12)
-		expect(root.querySelectorAll("select")).toHaveLength(1)
-		expect(root.querySelectorAll("button")).toHaveLength(0)
-		const cutoff = root.querySelector<HTMLInputElement>('[aria-label="Cutoff Freq"]')!
-		cutoff.value = "1"
+		type Dial = HTMLElement & { value: number }
+		expect(root.querySelectorAll("ag-dial")).toHaveLength(12)
+		expect(root.querySelectorAll("ui-segmented-control")).toHaveLength(1)
+		expect(root.querySelectorAll("input, select, button")).toHaveLength(0)
+		expect(Object.values(TB303_CONTROL_GROUPS).flat().sort()).toEqual(
+			Object.keys(TB303_PARAMETERS).sort()
+		)
+		const cutoff = root.querySelector<Dial>('ag-dial[label="Cutoff Freq"]')!
+		const readout = cutoff.parentElement!.querySelector(".value")!
+		expect(readout.textContent).toBe("450 Hz")
+		cutoff.value = 100
 		cutoff.dispatchEvent(new Event("input"))
+		expect(readout.textContent).toBe("5.00 kHz")
 		expect(node.scheduleEvents).toHaveBeenCalledWith({
 			type: WAM_AUTOMATION_EVENT,
 			time: 3,
@@ -503,16 +517,16 @@ describe("TB-303 output and panel", () => {
 		node.dispatchEvent(
 			new CustomEvent(WAM_AUTOMATION_EVENT, { detail: { data: { id: "cutoff", value: 60 } } })
 		)
-		expect(cutoff.value).toBe("0")
+		expect(cutoff.value).toBe(0)
 		node.dispatchEvent(
 			new CustomEvent(WAM_AUTOMATION_EVENT, {
 				detail: { data: { id: "cutoff", value: 1, normalized: true } }
 			})
 		)
-		expect(cutoff.value).toBe("1")
-		const waveform = root.querySelector<HTMLSelectElement>("select")!
-		waveform.value = "1"
-		waveform.dispatchEvent(new Event("change"))
+		expect(cutoff.value).toBe(100)
+		expect(node.scheduleEvents).toHaveBeenCalledTimes(1)
+		const waveform = root.querySelector('[aria-label="Waveform"]')!
+		waveform.dispatchEvent(new CustomEvent("valuechange", { detail: { value: "1" } }))
 		expect(node.scheduleEvents).toHaveBeenLastCalledWith({
 			type: WAM_AUTOMATION_EVENT,
 			time: 3,
@@ -520,5 +534,30 @@ describe("TB-303 output and panel", () => {
 		})
 		destroyTB303Gui(gui)
 		expect(remove).toHaveBeenCalledWith(WAM_AUTOMATION_EVENT, expect.any(Function))
+	})
+	it("draws finite scopes across every control's range", async () => {
+		defineGadgetStubs()
+		const node = Object.assign(new EventTarget(), {
+			context: { currentTime: 0 },
+			getParameterValues: async () => ({}),
+			scheduleEvents: vi.fn()
+		})
+		const gui = await createTB303Gui(node)
+		const paths = () =>
+			[...gui.shadowRoot!.querySelectorAll(".trace, .ghost")]
+				.map((path) => path.getAttribute("d"))
+				.join(" ")
+		for (const [id, { minValue, maxValue, defaultValue }] of Object.entries(TB303_PARAMETERS)) {
+			for (const value of [minValue, maxValue, defaultValue]) {
+				node.dispatchEvent(
+					new CustomEvent(WAM_AUTOMATION_EVENT, { detail: { data: { id, value } } })
+				)
+				expect(paths()).not.toMatch(/NaN|Infinity|undefined/)
+			}
+		}
+		destroyTB303Gui(gui)
+	})
+	it("reads delay feedback as its true amount", () => {
+		expect(formatValue(TB303_PARAMETERS.delayFeedback, 0.85)).toBe("85%")
 	})
 })

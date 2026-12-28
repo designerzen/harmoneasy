@@ -8,7 +8,7 @@ import {
 } from "../../../packages/audiobus/wam/moog/parameters"
 import { createMoogGui, destroyMoogGui } from "../../../packages/audiobus/wam/moog/gui"
 import { WAM_AUTOMATION_EVENT, WAM_MIDI_EVENT } from "../../../packages/audiobus/wam/host"
-import { formatMoogValue } from "../../../packages/audiobus/wam/moog/gui-controls"
+import { formatValue } from "../../../packages/audiobus/wam/panel/controls"
 import { createOutputById } from "../../../packages/audiobus/io/output-factory"
 import { defineGadgetStubs } from "./gadget-stubs"
 
@@ -481,7 +481,7 @@ describe("Moog GUI and output", () => {
 	})
 	it("writes values the way a player reads them", () => {
 		const format = (id: keyof typeof MOOG_PARAMETERS, value: number) =>
-			formatMoogValue(MOOG_PARAMETERS[id], value)
+			formatValue(MOOG_PARAMETERS[id], value)
 		expect(format("frequency", 640)).toBe("640 Hz")
 		expect(format("lfoRate", 0.05)).toBe("0.05 Hz")
 		expect(format("attack", 0.001)).toBe("1 ms")
