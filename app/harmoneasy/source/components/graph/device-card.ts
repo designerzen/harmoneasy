@@ -736,6 +736,14 @@ type DeviceChoice = Pick<ClassifiedChoice, "id" | "name" | "description"> &
 	Partial<ClassifiedChoice>
 
 function deviceGuidance(factory: DeviceChoice, direction: "input" | "output" | "instrument") {
+	if (direction === "output" && factory.id.startsWith("faust:")) {
+		return guide(
+			"♫",
+			factory.description,
+			"Play notes from a keyboard or sequencer. Save the workspace to keep your sound settings.",
+			audio + " AudioWorklet and WebAssembly on HTTPS or localhost."
+		)
+	}
 	return (
 		(direction === "input"
 			? INPUT_GUIDANCE[factory.id as InputId]

@@ -163,6 +163,31 @@ Common output types are listed here. The generated component reference includes 
 
 Native MIDI and MIDI 2.0 entries require working native modules and compatible OS/device support; being listed in a picker does not make them available in a regular web browser. Instrument, analyser and recorder outputs also require the appropriate audio context/mixer supplied by the app.
 
+### Faust Outputs
+
+Open **Sound explorations → Faust Arcturus** in the preset browser and start audio. Hold a chord on the computer or on-screen keyboard. Raise **cutoff** to brighten it, then raise **attack** and play the chord again to hear the slower onset.
+
+To add a different sound, open a chain's **Output** picker and filter by **Category → Faust**. Search by name, for example Arcturus, Wurli or Orbiters. The selected voice loads on demand. You need WebAssembly and AudioWorklet over HTTPS or localhost. Save the workspace to keep edits made in its panel.
+
+Each [catalogue ID](https://github.com/designerzen/audiobus-output-faust/blob/main/CATALOG.md) takes the prefix `faust:` in a saved Output definition. For example, the [starter preset](app/harmoneasy/presets/sound-explorations/faust-arcturus.json) uses this shape.
+
+```json
+{
+  "factory": "output",
+  "type": "faust:arcturus",
+  "options": {
+    "polyphony": 6,
+    "parameters": { "/arcturus/cutoff": 2400, "/arcturus/attack": 0.08 }
+  }
+}
+```
+
+Polyphony accepts 1–16 voices and defaults to 4. Use the full control addresses from the selected instrument's metadata in [public/faust](app/harmoneasy/public/faust/arcturus.json). Switches use 0 or 1. Unknown controls are ignored during restore. Use the Output factory for these instruments. The separate `instrument` factory entry named `faust` is an older prototype.
+
+The standard distribution includes 168 Outputs. For all 216 in local development, check out [audiobus-output-faust](https://github.com/designerzen/audiobus-output-faust) beside this repository, run `pnpm install` and `pnpm build:all` there, then restart Harmoneasy's Vite server. The 48 **Local only** entries have unverified redistribution terms. Choose standard voices for shared presets.
+
+To refresh the bundled engines after rebuilding the sibling checkout, run `node app/harmoneasy/scripts/sync-faust.mjs` from the Harmoneasy root. It copies the standard voices, runtime, types, catalogue and source archive. Check the integration with `pnpm --dir app/harmoneasy exec vitest run --config vite.config.web.js tests/faust-outputs.test.ts tests/faust-panel.test.ts`.
+
 ### WAM2 instrument outputs
 
 The bundled registry exposes each of these directly in the output picker, using `wam2:<identifier>`:

@@ -432,6 +432,12 @@ export async function agentDocumentationAssets(base = "/") {
 				reference: `${base}docs/ai/components/${kind}/${encodeURIComponent(id).replaceAll("%", "~")}.json`,
 				...extra
 			}
+			if (kind === "output" && id.startsWith("faust:")) {
+				entry.optionKeys = ["parameters", "polyphony", "receiveChannels"]
+				entry.implementationNotes =
+					"Choose factory output. Set polyphony from 1 to 16 (default 4). Map Faust control addresses to numeric values in options.parameters. Use the linked metadata for addresses, ranges and defaults."
+				entry.controlMetadata = base + "faust/" + id.slice(6) + ".json"
+			}
 			if (kind === "instrument" && id === "faust") {
 				entry.implementationNotes =
 					"Prototype: the adapter fetches module bytes but does not execute the loaded WASM; its voice uses a placeholder sine/envelope and parameter writes are stubs. See the package FAUST guide."
