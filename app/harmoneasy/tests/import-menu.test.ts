@@ -147,3 +147,14 @@ it("accepts audio above the old 4 MB limit and rejects audio above 64 MB", async
 	await vi.waitFor(() => expect(document.body.textContent).toContain("up to 64 MB"))
 	expect(load.disabled).toBe(true)
 })
+it("shows audio chosen with a project as going to its Timeline", async () => {
+	const { receive, load, choose } = setup()
+	const project = file("riff0000", "song.acd"),
+		audio = file("RIFF0000WAVEdata", "drums.wav")
+	choose([audio, project])
+	await vi.waitFor(() => expect(load.disabled).toBe(false))
+	const results = [...document.querySelectorAll(".import-file-result")].map((e) => e.textContent)
+	expect(results).toEqual(["Audio → Timeline", "ACID project → Timeline"])
+	load.click()
+	expect(receive.mock.calls).toEqual([[audio], [project]])
+})

@@ -1,0 +1,84 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Mazurka: Op.33, No.1 — F. F. Chopin",
+	"description": "Public-domain Mutopia Project score (Op. 33, No. 1 · Romantic · Piano · Mazurka-Op33-No1.ly). Press any playing key to advance one melody note, or switch to Whole file playback. Source: https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1682",
+	"source": {
+		"url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1682",
+		"trackIndex": -1
+	},
+	"clock": {
+		"bpm": 120,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "mutopia-1682",
+		"devices": [
+			{
+				"id": "playing-keys",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "keyboard"
+				}
+			},
+			{
+				"id": "piano-keys",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "onscreen-keyboard"
+				}
+			},
+			{
+				"id": "melody-synth",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "piano"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "mutopia-1682",
+				"options": {
+					"name": "Mazurka: Op.33, No.1 — F. F. Chopin",
+					"active": true,
+					"graphLayout": "horizontal"
+				},
+				"transformers": "[\"{\\\"type\\\":\\\"MIDI-File-Player\\\",\\\"midiControlId\\\":\\\"mutopia-1682\\\",\\\"enabled\\\":true,\\\"playbackMode\\\":\\\"step\\\",\\\"trackIndex\\\":-1,\\\"loop\\\":true,\\\"midiFileUrl\\\":\\\"https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/master/ftp/ChopinFF/O33/Mazurka-Op33-No1/Mazurka-Op33-No1.ly\\\",\\\"midiFileName\\\":\\\"Mazurka: Op.33, No.1 — F. F. Chopin\\\",\\\"alignToIncoming\\\":true,\\\"timeOffset\\\":0}\"]",
+				"inputs": ["playing-keys", "piano-keys"],
+				"outputs": ["melody-synth"],
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": ["computer-keyboard"],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": ["one-switch", "limited-reach"],
+			"difficulty": 1,
+			"blurb": "Play Mazurka: Op.33, No.1 (F. F. Chopin) one key at a time."
+		},
+		"id": "mutopia:mazurka-op33-no1-1682",
+		"category": "Mutopia",
+		"useCase": "Play Mazurka: Op.33, No.1 — F. F. Chopin (Mazurka-Op33-No1.ly) at your own pace from the Mutopia Project.",
+		"order": 412,
+		"kind": "workspace",
+		"stepSummaries": ["Advance one melody note per key press and loop indefinitely."]
+	}
+}

@@ -1,0 +1,84 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Claro de Luna (Beethoven's Moonlight Sonata) — F. Tarrega",
+	"description": "Public-domain Mutopia Project score (Classical · Guitar · claro-de-luna.ly). Press any playing key to advance one melody note, or switch to Whole file playback. Source: https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2074",
+	"source": {
+		"url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2074",
+		"trackIndex": -1
+	},
+	"clock": {
+		"bpm": 120,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "mutopia-2074",
+		"devices": [
+			{
+				"id": "playing-keys",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "keyboard"
+				}
+			},
+			{
+				"id": "piano-keys",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "onscreen-keyboard"
+				}
+			},
+			{
+				"id": "melody-synth",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "piano"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "mutopia-2074",
+				"options": {
+					"name": "Claro de Luna (Beethoven's Moonlight Sonata) — F. Tarrega",
+					"active": true,
+					"graphLayout": "horizontal"
+				},
+				"transformers": "[\"{\\\"type\\\":\\\"MIDI-File-Player\\\",\\\"midiControlId\\\":\\\"mutopia-2074\\\",\\\"enabled\\\":true,\\\"playbackMode\\\":\\\"step\\\",\\\"trackIndex\\\":-1,\\\"loop\\\":true,\\\"midiFileUrl\\\":\\\"https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/master/ftp/TarregaF/claro-de-luna/claro-de-luna.ly\\\",\\\"midiFileName\\\":\\\"Claro de Luna (Beethoven's Moonlight Sonata) — F. Tarrega\\\",\\\"alignToIncoming\\\":true,\\\"timeOffset\\\":0}\"]",
+				"inputs": ["playing-keys", "piano-keys"],
+				"outputs": ["melody-synth"],
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": ["computer-keyboard"],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": ["one-switch", "limited-reach"],
+			"difficulty": 1,
+			"blurb": "Play Claro de Luna (Beethoven's Moonlight Sonata) (F. Tarrega) one key at a t…"
+		},
+		"id": "mutopia:claro-de-luna-2074",
+		"category": "Mutopia",
+		"useCase": "Play Claro de Luna (Beethoven's Moonlight Sonata) — F. Tarrega (claro-de-luna.ly) at your own pace from the Mutopia Project.",
+		"order": 408,
+		"kind": "workspace",
+		"stepSummaries": ["Advance one melody note per key press and loop indefinitely."]
+	}
+}

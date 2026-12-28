@@ -1,0 +1,84 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Albumblatt in E minor — E. Grieg",
+	"description": "Public-domain Mutopia Project score (Op 12, No 7 · Romantic · Piano · No03_Albumblatt.ly). Press any playing key to advance one melody note, or switch to Whole file playback. Source: https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2194",
+	"source": {
+		"url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2194",
+		"trackIndex": -1
+	},
+	"clock": {
+		"bpm": 120,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "mutopia-2194",
+		"devices": [
+			{
+				"id": "playing-keys",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "keyboard"
+				}
+			},
+			{
+				"id": "piano-keys",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "onscreen-keyboard"
+				}
+			},
+			{
+				"id": "melody-synth",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "piano"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "mutopia-2194",
+				"options": {
+					"name": "Albumblatt in E minor — E. Grieg",
+					"active": true,
+					"graphLayout": "horizontal"
+				},
+				"transformers": "[\"{\\\"type\\\":\\\"MIDI-File-Player\\\",\\\"midiControlId\\\":\\\"mutopia-2194\\\",\\\"enabled\\\":true,\\\"playbackMode\\\":\\\"step\\\",\\\"trackIndex\\\":-1,\\\"loop\\\":true,\\\"midiFileUrl\\\":\\\"https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/master/ftp/GriegE/O12/No03_Albumblatt/No03_Albumblatt.ly\\\",\\\"midiFileName\\\":\\\"Albumblatt in E minor — E. Grieg\\\",\\\"alignToIncoming\\\":true,\\\"timeOffset\\\":0}\"]",
+				"inputs": ["playing-keys", "piano-keys"],
+				"outputs": ["melody-synth"],
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": ["computer-keyboard"],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": ["one-switch", "limited-reach"],
+			"difficulty": 1,
+			"blurb": "Play Albumblatt in E minor (E. Grieg) one key at a time."
+		},
+		"id": "mutopia:no03-albumblatt-2194",
+		"category": "Mutopia",
+		"useCase": "Play Albumblatt in E minor — E. Grieg (No03_Albumblatt.ly) at your own pace from the Mutopia Project.",
+		"order": 421,
+		"kind": "workspace",
+		"stepSummaries": ["Advance one melody note per key press and loop indefinitely."]
+	}
+}

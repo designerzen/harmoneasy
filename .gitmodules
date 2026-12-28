@@ -70,3 +70,6 @@
 	path = packages/audiobus-output-openpiano
 	url = https://github.com/designerzen/audiobus-output-openpiano.git
 	branch = main
+[submodule "packages/audiobus-timeline"]
+	path = packages/audiobus-timeline
+	url = https://github.com/designerzen/audiobus-timeline.git

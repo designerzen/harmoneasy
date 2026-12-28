@@ -3,7 +3,8 @@ import { createRequire } from "node:module"
 const { zipSync, strToU8 } = createRequire(
 	new URL("../../../packages/audiobus/package.json", import.meta.url)
 )("fflate")
-import { createMediaImporter } from "../source/services/media-import"
+import { detectImportFile } from "audiobus/importers/file-import"
+import { createMediaImporter, groupMedia } from "../source/services/media-import"
 
 const factories = vi.hoisted(() => ({
 	input: vi.fn(),
@@ -136,4 +137,57 @@ it("loads detected audio into a Loop Player and cleans up decoding failures", as
 	await expect(createMediaImporter(manager)(file)).rejects.toThrow("Unsupported codec")
 	expect(output.destroy).toHaveBeenCalled()
 	expect(manager.addDevice).not.toHaveBeenCalled()
+})
+it("opens a project in a Timeline with its audio, at its own tempo", async () => {
+	const project = new File(["riff"], "song.acd"),
+		wav = new File(["RIFF"], "drums.wav")
+	const timeline = {
+		open: vi.fn(),
+		destroy: vi.fn(),
+		follow: true,
+		timeline: { project: { bpm: 93 } }
+	}
+	factories.output.mockResolvedValue(timeline)
+	const tempo = { get: () => 120, canSet: () => true, set: vi.fn() }
+	const load = createMediaImporter(manager, undefined, tempo)
+	await load(project, [wav])
+	expect(factories.output).toHaveBeenCalledWith("timeline", manager.deviceOptions)
+	expect(timeline.open).toHaveBeenCalledWith([project, wav])
+	expect(manager.addDevice).toHaveBeenCalledWith(chain, timeline, "output")
+	expect(tempo.set).toHaveBeenCalledWith(93)
+	tempo.set.mockClear()
+	tempo.canSet = () => false
+	await load(project)
+	expect(tempo.set).not.toHaveBeenCalled()
+	timeline.open.mockRejectedValue(new Error("Not an ACID project"))
+	manager.addDevice.mockClear()
+	await expect(load(project)).rejects.toThrow("Not an ACID project")
+	expect(timeline.destroy).toHaveBeenCalledOnce()
+	expect(manager.addDevice).not.toHaveBeenCalled()
+})
+it("gives audio chosen with a project to it, and leaves other files alone", () => {
+	const project = new File(["riff"], "Song.ACD"),
+		wav = new File(["RIFF"], "drums.wav"),
+		midi = new File(["MThd"], "song.mid")
+	expect(groupMedia([wav, project, midi])).toEqual([
+		{ media: project, audio: [wav] },
+		{ media: midi }
+	])
+	expect(groupMedia([wav, midi])).toEqual([{ media: wav }, { media: midi }])
+})
+it("finds projects by their contents, whatever their size", async () => {
+	const mix = new File([zipSync({ "mix.json": strToU8("{}") }), new Uint8Array(0)], "renamed.zip")
+	expect((await detectImportFile(mix)).format.id).toBe("dj-mix")
+	const acid = new File(
+		[
+			zipSync(
+				{ "song.acd": strToU8("riff"), "a.wav": new Uint8Array(65 * 1024 * 1024) },
+				{ level: 0 }
+			)
+		],
+		"song.zip"
+	)
+	expect((await detectImportFile(acid)).format.id).toBe("acid")
+	const bundle = new File([zipSync({ "song.mid": strToU8("MThd") })], "bundle.zip")
+	expect((await detectImportFile(bundle)).format.id).toBe("bundle")
 })

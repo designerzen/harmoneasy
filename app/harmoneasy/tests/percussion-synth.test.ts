@@ -46,7 +46,7 @@ function setup() {
 		destination,
 		createGain: gain,
 		createDynamicsCompressor: () => compressor,
-		createBuffer: () => ({ getChannelData: () => new Float32Array(48000) }),
+		createBuffer: () => ({ duration: 1, getChannelData: () => new Float32Array(48000) }),
 		createOscillator: source,
 		createBufferSource: source,
 		createBiquadFilter: () => ({ ...node(), frequency: parameter(), type: "highpass" })
@@ -71,7 +71,8 @@ it("schedules a native kit against audio time and disconnects every finished voi
 		42,
 		expect.any(Number)
 	)
-	expect(sources[2].start).toHaveBeenCalledWith(11.125)
+	// Noise layers start at a random point in the shared buffer.
+	expect(sources[2].start).toHaveBeenCalledWith(11.125, expect.any(Number))
 	expect(sources[5].start).toHaveBeenCalledWith(11.125)
 	sources[0].onended!()
 	expect(sources[0].disconnect).toHaveBeenCalled()
@@ -83,13 +84,14 @@ it("schedules a native kit against audio time and disconnects every finished voi
 
 it("compresses the drum bus before volume, with live controls, makeup gain, and bypass", () => {
 	const { synth, gains, compressor, mixer } = setup()
-	const [output, input, makeup, dry, wet] = gains
+	const [output, input, makeup, dry, wet, level] = gains
 	expect(input.connect).toHaveBeenCalledWith(compressor)
 	expect(input.connect).toHaveBeenCalledWith(dry)
 	expect(compressor.connect).toHaveBeenCalledWith(makeup)
 	expect(makeup.connect).toHaveBeenCalledWith(wet)
-	expect(wet.connect).toHaveBeenCalledWith(output)
-	expect(dry.connect).toHaveBeenCalledWith(output)
+	expect(wet.connect).toHaveBeenCalledWith(level)
+	expect(dry.connect).toHaveBeenCalledWith(level)
+	expect(level.connect).toHaveBeenCalledWith(output)
 	expect(output.connect).toHaveBeenCalledWith(mixer)
 	synth.setCompressor({
 		...DEFAULT_DRUM_COMPRESSOR_SETTINGS,
@@ -108,7 +110,7 @@ it("compresses the drum bus before volume, with live controls, makeup gain, and 
 	expect(dry.gain.setTargetAtTime).toHaveBeenLastCalledWith(1, 10, 0.01)
 	expect(wet.gain.setTargetAtTime).toHaveBeenLastCalledWith(0, 10, 0.01)
 	synth.destroy()
-	for (const value of [input, compressor, makeup, dry, wet, output]) {
+	for (const value of [input, compressor, makeup, dry, wet, level, output]) {
 		expect(value.disconnect).toHaveBeenCalled()
 	}
 })
@@ -118,7 +120,8 @@ it("chokes an open hat at the first closed hat without later hits extending it",
 	synth.trigger({ part: "hat", open: true, velocity: 1, triggerAt: 11 })
 	synth.trigger({ part: "hat", open: false, velocity: 1, triggerAt: 11.1 })
 	synth.trigger({ part: "hat", open: false, velocity: 1, triggerAt: 11.2 })
-	expect(sources[0].stop).toHaveBeenLastCalledWith(11.1)
+	// The source runs on through the 6 ms fade.
+	expect(sources[0].stop).toHaveBeenLastCalledWith(11.1 + 0.006)
 	synth.allNotesOff()
 	expect(sources.every((source) => source.disconnect.mock.calls.length > 0)).toBe(true)
 	synth.destroy()
@@ -141,6 +144,8 @@ it("tunes the kick to the specified MIDI note without altering its scheduled tim
 })
 
 it("restores the branch’s six-oscillator 808 hat and dual-oscillator cowbell", () => {
+	// The hat's oscillators drift a little from strike to strike; this lands them on pitch.
+	vi.spyOn(Math, "random").mockReturnValue(0.5)
 	const { synth, sources } = setup()
 	synth.trigger({ part: "hatClosed", velocity: 1, triggerAt: 11 })
 	expect(sources).toHaveLength(6)
@@ -152,6 +157,7 @@ it("restores the branch’s six-oscillator 808 hat and dual-oscillator cowbell",
 	expect(sources).toHaveLength(8)
 	expect(sources[6].frequency.setValueAtTime).toHaveBeenCalledWith(800, 12)
 	expect(sources[7].frequency.setValueAtTime).toHaveBeenCalledWith(540, 12)
+	vi.restoreAllMocks()
 	synth.destroy()
 	expect(sources.every((source) => source.disconnect.mock.calls.length > 0)).toBe(true)
 })
@@ -300,7 +306,7 @@ it("shares hi-hat/cowbell filter chains, noise buffers, saturation, convolver, a
 	}
 	const synthA = new PercussionSynth(context as unknown as AudioContext)
 	const synthB = new PercussionSynth(context as unknown as AudioContext)
-	// Noise buffer is shared per AudioContext; triangle impulse + saturation shaper are created once per synth.
+	// Noise buffer is shared per AudioContext; triangle impulse + output ceiling are created once per synth.
 	const buffersAfterInit = bufferCount
 	expect(shaperCount).toBe(2)
 	expect(convolverCount).toBe(2)
@@ -310,10 +316,11 @@ it("shares hi-hat/cowbell filter chains, noise buffers, saturation, convolver, a
 	// 6 metallic oscillators share a single bandpass + highpass + lowpass chain (3 filters, not 18).
 	expect(filterCount - filtersBeforeHat).toBe(3)
 
-	// Snare and triangle strikes reuse the persistent saturation and room convolver buses.
+	// The first snare builds its clean and driven paths; later strikes reuse them and the convolver.
 	synthA.trigger({ part: "snare", velocity: 1, triggerAt: 6.1 })
+	synthA.trigger({ part: "snare", velocity: 1, triggerAt: 6.15 })
 	synthA.trigger({ part: "triangleOpen", velocity: 1, triggerAt: 6.2 })
-	expect(shaperCount).toBe(2)
+	expect(shaperCount).toBe(4)
 	expect(convolverCount).toBe(2)
 	expect(bufferCount).toBe(buffersAfterInit)
 
@@ -332,7 +339,12 @@ it("shares hi-hat/cowbell filter chains, noise buffers, saturation, convolver, a
 	for (let i = 0; i < 8; i++) {
 		synthA.trigger({ part: "kick", velocity: 1, triggerAt: 8 + i * 0.01 })
 	}
-	expect(sources[firstKickIdx].stop).toHaveBeenCalledWith(expect.any(Number))
+	// The seventh and eighth hits each fade out both layers of the oldest one still ringing.
+	for (let layer = 0; layer < 4; layer++) {
+		const cutAt = 8 + (6 + Math.floor(layer / 2)) * 0.01
+		expect(sources[firstKickIdx + layer].stop.mock.lastCall![0]).toBeCloseTo(cutAt + 0.005)
+	}
+	expect(sources[firstKickIdx + 4].stop).toHaveBeenCalledOnce()
 
 	synthA.destroy()
 	synthB.destroy()

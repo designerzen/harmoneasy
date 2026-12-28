@@ -309,6 +309,17 @@
 		min-height: calc(var(--control-height) + 0.625rem);
 		margin-bottom: 0.75rem;
 	}
+	.preset-mutopia-filters {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 0.5rem;
+		flex: 1 1 100%;
+		.preset-mutopia-filter {
+			min-width: 9rem;
+			flex: 1 1 9rem;
+		}
+	}
 	.preset-result-count {
 		font-variant-numeric: tabular-nums;
 		@include readable-text(var(--preset-surface), var(--col-muted));

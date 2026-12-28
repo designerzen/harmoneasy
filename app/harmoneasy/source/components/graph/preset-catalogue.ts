@@ -4,6 +4,7 @@ import { START_CONTEXTS, createContextSetup } from "../../services/start-context
 import { presetVoice, setupSurfaces } from "../../services/preset-instruments"
 import { OUTPUT_DEFINITIONS } from "../../../../../packages/audiobus/io/output-definitions"
 import { PUBLISHED_PRESETS, publishedPresetSetup } from "../../services/preset-files"
+import { mutopiaPresetSetup } from "./mutopia-presets"
 
 export const ACTIVITY_PRESETS: TransformerPreset[] = PUBLISHED_PRESETS.filter((entry) =>
 	entry.preset.id.startsWith("activity:")
@@ -28,7 +29,7 @@ export function presetContext(preset: Pick<TransformerPreset, "id">) {
 }
 
 export function presetSetup(preset: TransformerPreset) {
-	const published = publishedPresetSetup(preset.id)
+	const published = publishedPresetSetup(preset.id) ?? mutopiaPresetSetup(preset.id)
 	if (published) {
 		if (published.chains.length === 1) {
 			published.chains[0].steps = structuredClone(preset.steps)

@@ -108,6 +108,7 @@ const OUTPUT_ICONS: Record<
 	"sample-player": "synth",
 	lyria: "synth",
 	"loop-player": "synth",
+	timeline: "clock",
 	"chromatic-sampler": "synth",
 	rompler: "synth",
 	"harmony-sampler": "synth",

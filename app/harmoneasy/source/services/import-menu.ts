@@ -2,6 +2,7 @@ import {
 	detectImportFile,
 	FILE_IMPORT_FORMATS,
 	IMPORT_FILE_ACCEPT,
+	importFormatByName,
 	type DetectedImportFile,
 	type ImportFormat
 } from "audiobus/importers/file-import"
@@ -38,6 +39,12 @@ const DESTINATIONS: Record<ImportKind, { title: string; summary: string; limit: 
 		summary: "Audio clips load into a Loop Player that follows the transport.",
 		limit: "Up to 64 MB"
 	},
+	arrangement: {
+		title: "Timeline",
+		summary:
+			"ACID projects and DJ mixes play as a whole. An .acd holds no audio, so choose the files it uses with it.",
+		limit: "Any size"
+	},
 	bundle: {
 		title: "MIDI inputs / WAM2 instruments",
 		summary: "Bundles add Web Audio Module instruments or MIDI inputs to the graph.",
@@ -56,7 +63,8 @@ const PROJECT_LIMITS = [
 	"LMMS imports song-level piano-roll patterns at a fixed tempo.",
 	"MuseScore loads written notes without expanding repeats or ornaments.",
 	"REAPER loads embedded MIDI; glue slip-edited clips and crop items to their active take first.",
-	"Audio tracks, plugins and effects in projects are not imported."
+	"ACID projects load audio clips, envelopes and tempo changes; plugins and MIDI tracks are not imported.",
+	"Audio tracks, plugins and effects in other projects are not imported."
 ]
 
 const formatBytes = (bytes: number): string =>
@@ -214,7 +222,12 @@ export function installImportMenu(
 		list.replaceChildren()
 		updateSummary()
 	}
-	const describe = (file: File, detected?: DetectedImportFile, error?: unknown) => {
+	const describe = (
+		file: File,
+		detected?: DetectedImportFile,
+		error?: unknown,
+		title = detected && DESTINATIONS[detected.format.kind].title
+	) => {
 		const row = make("li")
 		row.dataset.state = error ? "error" : "ready"
 		const name = make("span", "import-file-name", file.name)
@@ -225,7 +238,7 @@ export function installImportMenu(
 		} else {
 			const kind = detected!.format.kind
 			row.dataset.kind = kind
-			result.textContent = `${detected!.format.label} → ${DESTINATIONS[kind].title}`
+			result.textContent = `${detected!.format.label} → ${title}`
 		}
 		// Screen readers hear the whole row as one sentence.
 		const sentence = make("span", "sr-only", ": ")
@@ -253,11 +266,19 @@ export function installImportMenu(
 		const request = generation
 		total = files.length
 		status.textContent = files.length ? "Detecting file types…" : "No files selected."
+		const project = files.some((file) => importFormatByName(file.name)?.kind === "arrangement")
 		for (const file of files) {
 			let detected: DetectedImportFile | undefined, error: unknown
+			const named = importFormatByName(file.name)
+			// Audio chosen with a project belongs to it, and may be longer than a loop
+			const supplied = project && named?.kind === "audio"
 			try {
-				detected = await detectImportFile(file)
-				if (detected.format.kind === "audio" && file.size > MAX_AUDIO_LOOP_BYTES) {
+				detected = supplied ? { format: named } : await detectImportFile(file)
+				if (
+					!supplied &&
+					detected.format.kind === "audio" &&
+					file.size > MAX_AUDIO_LOOP_BYTES
+				) {
 					throw new Error("Audio loops must be at most 64 MB")
 				}
 			} catch (reason) {
@@ -266,7 +287,14 @@ export function installImportMenu(
 			if (request !== generation || signal.aborted) {
 				return
 			}
-			list.append(describe(file, detected, error))
+			list.append(
+				describe(
+					file,
+					detected,
+					error,
+					supplied ? DESTINATIONS.arrangement.title : undefined
+				)
+			)
 			if (!error) {
 				ready.push(file)
 			}

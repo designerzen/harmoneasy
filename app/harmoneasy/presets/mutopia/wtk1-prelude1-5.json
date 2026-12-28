@@ -1,0 +1,84 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Das Wohltemperierte Clavier I, Praeludium I — J. S. Bach",
+	"description": "Public-domain Mutopia Project score (BWV 846 · Baroque · Harpsichord, Piano · wtk1-prelude1.ly). Press any playing key to advance one melody note, or switch to Whole file playback. Source: https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=5",
+	"source": {
+		"url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=5",
+		"trackIndex": -1
+	},
+	"clock": {
+		"bpm": 120,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "mutopia-5",
+		"devices": [
+			{
+				"id": "playing-keys",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "keyboard"
+				}
+			},
+			{
+				"id": "piano-keys",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "onscreen-keyboard"
+				}
+			},
+			{
+				"id": "melody-synth",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "piano"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "mutopia-5",
+				"options": {
+					"name": "Das Wohltemperierte Clavier I, Praeludium I — J. S. Bach",
+					"active": true,
+					"graphLayout": "horizontal"
+				},
+				"transformers": "[\"{\\\"type\\\":\\\"MIDI-File-Player\\\",\\\"midiControlId\\\":\\\"mutopia-5\\\",\\\"enabled\\\":true,\\\"playbackMode\\\":\\\"step\\\",\\\"trackIndex\\\":-1,\\\"loop\\\":true,\\\"midiFileUrl\\\":\\\"https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/master/ftp/BachJS/BWV846/wtk1-prelude1/wtk1-prelude1.ly\\\",\\\"midiFileName\\\":\\\"Das Wohltemperierte Clavier I, Praeludium I — J. S. Bach\\\",\\\"alignToIncoming\\\":true,\\\"timeOffset\\\":0}\"]",
+				"inputs": ["playing-keys", "piano-keys"],
+				"outputs": ["melody-synth"],
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": ["computer-keyboard"],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": ["one-switch", "limited-reach"],
+			"difficulty": 1,
+			"blurb": "Play Das Wohltemperierte Clavier I, Praeludium I (J. S. Bach) one key at a time."
+		},
+		"id": "mutopia:wtk1-prelude1-5",
+		"category": "Mutopia",
+		"useCase": "Play Das Wohltemperierte Clavier I, Praeludium I — J. S. Bach (wtk1-prelude1.ly) at your own pace from the Mutopia Project.",
+		"order": 400,
+		"kind": "workspace",
+		"stepSummaries": ["Advance one melody note per key press and loop indefinitely."]
+	}
+}

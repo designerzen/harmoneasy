@@ -11,10 +11,12 @@ import { createOutputById } from "audiobus/io/output-factory"
 import { inspectMediaFiles } from "audiobus/importers/dropped-media"
 import {
 	detectImportFile,
+	importFormatByName,
 	importMusicalFile,
 	type ImportFormatId
 } from "audiobus/importers/file-import"
 import type OutputLoopPlayer from "audiobus/io/outputs/output-loop-player"
+import type OutputTimeline from "audiobus/io/outputs/output-timeline"
 import { MAX_AUDIO_LOOP_BYTES } from "audiobus/io/media/audio-limits"
 import type IOChainManager from "audiobus/io/IO-chain-manager"
 import type IOChain from "audiobus/io/IO-chain"
@@ -78,6 +80,24 @@ async function choosePlugin(plugins: ArchivedPlugin[]): Promise<ArchivedPlugin |
 	})
 }
 
+export interface MediaImport {
+	media: File | string
+	/** Audio the media plays, rather than media to load by itself */
+	audio?: File[]
+}
+/** Files that arrived together: a project takes the audio chosen with it, instead of each becoming a loop */
+export function groupMedia(received: readonly (File | string)[]): MediaImport[] {
+	const kind = (media: File | string) =>
+		typeof media === "string" ? undefined : importFormatByName(media.name)?.kind
+	if (!received.some((media) => kind(media) === "arrangement")) {
+		return received.map((media) => ({ media }))
+	}
+	const audio = received.filter((media) => kind(media) === "audio") as File[]
+	return received
+		.filter((media) => kind(media) !== "audio")
+		.map((media) => (kind(media) === "arrangement" ? { media, audio } : { media }))
+}
+
 export function createMediaImporter(
 	manager: IOChainManager,
 	importScore?: (file: File) => Promise<void>,
@@ -133,6 +153,25 @@ export function createMediaImporter(
 		)
 	}
 
+	const loadArrangement = async (file: File, audio: File[], chain: IOChain) => {
+		const output = (await createOutputById(
+			"timeline",
+			manager.deviceOptions
+		)) as unknown as OutputTimeline
+		try {
+			await output.open([file, ...audio])
+			await manager.audioContext?.resume()
+			// Opening a project brings its tempo, so it sounds as it was made
+			if (output.follow && tempo?.canSet()) {
+				tempo.set(output.timeline.project!.bpm)
+			}
+			manager.addDevice(chain, output, "output")
+		} catch (error) {
+			await output.destroy()
+			throw error
+		}
+	}
+
 	const loadPlugin = async (value: string, chain: IOChain) => {
 		let url = new URL(value)
 		const legacy = ["legacy:yoshimi", "legacy:dx7"].includes(url.href)
@@ -165,7 +204,7 @@ export function createMediaImporter(
 		}
 	}
 
-	return async (media: File | string): Promise<void> => {
+	return async (media: File | string, audio: File[] = []): Promise<void> => {
 		// Capture the intended chain before asynchronous parsing, fetching or a picker.
 		const chain = target()
 		if (typeof media === "string") {
@@ -183,6 +222,10 @@ export function createMediaImporter(
 		}
 		if (detected.format.kind === "audio") {
 			await loadAudio(media, chain)
+			return
+		}
+		if (detected.format.kind === "arrangement") {
+			await loadArrangement(media, audio, chain)
 			return
 		}
 		if (detected.format.kind === "soundfont") {

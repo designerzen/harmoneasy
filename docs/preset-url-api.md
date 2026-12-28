@@ -16,7 +16,8 @@ Examples below use `https://designerzen.github.io/harmoneasy/` and require a dep
 | [Electro with notation](https://designerzen.github.io/harmoneasy/presets/genres/electro/parts/v1/outputs/notation/?bpm=120) | Extends an existing multi-chain setup; its input routing and steps remain. |
 | [Gamepad ensemble with another song](https://designerzen.github.io/harmoneasy/presets/activities/ensemble-any-song-gamepads/parts/v1/outputs/speech-synthesis/?midi=midi%2Fode-to-joy.mid) | Keeps Ensemble's channel/gamepad allocation and changes the MIDI file. |
 | [Exact BitMidi track with speech](https://designerzen.github.io/harmoneasy/play/bitmidi/never-gonna-give-you-up-1-mid/parts/v1/outputs/speech-synthesis/) | Resolves a BitMidi record and adds speech. Requires BitMidi availability. |
-| [Artist/title search with notation](https://designerzen.github.io/harmoneasy/play/rick-astley/never-gonna-give-you-up/parts/v1/outputs/notation/) | Uses the closest search result. Use an exact BitMidi slug or file URL for deterministic song selection. |
+| [Exact Mutopia Project score with notation](https://designerzen.github.io/harmoneasy/play/mutopia/wtk1-prelude1-5/parts/v1/outputs/notation/) | Resolves a public-domain [Mutopia Project](https://www.mutopiaproject.org/) score from the bundled catalogue and displays notation alongside step playback. |
+| [Artist/title search with notation](https://designerzen.github.io/harmoneasy/play/rick-astley/never-gonna-give-you-up/parts/v1/outputs/notation/) | Uses the closest search result. Use an exact BitMidi slug, Mutopia slug/ID, or file URL for deterministic song selection. |
 | [Query-only Rickroll](https://designerzen.github.io/harmoneasy/?v=1&preset=songs%2Fnever-gonna-give-you-up&outputs=speech-synthesis) | Equivalent to extending the song using the path form. |
 | [Replace Electro with a live speech setup](https://designerzen.github.io/harmoneasy/presets/genres/electro/parts/v1/?mode=replace&inputs=keyboard&outputs=speech-synthesis) | Ignores the preset and builds a new setup entirely from the query. |
 | [A setup with a room invitation](https://designerzen.github.io/harmoneasy/parts/v1/outputs/moog,notation/?room=classroom) | Supplies a local setup and a room name. Connection/pairing still follows the normal collaboration flow. |
@@ -51,6 +52,7 @@ The new variations replace the song-playing `MIDI-File-Player`: each Dot plays i
 <app>/parts/v1/<key>/<value>/<key>/<value>/...
 <app>/<preset-route>/parts/v1/<key>/<value>/...
 <app>/play/<artist>/<title>/parts/v1/<key>/<value>/...
+<app>/play/mutopia/<slug-or-id>/parts/v1/<key>/<value>/...
 <app>/?v=1&key=value&key=value
 <app>/<preset-route>/?v=1&key=value
 ```
@@ -98,7 +100,7 @@ All parameters except `v` can appear as path pairs or query parameters. Values m
 | `inputs-mode` | `append` (default) or `replace`; requires `inputs`. Replace clears selected input connections before adding the list. |
 | `outputs-mode` | `append` (default) or `replace`; requires `outputs`. Replace clears selected output connections before adding the list. |
 | `transformers-mode` | `append` (default) or `replace`; requires `transformers`. Replace clears selected steps before adding the list. |
-| `midi` | HTTP(S) MIDI file URL or app-root-relative path, e.g. `midi/ode-to-joy.mid`. Replaces the file in targeted MIDI File Player/Ensemble steps. Other preset steps are retained. |
+| `midi` | HTTP(S) MIDI (`.mid`/`.midi`) or LilyPond (`.ly`) file URL, or app-root-relative path, e.g. `midi/ode-to-joy.mid`. Replaces the file in targeted MIDI File Player/Ensemble steps. Other preset steps are retained. |
 | `playback` | MIDI File Player only: `step` advances one melody note per playing action; `file` triggers the whole file. This does not enable autoplay. |
 | `track` | MIDI File Player only: integer `-1` through `65535`; `-1` automatically chooses the melody, otherwise the zero-based track index. Actual available tracks depend on the file. |
 | `loop` | Exactly `true` or `false`, for targeted MIDI File Player/Ensemble steps. |
@@ -217,4 +219,4 @@ Existing compressed room/setup sharing remains available for large exports. If `
 - Queries and paths are visible to the host and may be included in link previews; they do not inherit the privacy properties of fragments. Keep existing pairing tokens in their established fragment format.
 - A query URL's `&` separates parameters. In HTML attributes, write `&amp;`; in JavaScript use `URLSearchParams`; in Markdown links use normal `&`. Avoid double-encoding complete URLs or JSON.
 - `midi` overrides a file, not tempo or rhythm by itself. Step playback follows playing actions; whole-file playback follows that file player's existing scheduling. Speech finishes naturally by default, but fast note changes can supersede prior speech according to the existing speech implementation.
-- Invalid options appear as start-screen errors; they do not silently fall back to a different preset. A missing published route or failed preset fetch is an error. Remote BitMidi search and plugin/model downloads can still fail independently after a valid URL has been parsed.
+- Invalid options appear as start-screen errors; they do not silently fall back to a different preset. A missing published route or failed preset fetch is an error. Remote BitMidi search, Mutopia Project raw score downloads and plugin/model downloads can still fail independently after a valid URL has been parsed.

@@ -1,6 +1,7 @@
 import type { TransformerPreset } from "audiobus/io/preset-library"
 import { presetPageSetup, type PresetPage } from "./preset-page"
 import { presetFileRoute, presetFilePages } from "../../scripts/preset-file-routes.js"
+import { isMutopiaPresetId } from "../components/graph/mutopia-presets"
 
 const files = import.meta.glob<PresetPage>("../../presets/**/*.json", {
 	eager: true,
@@ -55,6 +56,9 @@ export function publishedPresetSetup(id: string) {
 }
 
 export function isWorkspacePreset(preset: Pick<TransformerPreset, "id">) {
+	if (isMutopiaPresetId(preset.id)) {
+		return true
+	}
 	const entry = publishedPreset(preset.id)
 	return Boolean(entry && entry.page.catalogue?.kind !== "chain")
 }

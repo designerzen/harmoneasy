@@ -424,6 +424,13 @@ export const OUTPUT_GUIDANCE: Record<
 		"Set the region and its length in beats, then choose granular, slice or varispeed stretching.",
 		audio + " Load an audio file up to 4 MB. Granular mode requires AudioWorklet support."
 	),
+	timeline: guide(
+		"Timeline",
+		"Play a whole ACID project or DJ mix alongside your instruments.",
+		"Finishing old projects, replaying mixes and playing over them.",
+		audio +
+			" Open an .acd with the audio files it uses, or an .acd-zip or .awmix that holds its own. Audio is stored in this browser, so open the file again on another device."
+	),
 	"event-recorder": guide(
 		"Loop",
 		"Capture this chain’s musical commands as a replayable loop.",

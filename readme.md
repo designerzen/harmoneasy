@@ -111,7 +111,7 @@ The selectable transformer factory includes the following common processing type
 | Harmoniser | Move pitches into the selected root/key and scale or mode. |
 | Magenta Melody | Generate accompaniment conditioned on played notes and harmony; generation runs in a worker and first use downloads model weights. Original notes continue through. |
 | Microtonality | Apply microtuning from large/small-step scale definitions and a reference frequency; audible results depend on output tuning/pitch-bend support. |
-| MIDI File Player | Play notes from a loaded MIDI file within a transformation chain. |
+| MIDI File Player | Play notes from a loaded MIDI or LilyPond (`.ly`) file within a transformation chain, or step through its melody one note per key press; includes built-in search for BitMidi and the public-domain [Mutopia Project](https://www.mutopiaproject.org/) catalogue. |
 | Note Delay | Delay musical events. |
 | Note Repeater | Generate repeated notes. |
 | Note Reverb | Repeat notes at intervals with progressively lower velocities. |
@@ -228,6 +228,7 @@ Use **Import File** or drag files onto the app. The importer checks file content
 | Capella (`.capx`) | Import compressed Capella scores. |
 | alphaTex (`.atex`, `.alphatex`) | Import text scores. |
 | ABC notation (`.abc`) | Import notation as playable notes. |
+| LilyPond score (`.ly`, `.ily`) | Import LilyPond scores (including [Mutopia Project](https://www.mutopiaproject.org/) headers, `\relative`/`\absolute`, `\transpose`, `\repeat`, `\tuplet`/`\times`, chords, ties, variables and multi-staff polyphony) as playable notes and songs. |
 | Core MML (`.mml`) | Import the supported core Music Macro Language note syntax. |
 | RTTTL (`.rtttl`, `.rtx`) | Import ringtone melodies. |
 | MIDI CSV (`.csv`) | Import MIDI event CSV with tempo and channel data. |
@@ -244,12 +245,14 @@ Use **Import File** or drag files onto the app. The importer checks file content
 | DAWproject (`.dawproject`) | Import musical project data as commands for the chain. |
 | Tracker modules and packed modules | Import the 70 extensions listed below through the bundled libopenmpt decoder. |
 | Audio (`.wav`, `.mp3`, `.ogg`, `.oga`, `.opus`, `.flac`, `.m4a`, `.aac`, `.aif`, `.aiff`, `.webm`) | Load into a Loop Player; decoding depends on browser codec support. |
+| ACID projects (`.acd`, `.acd-zip`, `.acd-bak`) | Play in a Timeline with their clips, envelopes and tempo changes. An `.acd` holds no audio, so choose or drop the files it uses with it. ACID 3 to 7; plugins and MIDI tracks are not imported. |
+| DJ mixes (`.awmix`) | Replay a mix saved by the awesomething DJ booth in a Timeline. |
 | SoundFont (`.sf2`, `.sf3`) and MIDI.js soundfonts | Choose which Romplers play the soundfont, or add a new Rompler to the chain in focus; soundfonts may be up to 1 GB. |
 | Instrument/MIDI bundles (`.zip`, `.wam`, `.wam2`) | Inspect for MIDI files or a built WAM2 instrument; when several instruments exist, choose one to load. |
 | Hosted WAM/WAM2 URLs | Load a plugin as an output; legacy module URLs are also recognised. |
 | Preset/setup JSON | Import through the preset library to reuse chain presets and complete setups. |
 
-The media importer limits individual files to 64 MB; audio loops are limited to 4 MB. Score/project imports exchange musical events, not a reconstruction of every source instrument, sample, effect or automation lane. Vocal imports load notes rather than synthesized singing.
+The media importer limits individual files to 64 MB; audio loops are limited to 4 MB. ACID projects, DJ mixes and the audio chosen with them have no set limit. Score/project imports exchange musical events, not a reconstruction of every source instrument, sample, effect or automation lane. Vocal imports load notes rather than synthesized singing.
 
 #### Tracker import coverage
 
@@ -434,7 +437,7 @@ Read [CODING_STANDARDS.md](CODING_STANDARDS.md) before implementing or reviewing
 
 ## Credits and support
 
-HarmonEasy builds on Web Audio, Web MIDI, Web Bluetooth, Netronome, Web Audio Modules, WebCLAP, VexFlow, Pink Trombone, Spotify Basic Pitch, Essentia, Magenta, SuperCollider/Supersonic, Audiotool and OpenDAW. The app's About/credits information and plugin catalogue include component attributions; bundled third-party assets retain their own licenses.
+HarmonEasy builds on Web Audio, Web MIDI, Web Bluetooth, Netronome, Web Audio Modules, WebCLAP, VexFlow, Pink Trombone, Spotify Basic Pitch, Essentia, Magenta, SuperCollider/Supersonic, Audiotool, OpenDAW and the public-domain [Mutopia Project](https://www.mutopiaproject.org/) score archive. The app's About/credits information and plugin catalogue include component attributions; bundled third-party assets retain their own licenses.
 
 Report bugs and request features through [GitHub Issues](https://github.com/designerzen/harmoneasy/issues), join [Discussions](https://github.com/designerzen/harmoneasy/discussions), or [contact the maintainer](mailto:radio@awesomething.co.uk).
 

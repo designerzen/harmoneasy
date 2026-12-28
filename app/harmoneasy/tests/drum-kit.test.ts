@@ -84,7 +84,8 @@ describe("Playable synthesized drum kit", () => {
 		const device = new OutputDrumKit({ audioContext: context, volume: 0.7 })
 		devices.push(device)
 		expect(gains[0].connect).toHaveBeenCalledWith(mixer)
-		expect(gains[0].gain.setTargetAtTime).toHaveBeenLastCalledWith(0.7, 10, 0.01)
+		// Volume sits just ahead of the output, after the compressor's dry and wet paths.
+		expect(gains[5].gain.setTargetAtTime).toHaveBeenLastCalledWith(0.7, 10, 0.01)
 		// Edits to single drums and the compressor are saved with the device and restored from it.
 		device.configure({
 			voices: { snare: { level: 0.5 } },

@@ -1,0 +1,84 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Invention 1 — J. S. Bach",
+	"description": "Public-domain Mutopia Project score (BWV 772 · Baroque · Harpsichord, Piano · bach-invention-01.ly). Press any playing key to advance one melody note, or switch to Whole file playback. Source: https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=40",
+	"source": {
+		"url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=40",
+		"trackIndex": -1
+	},
+	"clock": {
+		"bpm": 120,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "mutopia-40",
+		"devices": [
+			{
+				"id": "playing-keys",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "keyboard"
+				}
+			},
+			{
+				"id": "piano-keys",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "onscreen-keyboard"
+				}
+			},
+			{
+				"id": "melody-synth",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "piano"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "mutopia-40",
+				"options": {
+					"name": "Invention 1 — J. S. Bach",
+					"active": true,
+					"graphLayout": "horizontal"
+				},
+				"transformers": "[\"{\\\"type\\\":\\\"MIDI-File-Player\\\",\\\"midiControlId\\\":\\\"mutopia-40\\\",\\\"enabled\\\":true,\\\"playbackMode\\\":\\\"step\\\",\\\"trackIndex\\\":-1,\\\"loop\\\":true,\\\"midiFileUrl\\\":\\\"https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/master/ftp/BachJS/BWV772/bach-invention-01/bach-invention-01.ly\\\",\\\"midiFileName\\\":\\\"Invention 1 — J. S. Bach\\\",\\\"alignToIncoming\\\":true,\\\"timeOffset\\\":0}\"]",
+				"inputs": ["playing-keys", "piano-keys"],
+				"outputs": ["melody-synth"],
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": ["computer-keyboard"],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"access": ["one-switch", "limited-reach"],
+			"difficulty": 1,
+			"blurb": "Play Invention 1 (J. S. Bach) one key at a time."
+		},
+		"id": "mutopia:bach-invention-01-40",
+		"category": "Mutopia",
+		"useCase": "Play Invention 1 — J. S. Bach (bach-invention-01.ly) at your own pace from the Mutopia Project.",
+		"order": 401,
+		"kind": "workspace",
+		"stepSummaries": ["Advance one melody note per key press and loop indefinitely."]
+	}
+}

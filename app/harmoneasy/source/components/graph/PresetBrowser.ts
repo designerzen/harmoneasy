@@ -18,6 +18,11 @@ import {
 import { createPresetDetails, createAudienceSummary } from "./PresetDetails"
 import { createPresetArtwork } from "./PresetArtwork"
 import { completePresets, presetSetup } from "./preset-catalogue"
+import {
+	filterMutopiaPresets,
+	loadMutopiaPresets,
+	type MutopiaDiscoveryPreset
+} from "./mutopia-presets"
 import { presetTags, type PresetTag } from "./preset-tags"
 import {
 	gadgetInput,
@@ -146,7 +151,12 @@ export function createPresetBrowser({
 		destroyed = false
 	let editor: { kind: "presets" | "setups"; id: string; json: string } | null = null
 	let devices: PresetDevice[] = ["screen", "computer-keyboard"]
-	let view: "suggested" | "all" = "suggested"
+	let view: "suggested" | "all" | "mutopia" = "suggested"
+	let mutopiaPresets: MutopiaDiscoveryPreset[] = []
+	let mutopiaLoaded = false
+	let mutopiaLoading = false
+	let mutopiaError = ""
+	let mutopiaLimit = RESULTS_LIMIT
 	const expandedShelves = new Set<string>()
 	const audienceFilters: AudienceFilters = {
 		players: new Set(),
@@ -213,7 +223,7 @@ export function createPresetBrowser({
 	const searchField = gadgetInput("Search presets")
 	const search = searchField.control
 	search.type = "search"
-	search.placeholder = "Search sounds or moods…"
+	search.placeholder = "Search presets, composers, or filenames…"
 	search.autofocus = startup
 	// The magnifier and placeholder show the purpose, so the label is for assistive tech.
 	searchField.host.querySelector("label")!.classList.add("sr-only")
@@ -297,6 +307,72 @@ export function createPresetBrowser({
 	}
 	const category = makeFilter("Preset type", "All preset types")
 	const transformer = makeFilter("Transformer", "All transformers")
+	const mutopiaBar = element("div", "preset-mutopia-filters")
+	mutopiaBar.setAttribute("role", "group")
+	mutopiaBar.setAttribute("aria-label", "Mutopia Project filters")
+	mutopiaBar.hidden = true
+	const makeMutopiaFilter = (name: string, all: string, initial = "") => {
+		const slot = element("div", "preset-mutopia-filter")
+		mutopiaBar.append(slot)
+		let previous = ""
+		let gadget: ReturnType<typeof gadgetSelect> | undefined
+		return {
+			value: initial,
+			populate(values: { name: string; value: string }[], includeAll = true) {
+				const items = includeAll ? [{ name: all, value: "" }, ...values] : values
+				const signature = JSON.stringify(items)
+				if (signature === previous) {
+					return
+				}
+				previous = signature
+				gadget = gadgetSelect(name, items, this.value, (value) => {
+					this.value = value
+					mutopiaLimit = RESULTS_LIMIT
+					narrow()
+				})
+				slot.replaceChildren(gadget.host)
+			},
+			clear() {
+				this.value = initial
+				gadget?.set(initial)
+			}
+		}
+	}
+	const mutopiaStyle = makeMutopiaFilter("Style", "All styles")
+	const mutopiaComposer = makeMutopiaFilter("Composer", "All composers")
+	const mutopiaSort = makeMutopiaFilter("Sort", "Title", "title")
+	mutopiaSort.populate(
+		[
+			{ name: "Title", value: "title" },
+			{ name: "Composer", value: "composer" },
+			{ name: "Filename", value: "file" }
+		],
+		false
+	)
+	const ensureMutopiaLoaded = () => {
+		if (mutopiaLoaded || mutopiaLoading || destroyed) {
+			return
+		}
+		mutopiaLoading = true
+		mutopiaError = ""
+		void loadMutopiaPresets()
+			.then((loaded) => {
+				mutopiaPresets = loaded
+				mutopiaLoaded = true
+				mutopiaLoading = false
+				if (!destroyed) {
+					render()
+				}
+			})
+			.catch((error) => {
+				mutopiaLoading = false
+				mutopiaError =
+					error instanceof Error ? error.message : "Mutopia catalogue unavailable"
+				if (!destroyed) {
+					render()
+				}
+			})
+	}
 	const selectedTags = new Set<string>()
 	const tagGroups = element("div", "preset-tag-groups")
 	/** Only one group of tags shows at a time; the segmented control picks which. */
@@ -365,6 +441,10 @@ export function createPresetBrowser({
 	/** A changed search or filter starts again from the top of the results. */
 	const narrow = () => {
 		expandedShelves.delete(RESULTS_TITLE)
+		mutopiaLimit = RESULTS_LIMIT
+		if (search.value.trim()) {
+			ensureMutopiaLoaded()
+		}
 		render()
 		const pane = scroller()
 		if (pane) {
@@ -387,6 +467,9 @@ export function createPresetBrowser({
 			search.value = ""
 			category.clear()
 			transformer.clear()
+			mutopiaStyle.clear()
+			mutopiaComposer.clear()
+			mutopiaSort.clear()
 			for (const { control } of tagChoices.values()) {
 				setGadgetChecked(control, false)
 			}
@@ -464,11 +547,16 @@ export function createPresetBrowser({
 		"Presets to show",
 		[
 			{ name: "Suggested", value: "suggested" },
-			{ name: "All presets", value: "all" }
+			{ name: "All presets", value: "all" },
+			{ name: "Mutopia", value: "mutopia" }
 		],
 		view,
 		(value) => {
 			view = value as typeof view
+			mutopiaLimit = RESULTS_LIMIT
+			if (view === "mutopia") {
+				ensureMutopiaLoaded()
+			}
 			render()
 		}
 	)
@@ -663,7 +751,7 @@ export function createPresetBrowser({
 	const nav = element("nav")
 	nav.setAttribute("aria-label", "Presets")
 	const meta = element("div", "preset-browser-meta")
-	meta.append(viewControl.host, resultCount, activeFilters)
+	meta.append(viewControl.host, mutopiaBar, resultCount, activeFilters)
 	list.append(meta, nav)
 	const preview = element("section", "preset-preview")
 	preview.setAttribute("aria-label", "Selected preset")
@@ -812,7 +900,9 @@ export function createPresetBrowser({
 		const setup = library.setups.find((item) => `setup:${item.id}` === selection)
 		const preset = setup
 			? undefined
-			: (presets.find((item) => `preset:${item.id}` === selection) ?? presets[0])
+			: (presets.find((item) => `preset:${item.id}` === selection) ??
+				mutopiaPresets.find((item) => `preset:${item.id}` === selection) ??
+				presets[0])
 		return {
 			presets,
 			setup: setup ?? (preset && isWorkspacePreset(preset) ? presetSetup(preset) : undefined),
@@ -960,6 +1050,34 @@ export function createPresetBrowser({
 			selectedTags.size ||
 			Object.values(audienceFilters).some((values) => values.size)
 		)
+		const mutopiaOnly = view === "mutopia"
+		mutopiaBar.hidden = !mutopiaOnly
+		if (mutopiaOnly && mutopiaLoaded) {
+			const styles = [...new Set(mutopiaPresets.map((item) => item.mutopia.style))]
+				.filter(Boolean)
+				.sort((a, b) => a.localeCompare(b))
+			const composers = [...new Set(mutopiaPresets.map((item) => item.mutopia.composer))]
+				.filter(Boolean)
+				.sort((a, b) => a.localeCompare(b))
+			mutopiaStyle.populate(styles.map((style) => ({ name: style, value: style })))
+			mutopiaComposer.populate(
+				composers.map((composer) => ({ name: composer, value: composer }))
+			)
+		}
+		const existingIds = new Set(filtered.map((item) => item.id))
+		const matchingMutopia = mutopiaOnly
+			? filterMutopiaPresets(mutopiaPresets, {
+					query,
+					style: mutopiaStyle.value,
+					composer: mutopiaComposer.value,
+					sort: (mutopiaSort.value || "title") as "title" | "composer" | "file"
+				})
+			: query && mutopiaLoaded && !category.value && !transformer.value && !selectedTags.size
+				? filterMutopiaPresets(mutopiaPresets, { query }).filter(
+						(item) => !existingIds.has(item.id)
+					)
+				: []
+		const displayedPresets = mutopiaOnly ? matchingMutopia : [...filtered, ...matchingMutopia]
 		const usage = readPresetUsage()
 		const setupCards: DiscoveryPreset[] = setups.map((item) => ({
 			...item,
@@ -972,7 +1090,7 @@ export function createPresetBrowser({
 			savedAt: (item as SavedSetup).savedAt
 		}))
 		const shelves =
-			filtering || view === "all"
+			filtering || view !== "suggested"
 				? []
 				: buildPresetShelves(
 						filtered,
@@ -982,10 +1100,11 @@ export function createPresetBrowser({
 					).filter((shelf) => shelf.id !== "all")
 		const chosenIsListed =
 			!!selection &&
-			((preset && filtered.includes(preset)) || (setup && !preset && setups.includes(setup)))
+			((preset && displayedPresets.includes(preset)) ||
+				(setup && !preset && setups.includes(setup)))
 		if (!chosenIsListed) {
 			// Start on the first card on show, so the details always describe something in view.
-			const lead = shelves[0]?.presets[0] ?? filtered[0] ?? setupCards[0]
+			const lead = shelves[0]?.presets[0] ?? displayedPresets[0] ?? setupCards[0]
 			selection = lead ? cardId(lead) : ""
 			;({ preset, setup } = lead ? selected() : { preset: undefined, setup: undefined })
 		}
@@ -1013,12 +1132,16 @@ export function createPresetBrowser({
 		}
 		more.setActive(selectedTags.size + Number(!!category.value) + Number(!!transformer.value))
 		renderActiveFilters(availableTags)
-		viewControl.host.hidden = filtering
+		viewControl.host.hidden = filtering && !mutopiaOnly
 		const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`
-		resultCount.textContent = [
-			plural(filtered.length, "preset"),
-			...(setups.length ? [plural(setups.length, "setup")] : [])
-		].join(" · ")
+		resultCount.textContent = mutopiaOnly
+			? mutopiaLoading
+				? "Loading Mutopia Project scores…"
+				: mutopiaError || plural(matchingMutopia.length, "Mutopia score")
+			: [
+					plural(displayedPresets.length, "preset"),
+					...(setups.length ? [plural(setups.length, "setup")] : [])
+				].join(" · ")
 		nav.replaceChildren()
 		const card = (item: DiscoveryPreset, shelf: string) => {
 			const id = cardId(item)
@@ -1108,9 +1231,49 @@ export function createPresetBrowser({
 			}
 			nav.append(section)
 		}
-		if (filtering) {
+		const addMutopiaSection = (title: string, items: MutopiaDiscoveryPreset[]) => {
+			const section = element("section", "preset-shelf")
+			const heading = element("h3", "", title)
+			const grid = element("div", "preset-card-grid")
+			const visible = items.slice(0, mutopiaLimit)
+			grid.append(...visible.map((item) => card(item, title)))
+			section.append(heading, grid)
+			if (visible.length < items.length) {
+				const showMore = action(
+					`Show more (${visible.length} of ${items.length})`,
+					() => {
+						mutopiaLimit += RESULTS_LIMIT
+						render()
+					},
+					"preset-show-all"
+				)
+				showMore.control.setAttribute(
+					"aria-label",
+					`${showMore.control.textContent} in ${title}`
+				)
+				section.append(showMore.host)
+			}
+			nav.append(section)
+		}
+		if (mutopiaOnly) {
+			if (matchingMutopia.length) {
+				addMutopiaSection("Mutopia Project scores", matchingMutopia)
+			} else if (!mutopiaLoading) {
+				nav.append(
+					element(
+						"p",
+						"preset-no-results",
+						mutopiaError ||
+							"No matching Mutopia Project scores. Try another composer, title, opus, or filename."
+					)
+				)
+			}
+		} else if (filtering) {
 			if (filtered.length) {
 				addSection(RESULTS_TITLE, filtered)
+			}
+			if (matchingMutopia.length) {
+				addMutopiaSection("Mutopia Project scores", matchingMutopia)
 			}
 		} else if (view === "all") {
 			for (const name of categories) {
@@ -1124,10 +1287,10 @@ export function createPresetBrowser({
 				addSection(shelf.title, shelf.presets)
 			}
 		}
-		if (setupCards.length && (filtering || view === "all")) {
+		if (!mutopiaOnly && setupCards.length && (filtering || view === "all")) {
 			addSection("Setups · multiple chains", setupCards)
 		}
-		if (!filtered.length && !setups.length) {
+		if (!mutopiaOnly && !displayedPresets.length && !setups.length) {
 			nav.append(
 				element(
 					"p",

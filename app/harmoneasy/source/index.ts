@@ -44,6 +44,8 @@ import { installMotorStabilizer } from "./services/motor-stabilizer"
 import { setStartPresetPage } from "./services/start-preset-page"
 import { recordPresetPlay } from "./services/preset-usage"
 import { createEmptySetup } from "./services/empty-setup"
+import { warmUp } from "./services/start-warmup"
+import { loadMutopiaPresets } from "./components/graph/mutopia-presets"
 import { nextPaint, setButtonBusy, showLoadingVeil } from "./libs/loader"
 import { applySetup } from "./components/graph/saved-presets"
 import type { PresetSetup } from "audiobus/io/preset-library"
@@ -74,7 +76,7 @@ import {
 	EVENT_TRANSPORT_CHANGED
 } from "audiobus/events/event-constants"
 import { createClockSourceControls } from "./services/clock-source-controls"
-import { createMediaImporter } from "./services/media-import"
+import { createMediaImporter, groupMedia, type MediaImport } from "./services/media-import"
 import { createPermissionPrompt, type PermissionPrompt } from "./services/permission-prompt"
 import { wireExportControls } from "./services/export-wiring"
 import {
@@ -167,18 +169,22 @@ let clockSource: ClockSourceController | undefined
 let musicalFeatureControls: ReturnType<typeof createMusicalFeatureControls> | undefined
 let focusStage: ReturnType<typeof createFocusStage> | undefined
 
-/**
- * Create the UI and front end.
- */
-const initialiseFrontEnd = async (audioBus: AudioBus, initialVolumePercent: number = 100) => {
-	// The session bar's popovers, sliders, selects and fields are gadgets in the page, so define them before use.
-	await Promise.all([
+const loadSessionGadgets = () =>
+	Promise.all([
 		loadSliderGadget(),
 		loadSelectGadget(),
 		loadCheckboxGadget(),
 		loadInputGadget(),
 		loadPopoverGadget()
 	])
+const loadGraph = () => import("./components/transformers-graph")
+
+/**
+ * Create the UI and front end.
+ */
+const initialiseFrontEnd = async (audioBus: AudioBus, initialVolumePercent: number = 100) => {
+	// The session bar's popovers, sliders, selects and fields are gadgets in the page, so define them before use.
+	await loadSessionGadgets()
 	const frontEnd = new UI(ALL_KEYBOARD_NOTES)
 	frontEnd.setTempo(timer.BPM)
 	frontEnd.setSwing(timer.swing)
@@ -227,7 +233,7 @@ const initialiseFrontEnd = async (audioBus: AudioBus, initialVolumePercent: numb
 
 	let importMedia: ReturnType<typeof createMediaImporter> | undefined
 	let importQueue = Promise.resolve()
-	const loadMedia = (media: File | string) => {
+	const loadOne = ({ media, audio }: MediaImport) => {
 		importQueue = importQueue.then(async () => {
 			try {
 				frontEnd.showExportOverlay(
@@ -255,7 +261,7 @@ const initialiseFrontEnd = async (audioBus: AudioBus, initialVolumePercent: numb
 					},
 					(message) => frontEnd.setExportOverlayText(message)
 				)
-				await importMedia(media)
+				await importMedia(media, audio)
 			} catch (error) {
 				frontEnd.showError(
 					"Failed to load media",
@@ -265,6 +271,13 @@ const initialiseFrontEnd = async (audioBus: AudioBus, initialVolumePercent: numb
 				frontEnd.hideExportOverlay()
 			}
 		})
+	}
+	// Files chosen or dropped together arrive one call after another
+	const received: (File | string)[] = []
+	const loadMedia = (media: File | string) => {
+		if (received.push(media) === 1) {
+			queueMicrotask(() => groupMedia(received.splice(0)).forEach(loadOne))
+		}
 	}
 	frontEnd.whenFileImportRequestedRun(loadMedia)
 	frontEnd.whenMediaDroppedRun(loadMedia)
@@ -491,7 +504,7 @@ const initialiseApplication = async (
 
 	createWorkspacePersistence(ioManager, state)
 
-	const { createGraph } = await import("./components/transformers-graph")
+	const { createGraph } = await loadGraph()
 	createMidiDevicesDialog(document, createMidiDeviceChains(ioManager))
 	const midiControls = createMidiControlPanel(
 		ioManager,
@@ -856,27 +869,40 @@ const dismissStartRoom = () => {
 }
 // Room invitations must be dismissible before the optional preset browser loads.
 dismissRoomButton.addEventListener(EVENT_CLICK, dismissStartRoom)
+let startContextsMount: Promise<void> | undefined
+/** Build the preset browser, hidden, once: ahead of time when idle, or on the first request. */
+const mountStartContexts = () =>
+	(startContextsMount ??= import("./services/start-contexts")
+		.then(({ createStartContexts }) => {
+			if (startDialog.inert) {
+				startContextsMount = undefined
+				return
+			}
+			startContexts = createStartContexts(startDialog, (setup) =>
+				startApplication(
+					startDialog.querySelector<HTMLButtonElement>(".preset-apply-button")!,
+					setup
+				)
+			)
+			if (startPreset) {
+				startContexts.setPresetPage(startPreset)
+			}
+			dismissRoomButton.removeEventListener(EVENT_CLICK, dismissStartRoom)
+			presetsButton.removeEventListener(EVENT_CLICK, loadStartContexts)
+		})
+		.catch((error) => {
+			startContextsMount = undefined
+			throw error
+		}))
 const loadStartContexts = async (event: Event) => {
 	event.stopImmediatePropagation()
 	presetsButton.disabled = true
 	try {
-		const { createStartContexts } = await import("./services/start-contexts")
-		if (startDialog.inert) {
-			return
-		}
-		startContexts = createStartContexts(startDialog, (setup) =>
-			startApplication(
-				startDialog.querySelector<HTMLButtonElement>(".preset-apply-button")!,
-				setup
-			)
-		)
-		if (startPreset) {
-			startContexts.setPresetPage(startPreset)
-		}
-		dismissRoomButton.removeEventListener(EVENT_CLICK, dismissStartRoom)
-		presetsButton.removeEventListener(EVENT_CLICK, loadStartContexts)
+		await mountStartContexts()
 		presetsButton.disabled = false
-		presetsButton.click()
+		if (startContexts && !startDialog.inert) {
+			presetsButton.click()
+		}
 	} catch (error) {
 		const message = document.getElementById("start-error")!
 		message.hidden = false
@@ -999,7 +1025,20 @@ if (playerMode().player) {
 		void startApplication(button)
 	})
 }
-void dialogReady.then(() => openDialog(startDialog))
+void dialogReady
+	.then(() => openDialog(startDialog))
+	.then(() =>
+		// Fetch what choosing and starting a preset needs while the start screen is being read.
+		warmUp(
+			[
+				...(playerMode().player ? [] : [mountStartContexts]),
+				loadGraph,
+				loadSessionGadgets,
+				...(playerMode().player ? [] : [() => loadMutopiaPresets()])
+			],
+			() => startDialog.inert
+		)
+	)
 async function startApplication(button: HTMLButtonElement, setup?: PresetSetup) {
 	if (startDialog.inert) {
 		return

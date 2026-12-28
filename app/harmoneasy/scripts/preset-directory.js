@@ -52,6 +52,18 @@ export function presetDirectoryEntries(pages, staticPages = new Map()) {
 						.filter((device) => device.direction === direction)
 						.map((device) => device.definition.type ?? device.definition.factory)
 				)
+			const steps = page.workspace.chains.flatMap((chain) =>
+				JSON.parse(chain.transformers).map((step) =>
+					typeof step === "string" ? JSON.parse(step) : step
+				)
+			)
+			const files = unique(
+				steps.flatMap((step) =>
+					[step.midiFileUrl, step.midiFileName].filter(
+						(value) => typeof value === "string" && value
+					)
+				)
+			)
 			return {
 				route,
 				aliases,
@@ -62,13 +74,9 @@ export function presetDirectoryEntries(pages, staticPages = new Map()) {
 				chains: page.workspace.chains.length,
 				inputs: deviceTypes("input"),
 				outputs: deviceTypes("output"),
-				transformers: unique(
-					page.workspace.chains.flatMap((chain) =>
-						JSON.parse(chain.transformers).map(
-							(step) => (typeof step === "string" ? JSON.parse(step) : step).type
-						)
-					)
-				)
+				transformers: unique(steps.map((step) => step.type)),
+				...(files.length ? { files } : {}),
+				...(page.source?.url ? { sourceUrl: page.source.url } : {})
 			}
 		})
 		.sort((a, b) => a.name.localeCompare(b.name))
@@ -139,7 +147,9 @@ export function presetDirectoryHtml(entries, base, client) {
 				...entry.aliases,
 				...entry.inputs,
 				...entry.outputs,
-				...entry.transformers
+				...entry.transformers,
+				...(entry.files ?? []),
+				entry.sourceUrl ?? ""
 			]
 				.join(" ")
 				.toLowerCase()

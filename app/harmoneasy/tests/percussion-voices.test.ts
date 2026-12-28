@@ -97,7 +97,8 @@ for (const part of Object.keys(GENERAL_MIDI_PERCUSSION_NOTES)) {
 		synth.trigger({ part, velocity: 0.8, triggerAt: 12 })
 		expect(sources.length).toBeGreaterThan(0)
 		for (const source of sources) {
-			expect(source.start).toHaveBeenCalledExactlyOnceWith(12)
+			expect(source.start).toHaveBeenCalledOnce()
+			expect(source.start.mock.calls[0][0]).toBe(12)
 			expect(source.stop.mock.calls[0][0]).toBeGreaterThan(12)
 		}
 		synth.allNotesOff()
@@ -186,7 +187,7 @@ for (const part of [
 		second.synth.trigger({ part, velocity: 0.5, triggerAt: 12, lengthScale: 2 })
 		expect(second.sources).toHaveLength(first.sources.length)
 		for (const [index, source] of second.sources.entries()) {
-			expect(source.start).toHaveBeenCalledWith(12)
+			expect(source.start.mock.calls[0][0]).toBe(12)
 			const original = first.sources[index].stop.mock.calls[0][0] as number
 			expect(source.stop.mock.calls[0][0]).toBeGreaterThan(original)
 		}
@@ -226,7 +227,7 @@ it("tunes modal pitches and filters without changing source start times", () => 
 		second.synth.trigger({ part, velocity: 1, triggerAt: 12, tuningNote: 69 })
 		const ratio = 440 / 42
 		for (const [index, source] of second.sources.entries()) {
-			expect(source.start).toHaveBeenCalledWith(12)
+			expect(source.start.mock.calls[0][0]).toBe(12)
 			if (source.kind === "oscillator") {
 				expect(source.frequency.setValueAtTime.mock.calls[0][0]).toBeCloseTo(
 					first.sources[index].frequency.setValueAtTime.mock.calls[0][0] * ratio
