@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { KIT_TRIMS } from "../../../packages/audiobus-output-percussion/src/level-trims.ts"
 import OutputDrumKit from "../../../packages/audiobus/io/outputs/output-drum-kit.ts"
 import {
 	createOutputById,
@@ -85,7 +86,11 @@ describe("Playable synthesized drum kit", () => {
 		devices.push(device)
 		expect(gains[0].connect).toHaveBeenCalledWith(mixer)
 		// Volume sits just ahead of the output, after the compressor's dry and wet paths.
-		expect(gains[5].gain.setTargetAtTime).toHaveBeenLastCalledWith(0.7, 10, 0.01)
+		expect(gains[5].gain.setTargetAtTime).toHaveBeenLastCalledWith(
+			0.7 * 10 ** (KIT_TRIMS.default / 20),
+			10,
+			0.01
+		)
 		// Edits to single drums and the compressor are saved with the device and restored from it.
 		device.configure({
 			voices: { snare: { level: 0.5 } },
