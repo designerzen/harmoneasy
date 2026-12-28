@@ -456,7 +456,7 @@ importers:
   packages/audiobus-output-fm:
     dependencies:
       audiobus:
-        specifier: link:../audiobus
+        specifier: link:packages/audiobus
         version: link:../audiobus
     devDependencies:
       '@types/node':
@@ -548,7 +548,7 @@ importers:
   packages/audiobus-output-pajupilli:
     dependencies:
       audiobus:
-        specifier: link:../audiobus
+        specifier: link:packages/audiobus
         version: link:../audiobus
       fflate:
         specifier: ^0.8.4
