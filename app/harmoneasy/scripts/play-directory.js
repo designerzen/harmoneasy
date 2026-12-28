@@ -75,7 +75,10 @@ export async function loadPlayDirectory(root, url, fetcher = fetch) {
 		const data = await response.json()
 		const songs = data.tracks.map(([name, route, artist, category]) => ({
 			name,
-			route: route.startsWith("presets/") ? route : `play/bitmidi/${route}`,
+			route:
+				route.startsWith("presets/") || route.startsWith("play/")
+					? route
+					: `play/bitmidi/${route}`,
 			artist: data.artists[artist],
 			category: data.categories[category]
 		}))

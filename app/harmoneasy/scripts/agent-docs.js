@@ -229,14 +229,11 @@ export async function agentDocumentationAssets(base = "/") {
 		plugins: [
 			{
 				name: "agent-docs-commonjs-midi",
-				transform(code, id) {
-					let next = code
-					if (id.endsWith("/midi-song.ts")) {
-						next = next.replace(
-							'import { Midi } from "@tonejs/midi"',
-							'import midiPackage from "@tonejs/midi"; const { Midi } = midiPackage'
-						)
-					}
+				transform(code) {
+					let next = code.replace(
+						'import { Midi } from "@tonejs/midi"',
+						'import midiPackage from "@tonejs/midi"; const { Midi } = midiPackage'
+					)
 					if (next.includes('from "lz-string"') || next.includes("from 'lz-string'")) {
 						next = next.replace(
 							/import\s*\{([^}]+)\}\s*from\s*["']lz-string["']/g,

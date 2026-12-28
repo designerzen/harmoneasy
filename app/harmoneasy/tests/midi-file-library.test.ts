@@ -152,9 +152,11 @@ describe("MIDI file library and uploads", () => {
 		expect([...gui.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)).toEqual([
 			"Library",
 			"Search",
+			"Mutopia",
 			"Upload"
 		])
 		expect(gui.querySelector<HTMLInputElement>('input[type="file"]')?.accept).toContain(".midi")
+		expect(gui.querySelector<HTMLInputElement>('input[type="file"]')?.accept).toContain(".ly")
 		const select = gui.querySelector<HTMLSelectElement>(
 			'select[aria-label="Local MIDI songs"]'
 		)!
@@ -291,5 +293,70 @@ describe("MIDI file library and uploads", () => {
 		)
 		await vi.waitFor(() => expect(gui.textContent).toContain("No matching or similar"))
 		expect(requested.some((url) => url.includes("q=abba%20sos"))).toBe(true)
+	})
+
+	it("searches Mutopia Project scores and loads a LilyPond piece into step playback", async () => {
+		const sampleLy = `\\version "2.18.2"\n\\header { mutopiatitle = "Prelude 1" composer = "J. S. Bach" }\n\\score { \\relative c' { \\tempo 4 = 120 c4 e g c } }`
+		const catalogue = {
+			source: "https://www.mutopiaproject.org",
+			repository: "https://github.com/MutopiaProject/MutopiaProject",
+			updatedAt: "2026-01-01T00:00:00.000Z",
+			pieces: [
+				{
+					id: 5,
+					slug: "wtk1-prelude1-5",
+					title: "Das Wohltemperierte Clavier I, Praeludium I",
+					composer: "J. S. Bach",
+					path: "BachJS/BWV846/wtk1-prelude1",
+					lyFile: "wtk1-prelude1.ly",
+					midFile: "wtk1-prelude1.mid",
+					style: "Baroque",
+					instrument: "Harpsichord, Piano",
+					opus: "BWV 846",
+					license: "Public Domain"
+				}
+			]
+		}
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (input: string) => {
+				if (input.endsWith("index.json")) {
+					return Response.json([])
+				}
+				if (input.endsWith("mutopia-catalogue.json")) {
+					return Response.json(catalogue)
+				}
+				if (input.endsWith("wtk1-prelude1.ly")) {
+					return new Response(sampleLy, { headers: { "content-type": "text/plain" } })
+				}
+				return new Response("not found", { status: 404 })
+			})
+		)
+		const transformer = player()
+		const gui = await transformer.createGui()
+		expect(transformer.description).toContain("https://www.mutopiaproject.org")
+		expect(gui.querySelector('a[href="https://www.mutopiaproject.org"]')?.textContent).toBe(
+			"Public domain scores from Mutopia Project"
+		)
+		const query = gui.querySelector<HTMLInputElement>(
+			'input[aria-label="Search Mutopia Project"]'
+		)!
+		query.value = "bach bwv 846"
+		query.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }))
+		const results = gui.querySelector('[aria-label="Mutopia Project results"]')!
+		await vi.waitFor(() => expect(results.children.length).toBe(1))
+		results.querySelector("button")!.click()
+		await vi.waitFor(() =>
+			expect(gui.textContent).toContain(
+				"Loaded: Das Wohltemperierte Clavier I, Praeludium I — J. S. Bach"
+			)
+		)
+		expect(transformer.options.midiFileUrl).toBe(
+			"https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/master/ftp/BachJS/BWV846/wtk1-prelude1/wtk1-prelude1.ly"
+		)
+		expect(transformer.transform([press()], {} as any)[0]).toMatchObject({
+			type: NOTE_ON,
+			number: 60
+		})
 	})
 })

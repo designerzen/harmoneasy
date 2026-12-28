@@ -115,11 +115,17 @@ export function roomPagesPlugin() {
 	const directory = () => {
 		const localJson = readFileSync(resolve(publicDir, "midi/index.json"), "utf8")
 		const remoteJson = readFileSync(resolve(publicDir, "midi/bitmidi-catalogue.json"), "utf8")
-		if (cached?.localJson === localJson && cached?.remoteJson === remoteJson) {
+		const mutopiaJson = readFileSync(resolve(publicDir, "midi/mutopia-catalogue.json"), "utf8")
+		if (
+			cached?.localJson === localJson &&
+			cached?.remoteJson === remoteJson &&
+			cached?.mutopiaJson === mutopiaJson
+		) {
 			return cached
 		}
 		const local = JSON.parse(localJson)
 		const catalogue = JSON.parse(remoteJson)
+		const mutopia = JSON.parse(mutopiaJson)
 		const songs = catalogue.songs.map((song) => ({
 			name: song.name.replace(/\.(mid|midi)$/i, ""),
 			artist:
@@ -132,13 +138,22 @@ export function roomPagesPlugin() {
 			category: "BitMidi catalogue",
 			route: `play/bitmidi/${song.slug}`
 		}))
-		const tracks = [...local, ...songs].sort((a, b) => a.name.localeCompare(b.name))
+		const mutopiaSongs = mutopia.pieces.map((piece) => ({
+			name: piece.title,
+			artist: piece.composer || "Anonymous",
+			category: piece.style ? `Mutopia · ${piece.style}` : "Mutopia Project",
+			route: `play/mutopia/${piece.slug}`
+		}))
+		const tracks = [...local, ...songs, ...mutopiaSongs].sort((a, b) =>
+			a.name.localeCompare(b.name)
+		)
 		const json = JSON.stringify(playDirectoryCatalogue(tracks))
 		const hash = createHash("sha256").update(json).digest("hex").slice(0, 16)
 		const fileName = `play/catalogue-${hash}.json`
 		cached = {
 			localJson,
 			remoteJson,
+			mutopiaJson,
 			json,
 			fileName,
 			html: playDirectoryHtml(tracks, base, `${base}${fileName}`)

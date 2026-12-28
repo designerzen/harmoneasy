@@ -34,6 +34,45 @@ describe("play links", () => {
 		expect(page?.name).toBe("Queen - Bohemian Rhapsody — One-key melody")
 		expect(playerConfig(page).midiFileUrl).toBe("https://bitmidi.com/uploads/42.mid")
 	})
+	it("opens an exact Mutopia Project score route from the bundled catalogue", async () => {
+		const mutopiaCatalogue = {
+			source: "https://www.mutopiaproject.org",
+			repository: "https://github.com/MutopiaProject/MutopiaProject",
+			updatedAt: "2026-01-01T00:00:00.000Z",
+			pieces: [
+				{
+					id: 5,
+					slug: "wtk1-prelude1-5",
+					title: "Das Wohltemperierte Clavier I, Praeludium I",
+					composer: "J. S. Bach",
+					path: "BachJS/BWV846/wtk1-prelude1",
+					lyFile: "wtk1-prelude1.ly",
+					midFile: "wtk1-prelude1.mid",
+					style: "Baroque",
+					instrument: "Harpsichord, Piano",
+					opus: "BWV 846",
+					license: "Public Domain"
+				}
+			]
+		}
+		const fetcher = vi.fn(async (url: string) =>
+			url.endsWith("mutopia-catalogue.json")
+				? Response.json(mutopiaCatalogue)
+				: Response.json(template)
+		)
+		const page = await loadPresetPage(
+			"https://example.test/play/mutopia/wtk1-prelude1-5/",
+			"/",
+			fetcher
+		)
+		expect(fetcher).toHaveBeenCalledWith("https://example.test/midi/mutopia-catalogue.json")
+		expect(page?.name).toBe(
+			"Das Wohltemperierte Clavier I, Praeludium I — J. S. Bach — One-key melody"
+		)
+		expect(playerConfig(page).midiFileUrl).toBe(
+			"https://raw.githubusercontent.com/MutopiaProject/MutopiaProject/master/ftp/BachJS/BWV846/wtk1-prelude1/wtk1-prelude1.ly"
+		)
+	})
 	it("reads /play/{artist}/{title} and the static redirect form below the deployment base", () => {
 		const song = { artist: "rick astley", title: "never gonna give you up" }
 		expect(

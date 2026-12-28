@@ -1,4 +1,11 @@
 import { searchBitMidi } from "audiobus/io/transformers/transformer-midi-file-player"
+import {
+	findMutopiaPiece,
+	mutopiaDisplayName,
+	mutopiaPieceUrl,
+	mutopiaPlayableUrl,
+	type MutopiaCatalogue
+} from "audiobus/io/mutopia"
 import { parsePresetPage, type PresetPage } from "./preset-page"
 
 const PLAY_TEMPLATE = "presets/songs/twinkle-twinkle-little-star/preset.json"
@@ -32,9 +39,13 @@ export function playRoute(location: string, base: string): PlayRoute | undefined
 	if (!artist || segments.length > 2 || (segments.length === 2 && !title)) {
 		throw new Error("Use a play link in the form /play/{artist} or /play/{artist}/{title}.")
 	}
+	const provider = artist.toLowerCase()
 	return {
 		artist,
-		title: artist.toLowerCase() === "bitmidi" ? decodeURIComponent(segments[1] ?? "") : title
+		title:
+			provider === "bitmidi" || provider === "mutopia"
+				? decodeURIComponent(segments[1] ?? "")
+				: title
 	}
 }
 
@@ -64,27 +75,53 @@ export async function loadPlayPage(
 	const page: PresetPage & { source?: { url: string; trackIndex: number } } =
 		await response.json()
 	const searchQuery = `${route.artist} ${route.title}`.trim()
-	const exact = route.artist.toLowerCase() === "bitmidi" && route.title
-	const match = exact
-		? await fetcher(
-				`https://bitmidi.com/api/midi/get?slug=${encodeURIComponent(route.title)}`
-			).then(async (response) => {
-				if (!response.ok) {
-					throw new Error("Could not load this BitMidi track")
+	const provider = route.artist.toLowerCase()
+	const exactBitMidi = provider === "bitmidi" && route.title
+	const exactMutopia = provider === "mutopia" && route.title
+	const match = exactMutopia
+		? await fetcher(new URL(`${base}midi/mutopia-catalogue.json`, origin).href).then(
+				async (response) => {
+					if (!response.ok) {
+						throw new Error("Could not load the Mutopia Project catalogue")
+					}
+					const catalogue: MutopiaCatalogue = await response.json()
+					const piece = findMutopiaPiece(catalogue.pieces, route.title)
+					if (!piece) {
+						throw new Error("Could not find this Mutopia Project score")
+					}
+					return {
+						name: mutopiaDisplayName(piece),
+						downloadUrl: mutopiaPlayableUrl(piece),
+						url: mutopiaPieceUrl(piece.id),
+						mutopia: true
+					}
 				}
-				const { result } = await response.json()
-				return {
-					...result.result,
-					downloadUrl: new URL(result.result.downloadUrl, "https://bitmidi.com").href,
-					url: new URL(result.result.url, "https://bitmidi.com").href
-				}
-			})
-		: route.title
-			? await searchBitMidi(searchQuery)
-					.then(({ results }) => results[0])
-					.catch(() => undefined)
-			: undefined
-	if (exact && match) {
+			)
+		: exactBitMidi
+			? await fetcher(
+					`https://bitmidi.com/api/midi/get?slug=${encodeURIComponent(route.title)}`
+				).then(async (response) => {
+					if (!response.ok) {
+						throw new Error("Could not load this BitMidi track")
+					}
+					const { result } = await response.json()
+					return {
+						...result.result,
+						downloadUrl: new URL(result.result.downloadUrl, "https://bitmidi.com").href,
+						url: new URL(result.result.url, "https://bitmidi.com").href,
+						mutopia: false
+					}
+				})
+			: route.title
+				? await searchBitMidi(searchQuery)
+						.then(({ results }) => results[0])
+						.catch(() => undefined)
+				: undefined
+	if (exactMutopia && match) {
+		page.name = `${match.name} — One-key melody`
+		page.description =
+			"Press any playing key to play the next melody note of this Mutopia Project public domain score. Release the key to end the note."
+	} else if (exactBitMidi && match) {
 		page.name = `${match.name.replace(/\.(mid|midi)$/i, "")} — One-key melody`
 		page.description =
 			"Press any playing key to play the next melody note of this BitMidi track. Release the key to end the note."
@@ -104,7 +141,11 @@ export async function loadPlayPage(
 			midiFileUrl: match?.downloadUrl ?? "",
 			midiFileName: match?.name,
 			trackIndex: -1,
-			searchQuery: exact ? match?.name.replace(/\.(mid|midi)$/i, "") : searchQuery
+			searchQuery: exactMutopia
+				? ""
+				: exactBitMidi
+					? match?.name.replace(/\.(mid|midi)$/i, "")
+					: searchQuery
 		}),
 		...steps
 	])

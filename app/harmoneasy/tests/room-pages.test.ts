@@ -41,9 +41,24 @@ describe("static room pages", () => {
 			expect(links.length).toBeGreaterThan(0)
 			if (path === "/harmoneasy/play/") {
 				expect(window.document.querySelector("h1")?.textContent).toBe("Find an artist.")
-				expect(links.some((link) => link.querySelector("h2")?.textContent === "ABBA")).toBe(
-					true
-				)
+				expect(links.length).toBeGreaterThan(0)
+				const search = window.document.querySelector<HTMLInputElement>('input[name="q"]')!
+				search.value = "ABBA"
+				search.dispatchEvent(new window.Event("input", { bubbles: true }))
+				const filtered = [
+					...window.document.querySelectorAll<HTMLAnchorElement>(".card-action")
+				]
+				expect(
+					filtered.some((link) => link.querySelector("h2")?.textContent === "ABBA")
+				).toBe(true)
+				search.value = "Bach"
+				search.dispatchEvent(new window.Event("input", { bubbles: true }))
+				const bach = [
+					...window.document.querySelectorAll<HTMLAnchorElement>(".card-action")
+				]
+				expect(
+					bach.some((link) => /Bach/i.test(link.querySelector("h2")?.textContent ?? ""))
+				).toBe(true)
 			} else {
 				expect(links.every((link) => link.href.includes("/play/bitmidi/"))).toBe(true)
 				expect(links.some((link) => /dancing/i.test(link.textContent ?? ""))).toBe(true)
@@ -66,6 +81,24 @@ describe("static room pages", () => {
 			expect(song.id).toBeGreaterThan(0)
 			expect(song.name).toBeTruthy()
 			expect(song.slug).toMatch(/^[^/?#]+$/)
+		}
+	})
+
+	it("ships thousands of distinct real Mutopia Project records with exact play links", () => {
+		const mutopia = JSON.parse(readFileSync("public/midi/mutopia-catalogue.json", "utf8"))
+		expect(mutopia.source).toBe("https://www.mutopiaproject.org")
+		expect(mutopia.pieces.length).toBeGreaterThanOrEqual(2000)
+		expect(new Set(mutopia.pieces.map((piece: any) => piece.id)).size).toBe(
+			mutopia.pieces.length
+		)
+		expect(new Set(mutopia.pieces.map((piece: any) => piece.slug)).size).toBe(
+			mutopia.pieces.length
+		)
+		for (const piece of mutopia.pieces) {
+			expect(piece.id).toBeGreaterThan(0)
+			expect(piece.title).toBeTruthy()
+			expect(piece.slug).toMatch(/^[^/?#]+$/)
+			expect(piece.path).toBeTruthy()
 		}
 	})
 	it("serves the directory in development while retaining song routes", () => {
@@ -124,6 +157,8 @@ describe("static room pages", () => {
 		const page = assets.find((asset) => asset.fileName === "play/index.html")!
 		expect(JSON.parse(catalogue.source).tracks).toHaveLength(
 			JSON.parse(readFileSync("public/midi/bitmidi-catalogue.json", "utf8")).songs.length +
+				JSON.parse(readFileSync("public/midi/mutopia-catalogue.json", "utf8")).pieces
+					.length +
 				JSON.parse(readFileSync("public/midi/index.json", "utf8")).length
 		)
 		expect(page.source.length).toBeLessThan(100000)
