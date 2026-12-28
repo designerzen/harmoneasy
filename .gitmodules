@@ -66,3 +66,7 @@
 	path = packages/audiobus-output-fm
 	url = https://github.com/designerzen/audiobus-output-fm.git
 	branch = main
+[submodule "packages/audiobus-output-openpiano"]
+	path = packages/audiobus-output-openpiano
+	url = https://github.com/designerzen/audiobus-output-openpiano.git
+	branch = main
