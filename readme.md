@@ -241,7 +241,7 @@ Use **Import File** or drag files onto the app. The importer checks file content
 | OpenUtau (`.ustx`) | Import vocal note projects. |
 | UtaFormatix (`.ufdata`) | Import vocal note interchange data. |
 | LMMS (`.mmp`, `.mpt`, `.mmpz`) | Import song-level piano-roll patterns at a fixed tempo; compressed projects are supported. |
-| REAPER (`.rpp`) | Import embedded MIDI, tempo maps, loops and integer take transposition. Glue slip-edited clips and crop items to their active take first; external MIDI files are not followed. |
+| REAPER (`.rpp`, `.rpp-bak`) | Play audio items in a Timeline, with takes, fades, play rates, stretch markers, envelopes, folders and tempo changes; choose or drop the audio files with the project. Effects and sends are not imported. Also import embedded MIDI, tempo maps, loops and integer take transposition. Glue slip-edited clips and crop items to their active take first; external MIDI files are not followed. A Timeline exports `.rpp` too, alone or in a ZIP with its audio. |
 | DAWproject (`.dawproject`) | Import musical project data as commands for the chain. |
 | Tracker modules and packed modules | Import the 70 extensions listed below through the bundled libopenmpt decoder. |
 | Audio (`.wav`, `.mp3`, `.ogg`, `.oga`, `.opus`, `.flac`, `.m4a`, `.aac`, `.aif`, `.aiff`, `.webm`) | Load into a Loop Player; decoding depends on browser codec support. |
@@ -252,7 +252,7 @@ Use **Import File** or drag files onto the app. The importer checks file content
 | Hosted WAM/WAM2 URLs | Load a plugin as an output; legacy module URLs are also recognised. |
 | Preset/setup JSON | Import through the preset library to reuse chain presets and complete setups. |
 
-The media importer limits individual files to 64 MB; audio loops are limited to 4 MB. ACID projects, DJ mixes and the audio chosen with them have no set limit. Score/project imports exchange musical events, not a reconstruction of every source instrument, sample, effect or automation lane. Vocal imports load notes rather than synthesized singing.
+The media importer limits individual files to 64 MB; audio loops are limited to 4 MB. ACID projects, DJ mixes and the audio chosen with a project have no set limit. Score/project imports exchange musical events, not a reconstruction of every source instrument, sample, effect or automation lane. Vocal imports load notes rather than synthesized singing.
 
 #### Tracker import coverage
 

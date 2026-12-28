@@ -3,6 +3,7 @@ import {
 	FILE_IMPORT_FORMATS,
 	IMPORT_FILE_ACCEPT,
 	importFormatByName,
+	playsAudioFiles,
 	type DetectedImportFile,
 	type ImportFormat
 } from "audiobus/importers/file-import"
@@ -42,7 +43,7 @@ const DESTINATIONS: Record<ImportKind, { title: string; summary: string; limit: 
 	arrangement: {
 		title: "Timeline",
 		summary:
-			"ACID projects and DJ mixes play as a whole. An .acd holds no audio, so choose the files it uses with it.",
+			"ACID and REAPER projects and DJ mixes play as a whole. An .acd or .rpp holds no audio, so choose the files it uses with it.",
 		limit: "Any size"
 	},
 	bundle: {
@@ -62,7 +63,7 @@ const PROJECT_LIMITS = [
 	"Vocal projects load note pitches and timing.",
 	"LMMS imports song-level piano-roll patterns at a fixed tempo.",
 	"MuseScore loads written notes without expanding repeats or ornaments.",
-	"REAPER loads embedded MIDI; glue slip-edited clips and crop items to their active take first.",
+	"REAPER loads audio items into a Timeline and embedded MIDI as notes; effects and sends are not imported. Glue slip-edited MIDI and crop it to its active take first.",
 	"ACID projects load audio clips, envelopes and tempo changes; plugins and MIDI tracks are not imported.",
 	"Audio tracks, plugins and effects in other projects are not imported."
 ]
@@ -266,7 +267,7 @@ export function installImportMenu(
 		const request = generation
 		total = files.length
 		status.textContent = files.length ? "Detecting file types…" : "No files selected."
-		const project = files.some((file) => importFormatByName(file.name)?.kind === "arrangement")
+		const project = files.some((file) => playsAudioFiles(file.name))
 		for (const file of files) {
 			let detected: DetectedImportFile | undefined, error: unknown
 			const named = importFormatByName(file.name)

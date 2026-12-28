@@ -426,10 +426,10 @@ export const OUTPUT_GUIDANCE: Record<
 	),
 	timeline: guide(
 		"Timeline",
-		"Play a whole ACID project or DJ mix alongside your instruments.",
+		"Play a whole ACID or REAPER project or DJ mix alongside your instruments.",
 		"Finishing old projects, replaying mixes and playing over them.",
 		audio +
-			" Open an .acd with the audio files it uses, or an .acd-zip or .awmix that holds its own. Audio is stored in this browser, so open the file again on another device."
+			" Open an .acd or .rpp with the audio files it uses, or an .acd-zip or .awmix that holds its own. Audio is stored in this browser, so open the file again on another device."
 	),
 	"event-recorder": guide(
 		"Loop",

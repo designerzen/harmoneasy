@@ -165,6 +165,39 @@ it("opens a project in a Timeline with its audio, at its own tempo", async () =>
 	expect(timeline.destroy).toHaveBeenCalledOnce()
 	expect(manager.addDevice).not.toHaveBeenCalled()
 })
+const reaper = (...sources: string[]) =>
+	new File(
+		[
+			`<REAPER_PROJECT 0.1 "7.86" 1\nTEMPO 120 4 4\n<TRACK\n${sources
+				.map((source) => `<ITEM\nPOSITION 0\nLENGTH 1\n<SOURCE ${source}\n>\n>`)
+				.join("\n")}\n>\n>`
+		],
+		"song.rpp"
+	)
+const REAPER_MIDI = "MIDI\nHASDATA 1 960 QN\nE 0 90 3c 60\nE 480 80 3c 00\nE 480 b0 7b 00"
+it("plays a REAPER project's audio in a Timeline, and its notes beside it", async () => {
+	const project = reaper('WAVE\nFILE "drums.wav"', REAPER_MIDI),
+		wav = new File(["RIFF"], "drums.wav")
+	const timeline = { open: vi.fn(), destroy: vi.fn(), follow: false }
+	factories.output.mockResolvedValue(timeline)
+	const load = createMediaImporter(manager, score)
+	await load(project, [wav])
+	expect(timeline.open).toHaveBeenCalledWith([project, wav])
+	expect(manager.addDevice).toHaveBeenCalledWith(chain, timeline, "output")
+	expect(factories.input).toHaveBeenCalledWith(
+		"midi-file",
+		expect.objectContaining({ fileName: "song.rpp" })
+	)
+	expect(score).not.toHaveBeenCalled()
+})
+it("makes loops of the audio chosen with a REAPER project that has only notes", async () => {
+	const project = reaper(REAPER_MIDI),
+		wav = new File(["RIFF0000WAVE"], "drums.wav")
+	await createMediaImporter(manager, score)(project, [wav])
+	expect(factories.output).toHaveBeenCalledTimes(1)
+	expect(factories.output).toHaveBeenCalledWith("loop-player", manager.deviceOptions)
+	expect(score).toHaveBeenCalledWith(project)
+})
 it("gives audio chosen with a project to it, and leaves other files alone", () => {
 	const project = new File(["riff"], "Song.ACD"),
 		wav = new File(["RIFF"], "drums.wav"),
@@ -173,6 +206,8 @@ it("gives audio chosen with a project to it, and leaves other files alone", () =
 		{ media: project, audio: [wav] },
 		{ media: midi }
 	])
+	const song = reaper()
+	expect(groupMedia([song, wav])).toEqual([{ media: song, audio: [wav] }])
 	expect(groupMedia([wav, midi])).toEqual([{ media: wav }, { media: midi }])
 })
 it("finds projects by their contents, whatever their size", async () => {

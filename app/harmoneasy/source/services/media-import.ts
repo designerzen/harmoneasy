@@ -13,6 +13,7 @@ import {
 	detectImportFile,
 	importFormatByName,
 	importMusicalFile,
+	playsAudioFiles,
 	type ImportFormatId
 } from "audiobus/importers/file-import"
 import type OutputLoopPlayer from "audiobus/io/outputs/output-loop-player"
@@ -89,13 +90,15 @@ export interface MediaImport {
 export function groupMedia(received: readonly (File | string)[]): MediaImport[] {
 	const kind = (media: File | string) =>
 		typeof media === "string" ? undefined : importFormatByName(media.name)?.kind
-	if (!received.some((media) => kind(media) === "arrangement")) {
+	const project = (media: File | string) =>
+		typeof media !== "string" && playsAudioFiles(media.name)
+	if (!received.some(project)) {
 		return received.map((media) => ({ media }))
 	}
 	const audio = received.filter((media) => kind(media) === "audio") as File[]
 	return received
 		.filter((media) => kind(media) !== "audio")
-		.map((media) => (kind(media) === "arrangement" ? { media, audio } : { media }))
+		.map((media) => (project(media) ? { media, audio } : { media }))
 }
 
 export function createMediaImporter(
@@ -172,6 +175,21 @@ export function createMediaImporter(
 		}
 	}
 
+	/** A REAPER project's MIDI items play beside the timeline of its audio */
+	const loadReaperNotes = async (file: File, chain: IOChain) => {
+		const { inspectReaperFile } = await import("audiobus/importers/import-reaper-arrangement")
+		if (!(await inspectReaperFile(file)).midi) {
+			return
+		}
+		try {
+			await loadNotes(file, chain, "reaper")
+		} catch (error) {
+			throw new Error(
+				`The audio in ${file.name} is loaded, but its MIDI is not: ${error instanceof Error ? error.message : error}`
+			)
+		}
+	}
+
 	const loadPlugin = async (value: string, chain: IOChain) => {
 		let url = new URL(value)
 		const legacy = ["legacy:yoshimi", "legacy:dx7"].includes(url.href)
@@ -212,6 +230,12 @@ export function createMediaImporter(
 			return
 		}
 		const detected = await detectImportFile(media)
+		if (detected.format.kind !== "arrangement") {
+			// It turned out not to play the audio that came with it
+			for (const file of audio) {
+				await loadAudio(file, chain)
+			}
+		}
 		if (detected.format.kind === "notes") {
 			if (importScore && detected.format.id !== "midi") {
 				await importScore(media)
@@ -226,6 +250,9 @@ export function createMediaImporter(
 		}
 		if (detected.format.kind === "arrangement") {
 			await loadArrangement(media, audio, chain)
+			if (detected.format.id === "reaper-audio") {
+				await loadReaperNotes(media, chain)
+			}
 			return
 		}
 		if (detected.format.kind === "soundfont") {
