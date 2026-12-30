@@ -331,6 +331,12 @@ export const OUTPUT_GUIDANCE: Record<
 		"Finger drumming, percussion sequences and microphone-triggered rhythms.",
 		audio + " Use drum notes 35–87; channel 0 accepts every MIDI channel."
 	),
+	tr808: guide(
+		"808",
+		"Play a physically-informed Roland TR-808 analog drum synthesizer.",
+		"All 16 bridged-T, Schmitt-trigger metallic and swing-VCA voices with classic presets and 16-step sequencer.",
+		audio + " AudioWorklet support. Use GM drum notes 35–75; velocity 100–127 triggers accent."
+	),
 	performance: guide(
 		"Perf",
 		"Record IOChain load and app responsiveness.",

@@ -23,6 +23,7 @@ overrides:
     "audiobus-output-fm>audiobus": "link:./packages/audiobus"
     "audiobus-output-pajupilli>audiobus": "link:./packages/audiobus"
     audiobus-input-composer: "workspace:*"
+    audiobus-output-808: "workspace:*"
     audiobus-output-chimera: "workspace:*"
     audiobus-output-fm: "workspace:*"
     audiobus-output-pajupilli: "workspace:*"

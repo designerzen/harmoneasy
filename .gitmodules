@@ -77,3 +77,7 @@
 	path = packages/audiobus-output-tb303
 	url = https://github.com/designerzen/audiobus-output-tb303.git
 	branch = main
+[submodule "packages/audiobus-output-808"]
+	path = packages/audiobus-output-808
+	url = https://github.com/designerzen/audiobus-output-808.git
+	branch = main

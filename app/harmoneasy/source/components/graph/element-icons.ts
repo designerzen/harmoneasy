@@ -103,6 +103,7 @@ const OUTPUT_ICONS: Record<
 	sion: "synth",
 	"303": "synth",
 	"drum-kit": "drums",
+	tr808: "drums",
 	"note-monitor": "piano",
 	"song-tree": "visualizer",
 	"sample-player": "synth",
