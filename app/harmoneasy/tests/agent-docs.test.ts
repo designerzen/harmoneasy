@@ -199,6 +199,8 @@ describe("published AI agent documentation", () => {
 		expect(assets.get("llms-full.txt")).toContain("# Runtime commands and WebMCP tools")
 		expect(assets.get("llms-full.txt")).not.toContain("<style>")
 		const commands = JSON.parse(assets.get("docs/ai/commands.json")!)
+		expect(commands.webMcp.api).toBe("document.modelContext")
+		expect(assets.get("llms.txt")).toContain(commands.webMcp.api)
 		expect(commands.commands.map((command: any) => command.id)).toEqual(
 			expect.arrayContaining([
 				"transport.get",

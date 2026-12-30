@@ -28,6 +28,7 @@ import { createCommandPalette } from "./services/command-palette"
 import { registerInterfaceCommands } from "./services/interface-commands"
 import { registerApplicationCommands } from "./services/application-commands"
 import { registerWebMcpBridge } from "./services/webmcp-bridge"
+import { connectStandaloneMcp } from "./services/standalone-mcp"
 import { createRemoteControlButton } from "./services/remote-control-window"
 import { createAppFullscreen } from "./services/app-fullscreen"
 import { createThemeControls } from "./services/theme"
@@ -109,6 +110,7 @@ import { ALL_KEYBOARD_NOTES } from "audiobus/io/inputs/input-onscreen-keyboard.t
 // Back End
 import OPFSStorage, { hasOPFS } from "audiobus/storage/opfs-storage.ts"
 
+connectStandaloneMcp()
 configureAudiobus()
 
 createThemeControls(document)

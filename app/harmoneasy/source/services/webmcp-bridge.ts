@@ -1,5 +1,6 @@
 import {
 	getProtocolRegistry,
+	ProtocolError,
 	TOPIC_COMMANDS_CHANGED,
 	TOPIC_PROPERTIES_LIST_CHANGED,
 	type CommandDescriptor,
@@ -13,6 +14,7 @@ export interface WebMcpToolAnnotations {
 
 export interface WebMcpToolResult {
 	content: Array<{ type: "text"; text: string }>
+	isError?: boolean
 }
 
 export interface WebMcpToolDefinition {
@@ -24,7 +26,10 @@ export interface WebMcpToolDefinition {
 }
 
 export interface ModelContextLike {
-	registerTool?(tool: WebMcpToolDefinition): void
+	registerTool?(
+		tool: WebMcpToolDefinition,
+		options?: { signal: AbortSignal }
+	): void | Promise<void>
 	unregisterTool?(name: string): void
 	provideContext?(options: { tools: WebMcpToolDefinition[] }): void
 	clearContext?(): void
@@ -48,9 +53,17 @@ export function webMcpToolName(commandId: string): string {
 	return `harmoneasy_${commandId.replace(/[^A-Za-z0-9_-]/g, "_")}`
 }
 
-function formatResult(value: Json): WebMcpToolResult {
-	return {
-		content: [{ type: "text", text: JSON.stringify(value ?? null) }]
+async function toolResult(run: () => Json | Promise<Json>): Promise<WebMcpToolResult> {
+	try {
+		const value = await run()
+		return { content: [{ type: "text", text: JSON.stringify(value ?? null) }] }
+	} catch (error) {
+		// Browser agents cannot see messages from exceptions thrown by execute().
+		if (!(error instanceof ProtocolError)) {
+			throw error
+		}
+		const text = JSON.stringify({ code: error.code, message: error.message })
+		return { isError: true, content: [{ type: "text", text }] }
 	}
 }
 
@@ -66,7 +79,7 @@ function commandTool(
 			: descriptor.title,
 		inputSchema: descriptor.inputSchema as unknown as Record<string, unknown>,
 		...(readOnly ? { annotations: { readOnlyHint: true } } : {}),
-		execute: async (args) => formatResult(await registry.call(descriptor.id, args ?? {}))
+		execute: (args) => toolResult(() => registry.call(descriptor.id, args ?? {}))
 	}
 }
 
@@ -90,11 +103,12 @@ function propertyTools(registry: CommandRegistry): WebMcpToolDefinition[] {
 				additionalProperties: false
 			},
 			annotations: { readOnlyHint: true },
-			execute: async () =>
-				formatResult(
-					registry
-						.listProperties()
-						.filter((property) => property.available) as unknown as Json
+			execute: () =>
+				toolResult(
+					() =>
+						registry
+							.listProperties()
+							.filter((property) => property.available) as unknown as Json
 				)
 		},
 		{
@@ -113,11 +127,11 @@ function propertyTools(registry: CommandRegistry): WebMcpToolDefinition[] {
 				additionalProperties: false
 			},
 			annotations: { readOnlyHint: true },
-			execute: async (args) => {
-				const id = String(args?.id ?? "")
-				const value = await registry.getProperty(id)
-				return formatResult({ id, value })
-			}
+			execute: (args) =>
+				toolResult(async () => {
+					const id = String(args?.id ?? "")
+					return { id, value: await registry.getProperty(id) }
+				})
 		}
 	]
 	if (writableIds.length > 0) {
@@ -139,11 +153,11 @@ function propertyTools(registry: CommandRegistry): WebMcpToolDefinition[] {
 				required: ["id", "value"],
 				additionalProperties: false
 			},
-			execute: async (args) => {
-				const id = String(args?.id ?? "")
-				const value = await registry.setProperty(id, args?.value)
-				return formatResult({ id, value })
-			}
+			execute: (args) =>
+				toolResult(async () => {
+					const id = String(args?.id ?? "")
+					return { id, value: await registry.setProperty(id, args?.value) }
+				})
 		})
 	}
 	return tools
@@ -153,6 +167,12 @@ function resolveModelContext(target?: ModelContextLike | null): ModelContextLike
 	if (target !== undefined) {
 		return target ?? undefined
 	}
+	if (typeof document !== "undefined") {
+		const context = (document as Document & { modelContext?: ModelContextLike }).modelContext
+		if (context) {
+			return context
+		}
+	}
 	const nav =
 		typeof navigator !== "undefined"
 			? (navigator as Navigator & { modelContext?: ModelContextLike })
@@ -161,7 +181,7 @@ function resolveModelContext(target?: ModelContextLike | null): ModelContextLike
 }
 
 /**
- * Mirror Harmoneasy's shared CommandRegistry to the browser's WebMCP API (`navigator.modelContext`)
+ * Mirror Harmoneasy's shared CommandRegistry to the browser's WebMCP API (`document.modelContext`)
  * when available, keeping tool availability synchronized with runtime state.
  */
 export function registerWebMcpBridge(
@@ -169,8 +189,7 @@ export function registerWebMcpBridge(
 	modelContext?: ModelContextLike | null
 ): WebMcpBridge {
 	const context = resolveModelContext(modelContext)
-	const incremental =
-		typeof context?.registerTool === "function" && typeof context?.unregisterTool === "function"
+	const incremental = typeof context?.registerTool === "function"
 	const declarative = typeof context?.provideContext === "function"
 	if (!context || (!incremental && !declarative)) {
 		return {
@@ -179,8 +198,36 @@ export function registerWebMcpBridge(
 			destroy() {}
 		}
 	}
-	const registered = new Map<string, string>()
+	const registered = new Map<string, { signature: string; controller: AbortController }>()
 	let destroyed = false
+
+	const unregister = (name: string) => {
+		const entry = registered.get(name)
+		registered.delete(name)
+		if (typeof context.unregisterTool === "function") {
+			try {
+				context.unregisterTool(name)
+			} catch {
+				// Older browser previews may already have removed the tool.
+			}
+		} else {
+			entry?.controller.abort()
+		}
+	}
+
+	const register = async (tool: WebMcpToolDefinition, signature: string) => {
+		const entry = { signature, controller: new AbortController() }
+		// Reserve the name while the browser is still processing this registration.
+		registered.set(tool.name, entry)
+		try {
+			await context.registerTool!(tool, { signal: entry.controller.signal })
+		} catch (error) {
+			if (registered.get(tool.name) === entry) {
+				registered.delete(tool.name)
+				console.warn(`WebMCP could not register ${tool.name}`, error)
+			}
+		}
+	}
 
 	const collectTools = (): WebMcpToolDefinition[] => {
 		const commands = registry
@@ -205,21 +252,14 @@ export function registerWebMcpBridge(
 				})
 				next.set(tool.name, { signature, tool })
 			}
-			for (const name of [...registered.keys()]) {
-				const entry = next.get(name)
-				if (!entry || entry.signature !== registered.get(name)) {
-					try {
-						context.unregisterTool!(name)
-					} catch {
-						// Ignore already-unregistered tools in browser previews.
-					}
-					registered.delete(name)
+			for (const [name, entry] of registered) {
+				if (next.get(name)?.signature !== entry.signature) {
+					unregister(name)
 				}
 			}
 			for (const [name, entry] of next) {
 				if (!registered.has(name)) {
-					context.registerTool!(entry.tool)
-					registered.set(name, entry.signature)
+					void register(entry.tool, entry.signature)
 				}
 			}
 		} else if (declarative) {
@@ -244,14 +284,9 @@ export function registerWebMcpBridge(
 			destroyed = true
 			unobserve()
 			if (incremental) {
-				for (const name of [...registered.keys()]) {
-					try {
-						context.unregisterTool!(name)
-					} catch {
-						// Ignore browser teardown errors.
-					}
+				for (const name of registered.keys()) {
+					unregister(name)
 				}
-				registered.clear()
 			} else if (typeof context.clearContext === "function") {
 				context.clearContext()
 			}
