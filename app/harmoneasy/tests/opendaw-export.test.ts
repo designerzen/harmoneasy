@@ -18,7 +18,13 @@ const command = (
 		...extra
 	}) as IAudioCommand
 
-async function runExport(events: IAudioCommand[], bpm = 120, duration = 100, name = "Harmoneasy") {
+async function runExport(
+	events: IAudioCommand[],
+	bpm = 120,
+	duration = 100,
+	name = "Harmoneasy",
+	ownTrack = true
+) {
 	const addEvents = vi.fn(
 		(_notes: { position: number; duration: number; pitch: number; velocity: number }[]) => {}
 	)
@@ -28,7 +34,10 @@ async function runExport(events: IAudioCommand[], bpm = 120, duration = 100, nam
 		bpm: 0,
 		duration: 0,
 		output: { volume: 0 },
-		addInstrumentUnit: vi.fn(() => ({ addNoteTrack })),
+		addInstrumentUnit: vi.fn(() => ({
+			noteTracks: ownTrack ? [{ addRegion }] : [],
+			addNoteTrack
+		})),
 		openInStudio: vi.fn()
 	}
 	const newProject = vi.fn((_name: string) => project)
@@ -40,6 +49,7 @@ async function runExport(events: IAudioCommand[], bpm = 120, duration = 100, nam
 	return {
 		project,
 		newProject,
+		addNoteTrack,
 		notes: addEvents.mock.calls[0][0],
 		region: addRegion.mock.calls[0][0]
 	}
@@ -118,6 +128,15 @@ describe("OpenDAW script export", () => {
 			42
 		)
 		expect(notes.map((note) => note.duration)).toEqual([1, 1920])
+	})
+
+	it("uses the note track openDAW gives an instrument, and adds one only if it has none", async () => {
+		const events = [command(NOTE_ON, 40), command(NOTE_OFF, 41)]
+		const given = await runExport(events)
+		expect(given.addNoteTrack).not.toHaveBeenCalled()
+		const bare = await runExport(events, 120, 100, "Bare", false)
+		expect(bare.addNoteTrack).toHaveBeenCalledOnce()
+		expect(bare.notes).toEqual(given.notes)
 	})
 
 	it("escapes the project name as data in executable scripts", async () => {

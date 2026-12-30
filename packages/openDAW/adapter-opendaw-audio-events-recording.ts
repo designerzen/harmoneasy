@@ -77,9 +77,10 @@ export const createOpenDAWProjectFromAudioEventRecording = async (
 
     const notes = ${JSON.stringify(notes, null, 4)}
        
-    project
-        .addInstrumentUnit("Vaporisateur")
-        .addNoteTrack()
+    const synth = project.addInstrumentUnit("Vaporisateur")
+    // openDAW gives a new instrument its first note track
+    const track = synth.noteTracks[0] ?? synth.addNoteTrack()
+    track
         .addRegion({duration:${duration}, loopDuration:${duration}})
         .addEvents(notes)
 
