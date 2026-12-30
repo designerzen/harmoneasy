@@ -113,6 +113,7 @@ overrides:
   audiobus-output-fm: workspace:*
   audiobus-output-pajupilli: workspace:*
   audiobus-output-percussion: workspace:*
+  audiobus-output-tb303: workspace:*
   audiobus-timeline: workspace:*
   control-surface: workspace:*
   netronome: workspace:*
@@ -338,6 +339,9 @@ importers:
       audiobus-output-percussion:
         specifier: workspace:*
         version: link:../audiobus-output-percussion
+      audiobus-output-tb303:
+        specifier: workspace:*
+        version: link:../audiobus-output-tb303
       audiobus-protocol:
         specifier: git+https://github.com/designerzen/audiobus-protocol.git#main
         version: https://codeload.github.com/designerzen/audiobus-protocol/tar.gz/59b008ff5930c257408af4faca15f2e3a4b7d5dc
@@ -591,6 +595,22 @@ importers:
       typescript:
         specifier: ~7.1.2
         version: 7.1.2
+
+  packages/audiobus-output-tb303:
+    dependencies:
+      accessible-gadgets:
+        specifier: github:designerzen/accessible-gadgets
+        version: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/eea25f752263b49998c88e242c60258b2e1ba46f
+    devDependencies:
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.5
+        version: 8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/audiobus-output-voice-workshop:
     devDependencies:
@@ -5735,6 +5755,11 @@ packages:
 
   typedarray@0.0.6:
     resolution: {integrity: sha512-/aCDEGatGvZ2BIk+HmLf4ifCJFwvKFNb9/JeZPMulfgFracn9QFcAf5GO8B/mweUjSoblS5In0cWhqpfs/5PQA==}
+
+  typescript@5.9.3:
+    resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
+    engines: {node: '>=14.17'}
+    hasBin: true
 
   typescript@7.1.2:
     resolution: {integrity: sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==}
@@ -10978,6 +11003,8 @@ snapshots:
       dup: 1.0.0
 
   typedarray@0.0.6: {}
+
+  typescript@5.9.3: {}
 
   typescript@7.1.2:
     optionalDependencies:

@@ -27,6 +27,7 @@ overrides:
     audiobus-output-fm: "workspace:*"
     audiobus-output-pajupilli: "workspace:*"
     audiobus-output-percussion: "workspace:*"
+    audiobus-output-tb303: "workspace:*"
     audiobus-timeline: "workspace:*"
     control-surface: "workspace:*"
     netronome: "workspace:*"

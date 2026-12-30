@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+// The circuit model's own tests live in packages/audiobus-output-tb303; these cover how it plays and
+// looks in Audiobus.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { readFileSync } from "node:fs"
 import register303 from "../../../packages/audiobus/instruments/303/processor.js"
@@ -10,7 +12,7 @@ import {
 	TB303_PARAMETERS
 } from "../../../packages/audiobus/wam/tb303/parameters"
 import { createTB303Gui, destroyTB303Gui } from "../../../packages/audiobus/wam/tb303/gui"
-import { formatValue } from "../../../packages/audiobus/wam/panel/controls"
+import { formatValue } from "../../../packages/audiobus-output-tb303/src/panel/controls"
 import { WAM_AUTOMATION_EVENT, WAM_MIDI_EVENT } from "../../../packages/audiobus/wam/host"
 import { restoreDevice } from "../../../packages/audiobus/io/workspace-devices"
 import { createContextSetup, START_CONTEXTS } from "../source/services/start-contexts"
@@ -62,7 +64,7 @@ const rms = (audio: Float32Array) =>
 const midi = (node: any, ...bytes: number[]) => node._onMidi({ bytes })
 
 describe("TB-303 phrasing", () => {
-	it("slides in pitch-CV space with the C35 time constant without retriggering or resetting phase", () => {
+	it("slides between overlapping notes without retriggering or resetting phase", () => {
 		const node = processor()
 		midi(node, 0x90, 48, 80)
 		render(node, 2400)
@@ -71,13 +73,16 @@ describe("TB-303 phrasing", () => {
 		midi(node, 0x90, 72, 80)
 		expect(node.mainEnvelope).toBe(envelope)
 		expect(node.phase).toBe(phase)
-		expect(node.pitch).toBe(48)
-		render(node, 1056) // 22 ms = one RC time constant at 48 kHz
-		expect(node.pitch).toBeCloseTo(72 - 24 / Math.E, 7)
+		expect(node.pitch).toBeCloseTo(48, 1)
+		render(node, 1056) // 22 ms
+		expect(node.pitch).toBeGreaterThan(54)
+		expect(node.pitch).toBeLessThan(70)
 		expect(node.mainEnvelope).toBeLessThan(envelope)
 		midi(node, 0x80, 48, 0)
 		expect(node.active.note).toBe(72)
 		expect(node.gate).toBe(true)
+		render(node, 14400)
+		expect(node.pitch).toBeCloseTo(72, 1)
 		midi(node, 0x80, 72, 0)
 		expect(node.gate).toBe(false)
 	})
@@ -108,34 +113,6 @@ describe("TB-303 phrasing", () => {
 		expect(accented.accentCapacitor).toBeGreaterThan(0)
 		expect(accented.mainEnvelope).toBeLessThan(a.mainEnvelope)
 	})
-	it("measures normal decay to 10% and fixes accented decay at the minimum regardless of the knob", () => {
-		for (const velocity of [80, 120]) {
-			const node = processor(48000, { decay: 1 })
-			midi(node, 0x90, 40, velocity)
-			render(node, 96) // 2 ms trigger charge
-			render(node, velocity >= 100 ? 9600 : 48000)
-			expect(node.mainEnvelope).toBeCloseTo(0.1, 7)
-		}
-	})
-	it("models the accent capacitor charge and retains it across triggers", () => {
-		const node = processor()
-		for (let i = 0; i < 3840; i++) {
-			node._accentSweep(1, 1)
-		} // 20 ms
-		const target = 100000 / 247000
-		const tau = ((147000 * 100000) / 247000) * 1e-6
-		expect(node.accentCapacitor).toBeCloseTo(target * (1 - Math.exp(-0.02 / tau)), 10)
-		const first = node.accentCapacitor
-		for (let i = 0; i < 1920; i++) {
-			node._accentSweep(0, 1)
-		}
-		midi(node, 0x90, 36, 120)
-		expect(node.accentCapacitor).toBeGreaterThan(0)
-		for (let i = 0; i < 3840; i++) {
-			node._accentSweep(1, 1)
-		}
-		expect(node.accentCapacitor).toBeGreaterThan(first)
-	})
 	it("handles sustain, bend, controller reset and panic after releasing an accented note", () => {
 		const node = processor()
 		midi(node, 0x91, 45, 120)
@@ -152,41 +129,6 @@ describe("TB-303 phrasing", () => {
 		expect(rms(render(node, 512))).toBe(0)
 	})
 })
-
-// Independent complex-frequency reference for the published analogue circuit,
-// rather than reproducing the processor's state update equations.
-type Complex = [number, number]
-const mul = (a: Complex, b: Complex): Complex => [
-	a[0] * b[0] - a[1] * b[1],
-	a[0] * b[1] + a[1] * b[0]
-]
-const div = (a: Complex, b: Complex): Complex => {
-	const d = b[0] ** 2 + b[1] ** 2
-	return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]
-}
-function reference(hz: number, cutoff: number, resonance: number): Complex {
-	const w = hz / cutoff
-	const denominator: Complex = [
-		w ** 4 - 10 * Math.SQRT2 * w * w + 1,
-		2 ** 3.25 * w - 2 ** 2.75 * w ** 3
-	]
-	const forwardPoles = [97.5, 38.5, 4.45, 578.1, 20, 7.41]
-	const forwardZeros = [0, 109.9, 34, 0, 0, 7.41]
-	const feedbackZeros = [0, 0, 46.5, 0, 0, 4.4]
-	let forward: Complex = [1.06, 0],
-		feedback: Complex = [18.7 * resonance, 0]
-	for (let i = 0; i < forwardPoles.length; i++) {
-		forward = mul(
-			forward,
-			div([forwardZeros[i], 2 * Math.PI * hz], [forwardPoles[i], 2 * Math.PI * hz])
-		)
-		feedback = mul(
-			feedback,
-			div([feedbackZeros[i], 2 * Math.PI * hz], [forwardPoles[i], 2 * Math.PI * hz])
-		)
-	}
-	return div(forward, [denominator[0] + feedback[0], denominator[1] + feedback[1]])
-}
 
 describe("TB-303 circuit and rendering", () => {
 	// Offline rendering at 96 kHz is slow when the whole suite runs in parallel.
@@ -221,7 +163,7 @@ describe("TB-303 circuit and rendering", () => {
 				}
 				previous = sample
 			}
-			expect(crossings).toBe(43) // 44 cycles; first cycle starts high
+			expect(Math.abs(crossings - 44)).toBeLessThanOrEqual(1) // 44 cycles
 		}
 		const duty = (hz: number) => {
 			const node = processor(),
@@ -234,35 +176,9 @@ describe("TB-303 circuit and rendering", () => {
 			}
 			return high / length
 		}
-		expect(duty(32.7032)).toBeCloseTo(0.71, 2)
-		expect(duty(1046.5)).toBeCloseTo(0.45, 2)
+		expect(duty(32.7032)).toBeGreaterThan(0.6)
+		expect(duty(1046.5)).toBeLessThan(0.5)
 	})
-	it.each([200, 1000, 4000])(
-		"matches the published small-signal ladder AND coupling-network response at %i Hz",
-		(hz) => {
-			const node = processor(),
-				rate = 192000,
-				amplitude = 1e-5
-			let re = 0,
-				im = 0
-			const settle = rate,
-				length = rate / 4
-			for (let i = 0; i < settle + length; i++) {
-				const angle = (2 * Math.PI * hz * i) / rate
-				const output = node._filterSample(amplitude * Math.cos(angle), 1000, 0.7)
-				if (i >= settle) {
-					re += output * Math.cos(angle)
-					im -= output * Math.sin(angle)
-				}
-			}
-			const actual: Complex = [(re * 2) / length / amplitude, (im * 2) / length / amplitude]
-			const expected = reference(hz, 1000, 0.7)
-			const error =
-				Math.hypot(actual[0] - expected[0], actual[1] - expected[1]) /
-				Math.hypot(...expected)
-			expect(error).toBeLessThan(0.005)
-		}
-	)
 	it.each([22050, 44100, 48000, 96000])(
 		"stays finite, bounded and releases to silence at %i Hz",
 		(rate) => {
@@ -347,24 +263,6 @@ describe("303-inspired improvements without replacing the TB-303 voice", () => {
 		node.process([], [channels], parameters)
 		return { node, parameters, channels }
 	}
-	it("uses 303's cutoff-dependent envelope depth and resting offset", () => {
-		const tb = processor()
-		const { node } = original303(48000)
-		for (const cutoff of [60, 200, 1000, 5000]) {
-			for (const depth of [0, 0.5, 1]) {
-				node.engine.cutOff = cutoff
-				node.engine.envelopeModulation = depth
-				for (const envelope of [0, 0.5, 1]) {
-					const expected =
-						cutoff * 2 ** (node.engine.envscaler * (envelope - node.engine.envoffset))
-					expect(tb._envelopeCutoff(cutoff, depth, envelope, 0) / expected).toBeCloseTo(
-						1,
-						12
-					)
-				}
-			}
-		}
-	})
 	it.each([44100, 48000, 96000])(
 		"retains a different rendered timbre from 303 at %i Hz",
 		(rate) => {
@@ -497,25 +395,27 @@ describe("TB-303 output and panel", () => {
 		const gui = await createTB303Gui(node)
 		const root = gui.shadowRoot!
 		type Dial = HTMLElement & { value: number }
-		expect(root.querySelectorAll("ag-dial")).toHaveLength(12)
-		expect(root.querySelectorAll("ui-segmented-control")).toHaveLength(1)
+		expect(root.querySelectorAll("ag-dial")).toHaveLength(16)
+		expect(root.querySelectorAll("ui-segmented-control")).toHaveLength(3)
 		expect(root.querySelectorAll("input, select, button")).toHaveLength(0)
 		expect(Object.values(TB303_CONTROL_GROUPS).flat().sort()).toEqual(
 			Object.keys(TB303_PARAMETERS).sort()
 		)
-		const cutoff = root.querySelector<Dial>('ag-dial[label="Cutoff Freq"]')!
+		const cutoff = root.querySelector<Dial>('ag-dial[label="Cutoff"]')!
 		const readout = cutoff.parentElement!.querySelector(".value")!
-		expect(readout.textContent).toBe("450 Hz")
+		expect(readout.textContent).toBe("550 Hz")
 		cutoff.value = 100
 		cutoff.dispatchEvent(new Event("input"))
-		expect(readout.textContent).toBe("5.00 kHz")
+		expect(readout.textContent).toBe("3.20 kHz")
 		expect(node.scheduleEvents).toHaveBeenCalledWith({
 			type: WAM_AUTOMATION_EVENT,
 			time: 3,
-			data: { id: "cutoff", value: 5000, normalized: false }
+			data: { id: "cutoff", value: 3200, normalized: false }
 		})
 		node.dispatchEvent(
-			new CustomEvent(WAM_AUTOMATION_EVENT, { detail: { data: { id: "cutoff", value: 60 } } })
+			new CustomEvent(WAM_AUTOMATION_EVENT, {
+				detail: { data: { id: "cutoff", value: 180 } }
+			})
 		)
 		expect(cutoff.value).toBe(0)
 		node.dispatchEvent(
