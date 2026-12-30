@@ -396,7 +396,7 @@ describe("TB-303 output and panel", () => {
 		const root = gui.shadowRoot!
 		type Dial = HTMLElement & { value: number }
 		expect(root.querySelectorAll("ag-dial")).toHaveLength(16)
-		expect(root.querySelectorAll("ui-segmented-control")).toHaveLength(3)
+		expect(root.querySelectorAll("ui-segmented-control")).toHaveLength(4)
 		expect(root.querySelectorAll("input, select, button")).toHaveLength(0)
 		expect(Object.values(TB303_CONTROL_GROUPS).flat().sort()).toEqual(
 			Object.keys(TB303_PARAMETERS).sort()
@@ -425,6 +425,13 @@ describe("TB-303 output and panel", () => {
 		)
 		expect(cutoff.value).toBe(100)
 		expect(node.scheduleEvents).toHaveBeenCalledTimes(1)
+		const glide = root.querySelector('[aria-label="Glide"]')!
+		glide.dispatchEvent(new CustomEvent("valuechange", { detail: { value: "1" } }))
+		expect(node.scheduleEvents).toHaveBeenLastCalledWith({
+			type: WAM_AUTOMATION_EVENT,
+			time: 3,
+			data: { id: "slideMode", value: 1, normalized: false }
+		})
 		const waveform = root.querySelector('[aria-label="Waveform"]')!
 		waveform.dispatchEvent(new CustomEvent("valuechange", { detail: { value: "1" } }))
 		expect(node.scheduleEvents).toHaveBeenLastCalledWith({
