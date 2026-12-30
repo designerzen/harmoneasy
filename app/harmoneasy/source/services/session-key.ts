@@ -47,9 +47,9 @@ export function mountSessionKey(manager: IOChainManager) {
 	)
 	open.classList.add("btn-session-key")
 	open.setAttribute("aria-haspopup", "dialog")
-	const settings = document.getElementById("btn-settings")
-	if (settings) {
-		settings.before(open)
+	const room = document.getElementById("netronome-link")
+	if (room) {
+		room.before(open)
 	} else {
 		document.body.append(open)
 	}

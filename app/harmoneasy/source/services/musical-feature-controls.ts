@@ -29,6 +29,7 @@ import { mountPerformanceControls, mountDiagnostics } from "./performance-tools"
 import { mountChordEditor, mountRouteFinder, mountGrooveTools } from "./composition-tools"
 import { mountProjectTools } from "./project-tools"
 import { element } from "./music-tools-dom"
+import { onDialogToggle } from "../libs/dialog-utils"
 import { mountMicrophoneTempoControls } from "./microphone-tempo-controls"
 import { TransformerChordTrack } from "audiobus/io/transformers/transformer-chord-track"
 import InputEventLoop from "audiobus/io/inputs/input-event-loop"
@@ -326,6 +327,24 @@ export function createMusicalFeatureControls(options: MusicalFeatureOptions) {
 		projectHost,
 		{ ...options, getClip, setTempo: (bpm, swing) => options.setTempo(bpm, swing) },
 		projectStatus
+	)
+	document.getElementById("btn-project")?.addEventListener(
+		EVENT_CLICK,
+		() => {
+			const dialog = document.getElementById("export-dialog")
+			const details = projectHost.closest("details")
+			if (!dialog || !details) {
+				return
+			}
+			details.open = true
+			// The project tools are the last part of the export dialog, which focuses its first format.
+			const stop = onDialogToggle(dialog, () => {
+				stop()
+				requestAnimationFrame(() => projectHost.querySelector("input")?.focus())
+			})
+			document.getElementById("btn-export")?.click()
+		},
+		{ signal: abort.signal }
 	)
 	performance?.refresh()
 	document

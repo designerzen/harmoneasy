@@ -1,48 +1,47 @@
-import { createActionButton } from "audiobus/io/action-button"
 import { EVENT_CLICK } from "audiobus/events/event-constants"
+import { announceLive } from "../libs/dialog-utils"
 
 export const EVENT_FULLSCREEN_CHANGE = "fullscreenchange"
 
 /** Request from the activation gesture; unsupported fullscreen never prevents playing. */
 export async function requestAppFullscreen(root: Document): Promise<void> {
 	try {
-		if (!root.fullscreenElement && root.fullscreenEnabled)
-			{await root.documentElement.requestFullscreen()}
+		if (!root.fullscreenElement && root.fullscreenEnabled) {
+			await root.documentElement.requestFullscreen()
+		}
 	} catch (error) {
 		console.warn("Could not enter fullscreen", error)
 	}
 }
 
-/** Full-document fullscreen also enters native window fullscreen in Electron. */
+/**
+ * The menu item that toggles fullscreen. Full-document fullscreen also enters native window
+ * fullscreen in Electron.
+ */
 export function createAppFullscreen(root: Document): () => void {
-	const panic = root.getElementById("btn-kill-switch")
-	if (!panic) {
+	const button = root.getElementById("btn-app-fullscreen")
+	if (!button) {
 		return () => {}
 	}
-
-	const { host, button } = createActionButton("Fullscreen")
-	host.className = "app-fullscreen"
-	button.id = "btn-app-fullscreen"
-	const status = root.createElement("span")
-	status.className = "sr-only"
-	status.setAttribute("role", "status")
-	host.append(status)
-	panic.before(host)
+	// The item also holds its icon, so its text goes in an element of its own.
+	const label = root.createElement("span")
+	button.lastChild?.replaceWith(label)
 
 	let pending = false
 	const update = () => {
 		const active = Boolean(root.fullscreenElement)
-		button.textContent = active ? "Exit fullscreen" : "Fullscreen"
-		button.title = active ? "Exit fullscreen" : "Make the whole app fullscreen"
+		label.textContent = active ? "Exit fullscreen" : "Fullscreen"
 		button.setAttribute("aria-pressed", String(active))
-		button.disabled = pending || (!active && !root.fullscreenEnabled)
+		button.setAttribute(
+			"aria-disabled",
+			String(pending || (!active && !root.fullscreenEnabled))
+		)
 	}
 	const toggle = async () => {
-		if (pending) {
+		if (button.getAttribute("aria-disabled") === "true") {
 			return
 		}
 		pending = true
-		status.textContent = ""
 		try {
 			// Call directly from the click to preserve browser user activation.
 			const transition = root.fullscreenElement
@@ -51,7 +50,7 @@ export function createAppFullscreen(root: Document): () => void {
 			update()
 			await transition
 		} catch (error) {
-			status.textContent = "Could not change fullscreen. Please try again."
+			announceLive("Could not change fullscreen. Please try again.", "polite", root)
 			console.warn("Could not change app fullscreen", error)
 		} finally {
 			pending = false
@@ -64,6 +63,5 @@ export function createAppFullscreen(root: Document): () => void {
 	return () => {
 		button.removeEventListener(EVENT_CLICK, toggle)
 		root.removeEventListener(EVENT_FULLSCREEN_CHANGE, update)
-		host.remove()
 	}
 }

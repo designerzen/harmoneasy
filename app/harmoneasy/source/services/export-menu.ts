@@ -10,7 +10,7 @@ export interface ExportSongSource {
 type ExportKind = ExportFormat["kind"]
 
 /** Section headings in the order they appear. */
-const EXPORT_GROUPS: Record<ExportKind, string> = {
+export const EXPORT_GROUPS: Record<ExportKind, string> = {
 	notes: "MIDI and note data",
 	score: "Sheet music and tablature",
 	project: "DAW and vocal projects",

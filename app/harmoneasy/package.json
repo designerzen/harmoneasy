@@ -67,6 +67,7 @@
 		"@huggingface/transformers": "4.3.2",
 		"@xr-daw/web": "workspace:*",
 		"@xyflow/react": "^13.1.0",
+		"accessible-gadgets": "github:designerzen/accessible-gadgets",
 		"audiobus": "workspace:^",
 		"audiobus-input-composer": "workspace:^",
 		"audiobus-output-aquarium": "workspace:^",

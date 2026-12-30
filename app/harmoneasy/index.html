@@ -519,6 +519,7 @@
 
 		<header id="action-bar" class="file-menu" aria-label="Application actions">
 			<button
+				id="btn-about"
 				class="backlink"
 				type="button"
 				data-about
@@ -530,54 +531,516 @@
 				<span class="h2">Harmoneasy</span>
 			</button>
 
-			<button
-				id="btn-import"
-				class="btn-import"
-				type="button"
-				title="Import music, audio or instrument files"
-				aria-haspopup="dialog"
-				aria-controls="import-file-dialog"
-			>
-				Import
-			</button>
-			<button id="btn-export" class="btn-export" type="button">Export</button>
-			<button
-				id="btn-command-palette"
-				class="btn-command-palette"
-				type="button"
-				aria-haspopup="dialog"
-				aria-controls="command-palette"
-				aria-keyshortcuts="Control+k Meta+k"
-				title="Find and control commands (Ctrl+K / Cmd+K)"
-			>
-				Commands <kbd>Ctrl/Cmd+K</kbd>
-			</button>
-			<button
-				id="btn-midi"
-				class="btn-midi"
-				type="button"
-				aria-haspopup="dialog"
-				aria-controls="midi-dialog"
-			>
-				MIDI
-			</button>
-			<button
-				id="btn-focus-stage"
-				class="btn-focus-stage"
-				type="button"
-				aria-haspopup="dialog"
-				title="Play fullscreen: the chain's controls and large accessible pads with switch scanning"
-			>
-				Focus Stage
-			</button>
-			<button
-				id="btn-remote-control"
-				class="btn-remote-control"
-				type="button"
-				title="Open the audioBus Protocol remote control demo in a new window, connected to this one"
-			>
-				Remote
-			</button>
+			<ag-menu-bar id="app-menu" label="Harmoneasy" focus-key="F10">
+				<ul>
+					<li>
+						<button type="button">File</button>
+						<ul>
+							<li>
+								<button
+									type="button"
+									id="btn-import"
+									aria-haspopup="dialog"
+									aria-controls="import-file-dialog"
+									data-shortcut="menu.import"
+									data-icon="upload"
+								>
+									Import…
+								</button>
+							</li>
+							<li>
+								<button
+									type="button"
+									id="btn-project"
+									aria-haspopup="dialog"
+									aria-controls="export-dialog"
+									data-shortcut="menu.project"
+									data-icon="save"
+								>
+									Save or open project…
+								</button>
+							</li>
+							<li>
+								<button type="button" data-icon="download">Export</button>
+								<ul id="export-submenu">
+									<li>
+										<button
+											type="button"
+											id="btn-export"
+											aria-haspopup="dialog"
+											aria-controls="export-dialog"
+											data-shortcut="menu.export"
+											data-icon="options"
+										>
+											Export options…
+										</button>
+									</li>
+									<li role="separator"></li>
+									<li>
+										<button type="button" data-icon="cloud">Online DAW</button>
+										<ul>
+											<li>
+												<button
+													type="button"
+													data-control="btn-audiotool-export"
+													data-icon="cloud"
+												>
+													AudioTool…
+												</button>
+											</li>
+											<li>
+												<button
+													type="button"
+													data-control="btn-opendaw-export"
+													data-icon="code"
+												>
+													OpenDAW…
+												</button>
+											</li>
+										</ul>
+									</li>
+									<li>
+										<button
+											type="button"
+											data-control="btn-vexflow-export"
+											data-icon="score"
+										>
+											Preview sheet music
+										</button>
+									</li>
+								</ul>
+							</li>
+							<li role="separator"></li>
+							<li>
+								<button
+									type="button"
+									id="btn-settings"
+									aria-haspopup="dialog"
+									aria-controls="settings-dialog"
+									data-shortcut="menu.settings"
+									data-icon="settings"
+								>
+									Settings…
+								</button>
+							</li>
+						</ul>
+					</li>
+					<li>
+						<button type="button">Playback</button>
+						<ul>
+							<li>
+								<button
+									type="button"
+									data-control="btn-transport-start"
+									data-when-shown
+									data-shortcut="menu.play"
+									data-icon="play"
+								>
+									Play
+								</button>
+							</li>
+							<li>
+								<button
+									type="button"
+									data-control="btn-transport-stop"
+									data-when-shown
+									data-shortcut="menu.play"
+									hidden
+									data-icon="stop"
+								>
+									Stop
+								</button>
+							</li>
+							<li>
+								<button
+									type="button"
+									data-control="btn-transport-reset"
+									data-shortcut="menu.rewind"
+									data-icon="rewind"
+								>
+									Rewind
+								</button>
+							</li>
+							<li role="separator"></li>
+							<li>
+								<button
+									type="button"
+									role="menuitemcheckbox"
+									aria-checked="false"
+									data-control="btn-metronome"
+									data-shortcut="menu.metronome"
+									data-icon="metronome"
+								>
+									Metronome
+								</button>
+							</li>
+							<li>
+								<button
+									type="button"
+									role="menuitemcheckbox"
+									aria-checked="false"
+									data-control="btn-record"
+									data-shortcut="menu.record"
+									data-icon="record"
+								>
+									Record
+								</button>
+							</li>
+							<li>
+								<button
+									type="button"
+									data-control="btn-recording-review"
+									data-icon="waveform"
+								>
+									Review last take…
+								</button>
+							</li>
+							<li role="separator"></li>
+							<li>
+								<button
+									type="button"
+									data-control="btn-tempo-settings"
+									data-icon="clock"
+								>
+									Tempo and clock…
+								</button>
+							</li>
+							<li>
+								<button type="button" data-control="btn-volume" data-icon="volume">
+									Volume…
+								</button>
+							</li>
+							<li>
+								<button
+									type="button"
+									data-control="btn-mixer"
+									data-shortcut="menu.mixer"
+									data-icon="mixer"
+								>
+									Mixer…
+								</button>
+							</li>
+							<li role="separator"></li>
+							<li>
+								<button
+									type="button"
+									data-control="btn-kill-switch"
+									data-shortcut="menu.panic"
+									data-icon="panic"
+								>
+									Silence all notes
+								</button>
+							</li>
+						</ul>
+					</li>
+					<li>
+						<button type="button">View</button>
+						<ul>
+							<li>
+								<button
+									type="button"
+									data-control="btn-transport-details"
+									data-shortcut="menu.timeline"
+									data-icon="timeline"
+								>
+									Note timeline
+								</button>
+							</li>
+							<li>
+								<button
+									type="button"
+									id="btn-focus-stage"
+									data-shortcut="menu.focus-stage"
+									data-icon="focus-stage"
+								>
+									Focus Stage
+								</button>
+							</li>
+							<li>
+								<button
+									type="button"
+									id="btn-app-fullscreen"
+									data-shortcut="menu.fullscreen"
+									data-icon="fullscreen"
+								>
+									Fullscreen
+								</button>
+							</li>
+							<li role="separator"></li>
+							<li>
+								<button type="button" data-icon="appearance">Appearance</button>
+								<ul>
+									<li>
+										<ul role="group" aria-label="Brightness">
+											<li>
+												<button
+													type="button"
+													role="menuitemradio"
+													aria-checked="false"
+													data-select="theme-mode"
+													data-value="system"
+												>
+													Follow system
+												</button>
+											</li>
+											<li>
+												<button
+													type="button"
+													role="menuitemradio"
+													aria-checked="false"
+													data-select="theme-mode"
+													data-value="light"
+												>
+													Light
+												</button>
+											</li>
+											<li>
+												<button
+													type="button"
+													role="menuitemradio"
+													aria-checked="false"
+													data-select="theme-mode"
+													data-value="dark"
+												>
+													Dark
+												</button>
+											</li>
+										</ul>
+									</li>
+									<li role="separator"></li>
+									<li>
+										<ul
+											id="theme-submenu"
+											role="group"
+											aria-label="Colour theme"
+										></ul>
+									</li>
+								</ul>
+							</li>
+							<li>
+								<button type="button" data-icon="accessibility">
+									Accessibility
+								</button>
+								<ul>
+									<li>
+										<button
+											type="button"
+											data-control="a11y-calibrate"
+											data-icon="calibrate"
+										>
+											Calibrate access…
+										</button>
+									</li>
+									<li>
+										<button
+											type="button"
+											data-control="a11y-preset-low-vision"
+											data-icon="eye"
+										>
+											Low-vision and speech preset
+										</button>
+									</li>
+									<li>
+										<button
+											type="button"
+											data-control="a11y-preset-deaf-tactile"
+											data-icon="vibrate"
+										>
+											Deaf and haptics preset
+										</button>
+									</li>
+								</ul>
+							</li>
+						</ul>
+					</li>
+					<li>
+						<button type="button">Connect</button>
+						<ul>
+							<li>
+								<button
+									type="button"
+									id="btn-midi"
+									aria-haspopup="dialog"
+									aria-controls="midi-dialog"
+									data-shortcut="menu.midi"
+									data-icon="midi"
+								>
+									MIDI…
+								</button>
+							</li>
+							<li>
+								<button
+									type="button"
+									data-control="netronome-link"
+									data-icon="shared-room"
+								>
+									Shared room…
+								</button>
+							</li>
+							<li>
+								<button
+									type="button"
+									id="btn-remote-control"
+									data-icon="remote"
+								>
+									Remote control
+								</button>
+							</li>
+						</ul>
+					</li>
+					<li>
+						<button type="button">Help</button>
+						<ul>
+							<li>
+								<button
+									type="button"
+									id="btn-command-palette"
+									aria-haspopup="dialog"
+									aria-controls="command-palette"
+									data-shortcut="palette.open"
+									data-icon="command"
+								>
+									Find a command…
+								</button>
+							</li>
+							<li>
+								<a
+									href="https://github.com/designerzen/harmoneasy#readme"
+									target="_blank"
+									rel="noopener noreferrer"
+									aria-label="Read the guide (opens in a new tab)"
+									data-icon="book"
+									>Read the guide ↗</a
+								>
+							</li>
+							<li role="separator"></li>
+							<li>
+								<button type="button" data-icon="note">Songs and presets</button>
+								<ul>
+									<li>
+										<a
+											href="%BASE_URL%play/"
+											target="_blank"
+											rel="noopener noreferrer"
+											aria-label="Play songs (opens in a new tab)"
+											data-icon="play"
+											>Play songs ↗</a
+										>
+									</li>
+									<li>
+										<a
+											href="%BASE_URL%presets/"
+											target="_blank"
+											rel="noopener noreferrer"
+											aria-label="Browse preset pages (opens in a new tab)"
+											data-icon="grid"
+											>Browse preset pages ↗</a
+										>
+									</li>
+								</ul>
+							</li>
+							<li>
+								<button type="button" data-icon="hardware">Hardware</button>
+								<ul>
+									<li>
+										<a
+											href="%BASE_URL%hardware.html"
+											target="_blank"
+											rel="noopener noreferrer"
+											aria-label="Supported hardware (opens in a new tab)"
+											data-icon="midi"
+											>Supported hardware ↗</a
+										>
+									</li>
+									<li>
+										<a
+											href="%BASE_URL%stream-deck.html"
+											target="_blank"
+											rel="noopener noreferrer"
+											aria-label="Stream Deck setup and profiles (opens in a new tab)"
+											data-icon="grid"
+											>Stream Deck setup and profiles ↗</a
+										>
+									</li>
+								</ul>
+							</li>
+							<li>
+								<button type="button" data-icon="plugin">DAW plugin</button>
+								<ul>
+									<li>
+										<button
+											type="button"
+											aria-haspopup="dialog"
+											aria-controls="plugin-dialog"
+											data-plugin-guide
+											data-icon="book"
+										>
+											DAW plugin guide
+										</button>
+									</li>
+									<li>
+										<a
+											href="https://github.com/designerzen/harmoneasy/releases/download/harmony-plugin/Harmoneasy-Harmony-Windows-VST3.zip"
+											target="_blank"
+											rel="noopener noreferrer"
+											aria-label="Download for Windows (VST3) (opens in a new tab)"
+											data-icon="download"
+											>Download for Windows (VST3) ↗</a
+										>
+									</li>
+								</ul>
+							</li>
+							<li>
+								<button type="button" data-icon="code">For developers</button>
+								<ul>
+									<li>
+										<a
+											href="%BASE_URL%docs/ai/"
+											target="_blank"
+											rel="noopener noreferrer"
+											aria-label="Documentation for AI agents (opens in a new tab)"
+											data-icon="robot"
+											>Documentation for AI agents ↗</a
+										>
+									</li>
+									<li>
+										<a
+											href="https://github.com/designerzen/harmoneasy"
+											target="_blank"
+											rel="noopener noreferrer"
+											aria-label="Source code (opens in a new tab)"
+											data-icon="code"
+											>Source code ↗</a
+										>
+									</li>
+								</ul>
+							</li>
+							<li role="separator"></li>
+							<li>
+								<a
+									href="https://github.com/designerzen/harmoneasy/issues"
+									target="_blank"
+									rel="noopener noreferrer"
+									aria-label="Report an issue (opens in a new tab)"
+									data-icon="issue"
+									>Report an issue ↗</a
+								>
+							</li>
+							<li>
+								<button
+									type="button"
+									data-control="btn-about"
+									data-icon="info"
+								>
+									About Harmoneasy
+								</button>
+							</li>
+						</ul>
+					</li>
+				</ul>
+				<p data-feedback role="status" aria-atomic="true" class="sr-only"></p>
+			</ag-menu-bar>
+
 			<button
 				type="button"
 				id="netronome-link"
@@ -590,7 +1053,6 @@
 				<img id="netronome-qr-preview" alt="Shared room invitation QR code" hidden />
 				<span>Shared room</span>
 			</button>
-			<button id="btn-settings" class="btn-settings" type="button">Settings</button>
 			<button id="btn-kill-switch" class="btn-kill-switch btn-panic" type="button">
 				Panic
 			</button>

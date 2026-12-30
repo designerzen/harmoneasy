@@ -22,7 +22,8 @@ import {
 } from "audiobus/io/device-controls"
 import { createAboutDialog } from "./services/about-dialog"
 import { createSessionOverflow } from "./services/session-overflow"
-import { createHelpMenu } from "./services/help-menu"
+import { createAppMenu } from "./services/app-menu"
+import { loadMenuBarGadget } from "./libs/gadget-controls"
 import { createPluginGuide } from "./services/plugin-guide"
 import { createCommandPalette } from "./services/command-palette"
 import { registerInterfaceCommands } from "./services/interface-commands"
@@ -133,9 +134,10 @@ let pendingAccessProfile: AccessProfile | undefined = readAccessProfileFromUrl(w
 if (pendingAccessProfile) {
 	accessibilityControls.update(extractAccessibilityPreferences(pendingAccessProfile))
 }
-const about = createAboutDialog(document)
-const pluginGuide = createPluginGuide(document)
-createHelpMenu(document, { openAbout: about.open, openPluginGuide: pluginGuide.open })
+createAboutDialog(document)
+createPluginGuide(document)
+createAppMenu(document)
+void loadMenuBarGadget()
 // A PIN in the link moves to this device, then leaves the address bar.
 void adoptUrlPin()
 const webMcpBridge = registerWebMcpBridge()

@@ -21,6 +21,11 @@ export const isSelectGadget = (element: Element): element is SelectGadget =>
 export const isCheckboxGadget = (element: Element): element is CheckboxGadget =>
 	element.localName === "ui-checkbox"
 
+/** Define the menu bar. Until then its items are a plain list of buttons. */
+export const loadMenuBarGadget = async (): Promise<void> => {
+	await import("accessible-gadgets/src/components/menu-bar")
+}
+
 /** The items a select offers, with their labels and whether each can be chosen. */
 export function selectOptions(select: Element): SelectOption[] {
 	return [...select.querySelectorAll("ui-select-item")].map((item) => {

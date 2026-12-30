@@ -21,7 +21,7 @@
 | [Remote playground](https://designerzen.github.io/harmoneasy/presets/protocol/remote-playground/) | Test MIDI through a ready-made instrument chain. |
 | [Protocol demo catalogue](https://designerzen.github.io/audiobus-protocol/demos.html) | Test symmetric commands, optional pairing, legacy MIDI, MIDI 2 UMP and properties. |
 
-For your current setup, add an **audioBus Protocol** Input to the desired chain and press the toolbar's **Remote** button. Open connections are the default; pairing lives in advanced settings. The remote discovers what your current setup exposes. For local development, use [the protocol-site remote targeting localhost](https://designerzen.github.io/audiobus-protocol/api/remote-control.html?app=http://localhost:1999/).
+For your current setup, add an **audioBus Protocol** Input to the desired chain and choose **Connect → Remote control** in the menu bar. Open connections are the default; pairing lives in advanced settings. The remote discovers what your current setup exposes. For local development, use [the protocol-site remote targeting localhost](https://designerzen.github.io/audiobus-protocol/api/remote-control.html?app=http://localhost:1999/).
 
 HarmonEasy connects musical inputs to instruments, MIDI devices, notation, speech and haptics through editable transformation chains. Use it to harmonise live playing, build chord and arpeggio patterns, remix imported notes, explore alternative controllers, make accessible musical feedback, or play together in a shared room.
 
@@ -342,7 +342,7 @@ Clock sources are **Automatic** (the default: the local timer until a connected 
 
 Any web page or application can play and control HarmonEasy through [audioBus Protocol](docs/audiobus-protocol.md): MIDI notes and controllers, the transport and tempo, loading presets, and every button, switch, choice and slider the command palette can reach. Add an **audioBus Protocol** input to a chain to accept control; add an **audioBus Protocol** output with **Also send to applications connected to this window** to send the chain's notes back to those pages.
 
-Press **Remote** in the toolbar to open the remote control demo in a window connected to the running app, or open the demo pages directly:
+Choose **Connect → Remote control** in the menu bar to open the remote control demo in a window connected to the running app, or open the demo pages directly:
 
 | Demo | Local development | What to try |
 | --- | --- | --- |

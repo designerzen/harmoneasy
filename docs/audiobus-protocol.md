@@ -29,7 +29,7 @@ pnpm --dir app/harmoneasy run dev
 3. Press **Next note** (or Space): the song moves forward one note, and the note shows up under **Sent by Harmoneasy**.
 4. Try the drum pads, the transport, **Presets**, and **Every interface control**.
 
-Inside the app, the **Remote** toolbar button opens the same page in a separate window. That page then controls the window that opened it (`protocol-remote.html?target=opener`).
+Inside the app, **Connect → Remote control** in the menu bar opens the same page in a separate window. That page then controls the window that opened it (`protocol-remote.html?target=opener`).
 
 | Page | What it demonstrates |
 | --- | --- |

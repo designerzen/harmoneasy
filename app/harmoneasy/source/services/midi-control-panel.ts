@@ -33,6 +33,8 @@ const selector =
 	'button, summary, a[href], select, input[type="range"], input[type="number"], input[type="checkbox"], input[type="radio"], ag-slider, ui-select, ui-checkbox'
 // A gadget's own trigger and field parts are driven through the gadget, never offered beside it.
 const GADGET_PART_SELECTOR = "ag-select, ag-checkbox, ag-switch"
+// Menu items that open a submenu, or that press a control offered in its own right.
+const MENU_ALIAS_SELECTOR = "ag-menu-bar :is(a, button:has(+ ul), [data-control], [data-select])"
 const isGadget = (element: Element) =>
 	isSliderGadget(element) || isSelectGadget(element) || isCheckboxGadget(element)
 
@@ -69,6 +71,7 @@ export function domMidiTargets(root: Document): MidiTarget[] {
 	for (const element of root.querySelectorAll<Control>(selector)) {
 		if (
 			element.closest("[data-midi-ignore]") ||
+			element.matches(MENU_ALIAS_SELECTOR) ||
 			(!isGadget(element) && element.closest(GADGET_PART_SELECTOR))
 		) {
 			continue

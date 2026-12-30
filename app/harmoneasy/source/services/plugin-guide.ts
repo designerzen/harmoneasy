@@ -1,10 +1,6 @@
 import { EVENT_ADD_DAW_LINK, EVENT_CLICK } from "audiobus/events/event-constants"
 import { closeDialog, isDialogOpen, openDialog } from "control-surface/dialog"
 
-/** Rebuilt from main by .github/workflows/harmony-plugin.yml. */
-export const PLUGIN_DOWNLOAD_URL =
-	"https://github.com/designerzen/harmoneasy/releases/download/harmony-plugin/Harmoneasy-Harmony-Windows-VST3.zip"
-
 export function createPluginGuide(root: Document) {
 	const dialog = root.querySelector<HTMLElement>("#plugin-dialog")!
 	const connect = root.querySelector<HTMLButtonElement>("#plugin-open-daw")!

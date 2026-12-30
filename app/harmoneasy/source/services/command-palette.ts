@@ -63,6 +63,8 @@ const CONTROL_SELECTOR =
 	"button, summary, input, select, textarea, ag-slider, ui-select, ui-checkbox"
 // A gadget's own trigger and field parts are driven through the gadget, never listed beside it.
 const GADGET_PART_SELECTOR = "ag-select, ag-checkbox, ag-switch"
+// Menu items that open a submenu, or that press a control listed in its own right.
+const MENU_ALIAS_SELECTOR = "ag-menu-bar :is(button:has(+ ul), [data-control], [data-select])"
 const TEXT_TYPES = new Set([
 	"text",
 	"search",
@@ -328,6 +330,7 @@ export function paletteControls(
 		if (
 			exclude?.contains(element) ||
 			element.id === "btn-command-palette" ||
+			element.matches(MENU_ALIAS_SELECTOR) ||
 			(element.matches("button, input") && element.closest(GADGET_PART_SELECTOR))
 		) {
 			continue
@@ -706,11 +709,7 @@ export function createCommandPalette(
 	trigger?.setAttribute("aria-keyshortcuts", formatForAria(PALETTE_SHORTCUT.chord))
 	const label = formatForDisplay(PALETTE_SHORTCUT.chord)
 	trigger?.setAttribute("title", `Find and control commands (${label})`)
-	const kbd = trigger?.querySelector("kbd")
-	if (kbd) {
-		kbd.textContent = label
-	}
-	root.getElementById("btn-command-palette")?.addEventListener(EVENT_CLICK, open, options)
+	trigger?.addEventListener(EVENT_CLICK, open, options)
 	dialog.querySelector("[data-command-back]")!.addEventListener(
 		EVENT_CLICK,
 		() => {

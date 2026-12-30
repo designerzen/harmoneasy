@@ -2,16 +2,6 @@
 import { afterEach, expect, it, vi } from "vitest"
 import { createAppFullscreen, EVENT_FULLSCREEN_CHANGE } from "../source/services/app-fullscreen"
 
-vi.mock("audiobus/io/action-button", () => ({
-	createActionButton: (label: string) => {
-		const host = document.createElement("ag-button")
-		const button = document.createElement("button")
-		button.textContent = label
-		host.append(button)
-		return { host, button }
-	}
-}))
-
 let dispose: (() => void) | undefined
 afterEach(() => {
 	dispose?.()
@@ -24,7 +14,7 @@ afterEach(() => {
 })
 
 function setup(enabled = true) {
-	document.body.innerHTML = '<header><button id="btn-kill-switch">Panic</button></header>'
+	document.body.innerHTML = '<button id="btn-app-fullscreen"><svg></svg>Fullscreen</button>'
 	let fullscreen: Element | null = null
 	Object.defineProperties(document, {
 		fullscreenElement: { configurable: true, get: () => fullscreen },
@@ -46,16 +36,16 @@ function setup(enabled = true) {
 	return { button, enter, exit, setFullscreen }
 }
 
-it("enters whole-document fullscreen and exits from the same control beside Panic", async () => {
+it("enters whole-document fullscreen and exits from the same menu item", async () => {
 	const { button, enter, exit } = setup()
-	expect(button.closest("ag-button")?.nextElementSibling?.id).toBe("btn-kill-switch")
+	expect(button.querySelector("svg")).not.toBeNull()
 	button.click()
-	await vi.waitFor(() => expect(button.disabled).toBe(false))
+	await vi.waitFor(() => expect(button.getAttribute("aria-disabled")).toBe("false"))
 	expect(enter).toHaveBeenCalledOnce()
 	expect(button.textContent).toBe("Exit fullscreen")
 	expect(button.getAttribute("aria-pressed")).toBe("true")
 	button.click()
-	await vi.waitFor(() => expect(button.disabled).toBe(false))
+	await vi.waitFor(() => expect(button.getAttribute("aria-disabled")).toBe("false"))
 	expect(exit).toHaveBeenCalledOnce()
 	expect(button.textContent).toBe("Fullscreen")
 })
@@ -71,7 +61,7 @@ it("tracks external exits such as Escape", () => {
 it("disables fullscreen when the browser disallows it", () => {
 	const { button, enter } = setup(false)
 	button.click()
-	expect(button.disabled).toBe(true)
+	expect(button.getAttribute("aria-disabled")).toBe("true")
 	expect(enter).not.toHaveBeenCalled()
 })
 
@@ -80,8 +70,10 @@ it("reports a failed request and allows retrying", async () => {
 	vi.spyOn(console, "warn").mockImplementation(() => {})
 	enter.mockRejectedValueOnce(new Error("Denied"))
 	button.click()
-	await vi.waitFor(() => expect(button.disabled).toBe(false))
-	expect(document.querySelector('[role="status"]')?.textContent).toContain("Please try again")
+	await vi.waitFor(() => expect(button.getAttribute("aria-disabled")).toBe("false"))
+	await vi.waitFor(() =>
+		expect(document.querySelector('[role="status"]')?.textContent).toContain("Please try again")
+	)
 	expect(button.getAttribute("aria-pressed")).toBe("false")
 	button.click()
 	await vi.waitFor(() => expect(button.textContent).toBe("Exit fullscreen"))

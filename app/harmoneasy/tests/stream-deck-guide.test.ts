@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { readFileSync } from "node:fs"
 import { createStreamDeckGuide } from "../source/services/stream-deck-guide"
-import { createHelpMenu } from "../source/services/help-menu"
 import { loadPresetPage, parsePresetPage, presetPageUrl } from "../source/services/preset-page"
 import { contrastRatio } from "../../../packages/audiobus/io/stream-deck-render"
 import { acceptsOutputChannel } from "../../../packages/audiobus/io/outputs/output-channel-filter"
@@ -110,19 +109,16 @@ describe("Stream Deck setup", () => {
 	})
 
 	it("makes the setup page discoverable from Help, startup and the input", async () => {
-		document.body.innerHTML = '<div id="action-bar"><a class="backlink">Home</a></div>'
-		const open = vi.spyOn(window, "open").mockReturnValue(null)
-		createHelpMenu(document, { openAbout: vi.fn(), openPluginGuide: vi.fn() })
-		const item = [...document.querySelectorAll<HTMLButtonElement>(".help-menu button")].find(
-			(item) => item.textContent?.startsWith("Stream Deck setup")
-		)!
-		item.click()
-		expect(open).toHaveBeenCalledWith(
-			`${import.meta.env.BASE_URL}stream-deck.html`,
-			"_blank",
-			"noopener,noreferrer"
+		const page = new DOMParser().parseFromString(
+			readFileSync("index.html", "utf8"),
+			"text/html"
 		)
-		expect(readFileSync("index.html", "utf8")).toContain('href="%BASE_URL%stream-deck.html"')
+		for (const place of ["#app-menu", "#start-dialog"]) {
+			expect(
+				page.querySelector(`${place} a[href="%BASE_URL%stream-deck.html"]`),
+				place
+			).not.toBeNull()
+		}
 		const { default: InputStreamDeck } =
 			await import("../../../packages/audiobus/io/inputs/input-stream-deck")
 		const input = new InputStreamDeck()

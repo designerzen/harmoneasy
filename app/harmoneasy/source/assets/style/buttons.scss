@@ -181,14 +181,6 @@ button[aria-pressed="true"] {
 }
 
 // Masked line icons share one size so the action bar reads as a single set.
-.btn-help,
-.btn-import,
-.btn-export,
-.btn-settings,
-.btn-command-palette,
-.btn-midi,
-.btn-focus-stage,
-.btn-remote-control,
 .btn-session-key,
 .btn-play-songs,
 .btn-shared-room,
@@ -202,30 +194,6 @@ button[aria-pressed="true"] {
 		background-color: currentColor;
 		mask: var(--icon) center / contain no-repeat;
 	}
-}
-.btn-help {
-	--icon: url("../icons/help.svg");
-}
-.btn-import {
-	--icon: url("../icons/upload.svg");
-}
-.btn-export {
-	--icon: url("../icons/download.svg");
-}
-.btn-settings {
-	--icon: url("../icons/settings.svg");
-}
-.btn-command-palette {
-	--icon: url("../icons/command.svg");
-}
-.btn-midi {
-	--icon: url("../icons/midi.svg");
-}
-.btn-focus-stage {
-	--icon: url("../icons/focus-stage.svg");
-}
-.btn-remote-control {
-	--icon: url("../icons/remote.svg");
 }
 .btn-session-key {
 	--icon: url("../icons/harmony.svg");
@@ -284,14 +252,6 @@ button[aria-pressed="true"] {
 	.btn-remove::before,
 	.btn-remove-chain::before,
 	.btn-reset::before,
-	.btn-help::before,
-	.btn-import::before,
-	.btn-export::before,
-	.btn-settings::before,
-	.btn-command-palette::before,
-	.btn-midi::before,
-	.btn-focus-stage::before,
-	.btn-remote-control::before,
 	.btn-session-key::before,
 	.btn-play-songs::before,
 	.btn-shared-room::before,

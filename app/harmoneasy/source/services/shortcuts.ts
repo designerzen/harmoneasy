@@ -23,6 +23,39 @@ export const EXIT_SOLO_SHORTCUT = {
 	group: "Workspace"
 } as const satisfies ShortcutDefinition
 
+/** Hotkeys of the application menu, whose items name them with data-shortcut (see app-menu.ts). */
+export const MENU_SHORTCUTS = [
+	{ id: "menu.import", chord: "Mod+O", description: "Import files", group: "File" },
+	{
+		id: "menu.project",
+		chord: "Mod+S",
+		description: "Save or open a project",
+		group: "File"
+	},
+	{ id: "menu.export", chord: "Mod+E", description: "Open export options", group: "File" },
+	{ id: "menu.settings", chord: "Mod+,", description: "Open settings", group: "File" },
+	{ id: "menu.play", chord: "Mod+Enter", description: "Play or stop", group: "Playback" },
+	{ id: "menu.rewind", chord: "Mod+Shift+Enter", description: "Rewind", group: "Playback" },
+	{ id: "menu.metronome", chord: "Alt+M", description: "Toggle metronome", group: "Playback" },
+	{
+		id: "menu.record",
+		chord: "Alt+R",
+		description: "Start or stop recording",
+		group: "Playback"
+	},
+	{ id: "menu.mixer", chord: "Alt+X", description: "Open the mixer", group: "Playback" },
+	{ id: "menu.panic", chord: "Mod+.", description: "Silence all notes", group: "Playback" },
+	{ id: "menu.timeline", chord: "Alt+N", description: "Show the note timeline", group: "View" },
+	{
+		id: "menu.focus-stage",
+		chord: "Mod+Shift+F",
+		description: "Open Focus Stage",
+		group: "View"
+	},
+	{ id: "menu.fullscreen", chord: "Alt+Enter", description: "Toggle fullscreen", group: "View" },
+	{ id: "menu.midi", chord: "Alt+I", description: "Open MIDI settings", group: "Connect" }
+] as const satisfies ShortcutDefinition[]
+
 /** The musical keyboard's built-in shortcuts (packages/audiobus/hardware/keyboard/keyboard.ts). */
 export const MUSICAL_KEYBOARD_SHORTCUTS: ShortcutDefinition[] = [
 	{ id: "keyboard.stop", chord: "Escape", description: "Stop playback", group: "Playback" },
@@ -44,6 +77,7 @@ export const APP_SHORTCUTS: ShortcutDefinition[] = [
 	PALETTE_SHORTCUT,
 	CLOCK_TICK_SHORTCUT,
 	EXIT_SOLO_SHORTCUT,
+	...MENU_SHORTCUTS,
 	...MUSICAL_KEYBOARD_SHORTCUTS
 ]
 

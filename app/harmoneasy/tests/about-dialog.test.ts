@@ -3,7 +3,7 @@ import { afterEach, beforeAll, expect, it, vi } from "vitest"
 import { readFileSync } from "node:fs"
 import { closeDialog, isDialogOpen, loadDialogGadget } from "control-surface/dialog"
 import { createAboutDialog } from "../source/services/about-dialog"
-import { createHelpMenu } from "../source/services/help-menu"
+import { createAppMenu } from "../source/services/app-menu"
 import { createPluginGuide } from "../source/services/plugin-guide"
 import { version } from "../../../package.json"
 
@@ -73,19 +73,10 @@ it("opens About and the DAW plugin guide from the Help menu and from About", asy
 	const [about, guide] = ["#about-dialog", "#plugin-dialog"].map((selector) =>
 		document.querySelector<HTMLElement>(selector)!
 	)
-	const aboutDialog = createAboutDialog(document)
-	const pluginGuide = createPluginGuide(document)
-	createHelpMenu(document, { openAbout: aboutDialog.open, openPluginGuide: pluginGuide.open })
-	const help = document.querySelector<HTMLButtonElement>("#btn-help")!
-	expect(help.previousElementSibling).toBeNull()
-	expect(help.closest(".help-menu")!.previousElementSibling).toBe(
-		document.querySelector("#action-bar > .backlink")
-	)
-	expect(help.textContent).toBe("Help")
-	help.click()
-	const items = [...document.querySelectorAll<HTMLButtonElement>(".help-menu [role=menuitem]")]
-	expect(items.map((item) => item.textContent)).toContain("DAW plugin guide")
-	items.find((item) => item.textContent === "DAW plugin guide")!.click()
+	createAboutDialog(document)
+	createPluginGuide(document)
+	const dispose = createAppMenu(document)
+	document.querySelector<HTMLButtonElement>("#app-menu [data-plugin-guide]")!.click()
 	await settled()
 	expect(isDialogOpen(guide)).toBe(true)
 	// Before a session starts there is no Harmony workspace to open.
@@ -93,8 +84,7 @@ it("opens About and the DAW plugin guide from the Help menu and from About", asy
 	expect(document.querySelector<HTMLElement>("#plugin-open-daw-hint")!.hidden).toBe(false)
 	closeDialog(guide)
 	await settled()
-	help.click()
-	document.querySelectorAll<HTMLButtonElement>(".help-menu [role=menuitem]")[0].click()
+	document.querySelector<HTMLButtonElement>('#app-menu [data-control="btn-about"]')!.click()
 	await settled()
 	expect(isDialogOpen(about)).toBe(true)
 	await vi.waitFor(() =>
@@ -108,12 +98,10 @@ it("opens About and the DAW plugin guide from the Help menu and from About", asy
 	await settled()
 	expect(isDialogOpen(about)).toBe(false)
 	expect(isDialogOpen(guide)).toBe(true)
-	const open = vi.spyOn(window, "open").mockReturnValue(null)
-	help.click()
-	items.find((item) => item.textContent?.startsWith("Report an issue"))!.click()
-	expect(open).toHaveBeenCalledWith(
-		"https://github.com/designerzen/harmoneasy/issues",
-		"_blank",
-		"noopener,noreferrer"
-	)
+	expect(
+		document.querySelector(
+			'#app-menu a[href="https://github.com/designerzen/harmoneasy/issues"]'
+		)
+	).not.toBeNull()
+	dispose()
 })
