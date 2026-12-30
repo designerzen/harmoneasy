@@ -298,7 +298,10 @@ export const HARDWARE_SECTIONS: HardwareSection[] = [
 				id: "clock",
 				name: "MIDI clock",
 				summary: "Follow the tempo of a drum machine, sequencer or music software.",
-				capabilities: ["Standard 24 pulses per quarter note with start and stop"],
+				capabilities: [
+					"Followed automatically as soon as a connected device plays",
+					"Start, stop, continue and song position"
+				],
 				needs: "A MIDI connection, as above."
 			},
 			{

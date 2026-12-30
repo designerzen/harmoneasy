@@ -588,6 +588,9 @@ export function createNetronomeLink(
 		get isFollower() {
 			return follower
 		},
+		get inRoom() {
+			return controller !== undefined
+		},
 		get classroom() {
 			return workspace?.classroom
 		}

@@ -86,9 +86,8 @@ export function createAuditionPanel(
 			}
 			return
 		}
-		const transformed = await audition.transformerManager.transform(commands, audition.timer)
-		if (!destroyed && !audition.isDestroyed) {
-			await audition.triggerAudioCommandsOnDevice(transformed)
+		for (const command of commands) {
+			await audition.playLive(command)
 		}
 	}
 	const note = (number: number, on: boolean) => {

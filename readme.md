@@ -336,7 +336,7 @@ Open **Sync** to start or join a room. The host creates an invitation link/QR, t
 
 Connected rooms use WebRTC data channels and Netronome session timing to share notes, transport, tempo, swing and workspace edits. Participants load the shared instruments/chains and render sound on their own device. Shared playback waits for workspace loading and clock synchronization; unavailable devices/plugins can pause a participant's shared playback. The room supports conductor handover if the current conductor leaves.
 
-Clock sources are **Internal** (local timer), **Shared** (room timing), **MIDI** (follow a connected MIDI input's clock/transport) and **Manual** (external/manual triggering). Connect a MIDI input before selecting MIDI clock. Room connections depend on peer connectivity and network conditions; this is musical-event collaboration rather than streamed remote audio, and latency-free playback is not guaranteed.
+Clock sources are **Automatic** (the default: the local timer until a connected MIDI device plays or sends a clock, which is then followed), **Internal** (local timer only), **Shared** (room timing), **MIDI clock only** (never use the local timer) and **Manual** (external/manual triggering). Room connections depend on peer connectivity and network conditions; this is musical-event collaboration rather than streamed remote audio, and latency-free playback is not guaranteed.
 
 ## Remote control (audioBus Protocol)
 

@@ -272,7 +272,15 @@ export default class UI implements IAudioOutput {
 	/** Show a value on a slider; like a native range, a write from code fires no input. */
 	private showSlider(slider: SliderGadget | null, value: number) {
 		if (slider) {
-			slider.value = value
+			// A disabled slider ignores writes, yet an external clock still sets what it shows
+			const locked = slider.hasAttribute("disabled")
+			if (!locked) {
+				slider.value = value
+			} else if (Math.round(Number(slider.value)) !== Math.round(value)) {
+				slider.removeAttribute("disabled")
+				slider.value = value
+				slider.setAttribute("disabled", "")
+			}
 			this.showReadout(slider)
 		}
 	}

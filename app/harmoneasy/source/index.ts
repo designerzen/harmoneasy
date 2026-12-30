@@ -74,9 +74,12 @@ import {
 	EVENT_PAGE_HIDE,
 	EVENT_VISIBILITY_CHANGE,
 	EVENT_SUBMIT,
+	EVENT_TEMPO_CHANGED,
 	EVENT_TRANSPORT_CHANGED
 } from "audiobus/events/event-constants"
 import { createClockSourceControls } from "./services/clock-source-controls"
+import { createClockOutputControls } from "./services/clock-output-controls"
+import type { ClockOutput } from "./services/clock-output"
 import { createMediaImporter, groupMedia, type MediaImport } from "./services/media-import"
 import { createPermissionPrompt, type PermissionPrompt } from "./services/permission-prompt"
 import { wireExportControls } from "./services/export-wiring"
@@ -86,9 +89,8 @@ import {
 	wireFrontEndControls
 } from "./services/transport-wiring"
 import {
-	isClockSource,
+	isClockPreference,
 	clockDvsInputs,
-	clockMidiPorts,
 	type ClockSourceController
 } from "./services/clock-source"
 
@@ -168,6 +170,7 @@ let metronome: OutputMetronome | null = null
 let metronomeEnabled = false
 let netronomeLink: ReturnType<typeof createNetronomeLink> | undefined
 let clockSource: ClockSourceController | undefined
+let clockOutput: ClockOutput | undefined
 let musicalFeatureControls: ReturnType<typeof createMusicalFeatureControls> | undefined
 let focusStage: ReturnType<typeof createFocusStage> | undefined
 
@@ -520,20 +523,24 @@ const initialiseApplication = async (
 
 	// start the clock going
 	timer.BPM = parseInitialTempo(state.get("tempo"), 99)
+	ui.setTempo(timer.BPM)
 	const savedSwing = Number(state.get("swing") ?? 0)
 	timer.swing = Number.isFinite(savedSwing) ? savedSwing : 0
 	ui.setSwing(timer.swing)
 	timer.setCallback(onEveryTimingTick)
-	const savedClockSource = state.get("clockSource")
+	// Older versions saved "internal" for everyone, so only their other choices are kept
+	const legacyClockSource = state.get("clockSource")
+	const savedClockSource =
+		state.get("clockMode") ?? (legacyClockSource === "internal" ? "auto" : legacyClockSource)
 	const savedClockDevice = state.get("clockMidiDevice")
 	const incomingRoom = new URLSearchParams(window.location.hash.slice(1)).has("sync-bundle")
 	const initialClockSource = incomingRoom
 		? "shared"
 		: roomInvitation.roomId || roomInvitation.setup
-			? "internal"
-			: isClockSource(savedClockSource)
+			? "auto"
+			: isClockPreference(savedClockSource)
 				? savedClockSource
-				: "internal"
+				: "auto"
 	netronomeLink = createNetronomeLink(timer, () => ioManager.transportRunning, {
 		manager: ioManager,
 		roomId: roomInvitation.roomId,
@@ -542,8 +549,8 @@ const initialiseApplication = async (
 			...focusStage?.getStageConfig()
 		}),
 		onConductorChanged: (conductor) => clockSource?.adoptRoomRole(conductor),
-		onLeaveRequested: () => clockSource?.setSource("internal") ?? Promise.resolve(),
-		source: initialClockSource,
+		onLeaveRequested: () => clockSource?.leaveRoom() ?? Promise.resolve(),
+		source: initialClockSource === "auto" ? "internal" : initialClockSource,
 		autoStart: false,
 		onSharedRequested: () => clockSource?.setSource("shared", false) ?? Promise.resolve()
 	})
@@ -551,12 +558,17 @@ const initialiseApplication = async (
 		timer,
 		ioManager,
 		netronomeLink,
-		(source, device) => {
-			if (state.get("clockSource") !== source) {
-				state.set("clockSource", source)
-			}
-			if (state.get("clockMidiDevice") !== device) {
-				state.set("clockMidiDevice", device)
+		(settings) => {
+			for (const [key, value] of [
+				["clockMode", settings.source],
+				["clockMidiDevice", settings.device],
+				["clockMidiDeviceName", settings.deviceName],
+				["clockFollowTransport", settings.followTransport],
+				["clockKeepPlaying", settings.keepPlaying]
+			] as const) {
+				if (state.get(key) !== value) {
+					state.set(key, value)
+				}
 			}
 		},
 		() => ui.setPlaying(ioManager.transportRunning),
@@ -572,13 +584,33 @@ const initialiseApplication = async (
 	if (Number.isFinite(savedDvsBpm) && savedDvsBpm > 0) {
 		clockSource.setDvsReferenceBPM(savedDvsBpm)
 	}
-	if (savedClockDevice != null && savedClockDevice !== "") {
-		clockSource.midiDevice = String(savedClockDevice)
+	// Before clockMode the device was picked by the app, so it only counts as a choice for MIDI
+	if (state.get("clockMode") != null || legacyClockSource === "midi") {
+		clockSource.pinnedDevice = String(savedClockDevice ?? "")
+		clockSource.pinnedDeviceName = String(state.get("clockMidiDeviceName") ?? "")
 	}
+	clockSource.followTransport = String(state.get("clockFollowTransport") ?? true) !== "false"
+	clockSource.keepPlaying = String(state.get("clockKeepPlaying") ?? true) !== "false"
+	clockOutput = createClockOutputControls(
+		ioManager,
+		clockSource,
+		{
+			device: String(state.get("clockOutputDevice") ?? ""),
+			deviceName: String(state.get("clockOutputDeviceName") ?? "")
+		},
+		(device, deviceName) => {
+			state.set("clockOutputDevice", device)
+			state.set("clockOutputDeviceName", deviceName)
+		}
+	)
+	ioManager.addEventListener(EVENT_TEMPO_CHANGED, () => {
+		if (clockSource?.source === "midi") {
+			ui.setTempo(timer.BPM)
+		}
+	})
 	await clockSource.setSource(
-		(initialClockSource === "midi" && !clockMidiPorts(ioManager).length) ||
-			(initialClockSource === "dvs" && !clockDvsInputs(ioManager).length)
-			? "internal"
+		initialClockSource === "dvs" && !clockDvsInputs(ioManager).length
+			? "auto"
 			: initialClockSource
 	)
 	await netronomeLink.initialize()
@@ -790,6 +822,14 @@ const onTick = (values: Record<string, any>) => {
 					((click.at - quarter) * 60) / timer.BPM
 			)
 		}
+	}
+	if (clockOutput?.isOn) {
+		const ahead = (values.scheduledContextTimeSeconds ?? 0) - bus.audioContext.currentTime
+		clockOutput.tick({
+			position: (barsElapsed * bars + bar) * timer.divisions + divisionsElapsed,
+			divisions: timer.divisions,
+			time: performance.now() + Math.max(0, ahead) * 1000
+		})
 	}
 	musicalFeatureControls?.tick(barsElapsed * bars + bar + divisionsElapsed / timer.divisions)
 	const capturedEvents = ioManager.updateTime(now, divisionsElapsed, options)

@@ -736,9 +736,7 @@
 									><span data-readout-for="tempo">120</span>
 									<abbr title="beats per minute">BPM</abbr></span
 								>
-								<span id="clock-source-readout" class="session-badge"
-									>Internal</span
-								>
+								<span id="clock-source-readout" class="session-badge">Auto</span>
 								<span class="sr-only">: tempo, swing and clock settings</span>
 							</button></ui-popover-trigger
 						>
@@ -747,11 +745,7 @@
 							<div id="tempo-control" class="controls">
 								<div id="clock-controls" class="controls">
 									<ag-select class="clock-source-control">
-										<ui-select
-											id="clock-source"
-											default-value="internal"
-											disabled
-										>
+										<ui-select id="clock-source" default-value="auto" disabled>
 											<ui-select-label as-child
 												><label
 													>Clock<span class="sr-only">
@@ -769,6 +763,13 @@
 													<ui-select-value></ui-select-value></button
 											></ui-select-trigger>
 											<ui-select-content>
+												<ui-select-item value="auto"
+													><ui-select-item-text
+														>Automatic</ui-select-item-text
+													><ui-select-item-indicator aria-hidden="true"
+														>✓</ui-select-item-indicator
+													></ui-select-item
+												>
 												<ui-select-item value="internal"
 													><ui-select-item-text
 														>Internal</ui-select-item-text
@@ -827,6 +828,58 @@
 											></p>
 										</ag-select>
 									</div>
+									<div
+										id="clock-follow-transport-label"
+										title="Play, stop and move through the song with the MIDI device; when off, only its tempo is followed"
+										hidden
+									>
+										<ag-checkbox>
+											<ui-field>
+												<label class="choice-label">
+													<ui-checkbox
+														id="clock-follow-transport"
+														default-checked
+														><ui-checkbox-indicator aria-hidden="true"
+															>✓</ui-checkbox-indicator
+														></ui-checkbox
+													>
+													<span>Follow start and stop</span>
+												</label>
+											</ui-field>
+											<p
+												data-feedback
+												role="status"
+												aria-atomic="true"
+												class="sr-only"
+											></p>
+										</ag-checkbox>
+									</div>
+									<div
+										id="clock-keep-playing-label"
+										title="Carry on at the same tempo if the MIDI clock disappears; when off, playback stops"
+										hidden
+									>
+										<ag-checkbox>
+											<ui-field>
+												<label class="choice-label">
+													<ui-checkbox
+														id="clock-keep-playing"
+														default-checked
+														><ui-checkbox-indicator aria-hidden="true"
+															>✓</ui-checkbox-indicator
+														></ui-checkbox
+													>
+													<span>Keep playing if the clock is lost</span>
+												</label>
+											</ui-field>
+											<p
+												data-feedback
+												role="status"
+												aria-atomic="true"
+												class="sr-only"
+											></p>
+										</ag-checkbox>
+									</div>
 									<div id="clock-dvs-label" hidden>
 										<ag-input>
 											<ui-field>
@@ -874,6 +927,30 @@
 										</ag-checkbox>
 									</div>
 									<output id="clock-source-status" role="status"></output>
+									<div
+										id="clock-output-label"
+										title="Send tempo, start and stop to other MIDI devices so they play along; a device being followed is left out"
+									>
+										<ag-select>
+											<ui-select id="clock-output-device" default-value="off">
+												<ui-select-label as-child
+													><label>Send clock to</label></ui-select-label
+												>
+												<ui-select-trigger
+													><button type="button" class="select-trigger">
+														<ui-select-value></ui-select-value></button
+												></ui-select-trigger>
+												<ui-select-content></ui-select-content>
+											</ui-select>
+											<p
+												data-feedback
+												role="status"
+												aria-atomic="true"
+												class="sr-only"
+											></p>
+										</ag-select>
+									</div>
+									<output id="clock-output-status" role="status"></output>
 								</div>
 								<ag-slider
 									id="tempo"
@@ -1611,8 +1688,8 @@
 							<ol>
 								<li>In the plugin, turn on “Send DAW transport as clock”.</li>
 								<li>
-									In HarmonEasy, set Tempo to MIDI clock and choose OSC Bridge as the
-									device. Play and stop in your DAW to start and stop HarmonEasy.
+									Play in your DAW. HarmonEasy follows its tempo, start and stop
+									as long as the tempo’s Clock is set to Automatic.
 								</li>
 							</ol>
 						</section>

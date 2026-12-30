@@ -70,8 +70,7 @@ export function registerApplicationCommands(
 					action === "start" ? "Start application playback" : "Stop application playback",
 				description: `${action === "start" ? "Start" : "Stop"} the application transport`,
 				inputSchema: EMPTY_SCHEMA,
-				available: () =>
-					!["shared", "midi", "dvs"].includes(host.getTransport().clockSource),
+				available: () => !["shared", "dvs"].includes(host.getTransport().clockSource),
 				execute: async () => {
 					await host.transport(action)
 					publish()

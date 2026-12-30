@@ -15,7 +15,7 @@ it("shares transport handlers, validates tempo, observes local changes and unreg
 	registry.observe((topic) => events.push(topic))
 	const remove = registerApplicationCommands(
 		{
-			getTransport: () => ({ bpm, running, clockSource: internal ? "internal" : "midi" }),
+			getTransport: () => ({ bpm, running, clockSource: internal ? "internal" : "shared" }),
 			canSetTempo: () => internal,
 			setTempo: (value) => {
 				bpm = value
