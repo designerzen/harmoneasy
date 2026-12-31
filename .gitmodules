@@ -81,3 +81,7 @@
 	path = packages/audiobus-output-808
 	url = https://github.com/designerzen/audiobus-output-808.git
 	branch = main
+[submodule "packages/audiobus-output-choir"]
+	path = packages/audiobus-output-choir
+	url = https://github.com/designerzen/audiobus-output-choir.git
+	branch = main

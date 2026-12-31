@@ -85,6 +85,8 @@ export default defineConfig({
 	// Resolve through the workspace package and bundle Nexus's CommonJS dependencies
 	// (including toposort); serving the SDK unbundled breaks browser imports.
 	optimizeDeps: {
+		// Pre-bundling would lose the wasm file that sits beside the choir's source.
+		exclude: ["choir"],
 		include: ["audiotool > @audiotool/nexus", "audiotool > @audiotool/nexus/utils"]
 	},
 	base:

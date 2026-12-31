@@ -81,6 +81,13 @@ export const PACKAGES: PackageInfo[] = [
 		repo: "https://github.com/designerzen/audiobus-output-chimera.git"
 	},
 	{
+		name: "audiobus-output-choir",
+		version: "0.1.0",
+		description:
+			"A physically modelled choir of up to 48 singers as a playable audiobus output",
+		repo: "https://github.com/designerzen/audiobus-output-choir.git"
+	},
+	{
 		name: "audiobus-output-aquarium",
 		version: "0.1.0",
 		description:

@@ -174,6 +174,9 @@ importers:
       audiobus-output-chimera:
         specifier: workspace:*
         version: link:../../packages/audiobus-output-chimera
+      audiobus-output-choir:
+        specifier: workspace:^
+        version: link:../../packages/audiobus-output-choir
       audiobus-output-opendaw-vaporisateur:
         specifier: workspace:^
         version: link:../../packages/audiobus-output-opendaw-vaporisateur
@@ -485,6 +488,31 @@ importers:
       typescript:
         specifier: ~7.1.2
         version: 7.1.2
+
+  packages/audiobus-output-choir:
+    dependencies:
+      accessible-gadgets:
+        specifier: github:designerzen/accessible-gadgets
+        version: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/eea25f752263b49998c88e242c60258b2e1ba46f
+      choir:
+        specifier: github:designerzen/choir
+        version: https://codeload.github.com/designerzen/choir/tar.gz/5803055f7a275cd32b2362f5a8a2ebd4a34aec17
+    devDependencies:
+      '@types/node':
+        specifier: ^22.15.0
+        version: 22.20.8
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.5
+        version: 8.4.5(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(vite@8.4.5(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/audiobus-output-fm:
     dependencies:
@@ -3367,6 +3395,11 @@ packages:
 
   chiptune3@0.8.11:
     resolution: {integrity: sha512-dkSbgi73/FCFvYEIc1rNwLt+GAKooCF0lQuunFUfNYpSHkhWX7gIF6komTEYvLSuZwlWLKdJhuX5RFMVp/qxkw==}
+
+  choir@https://codeload.github.com/designerzen/choir/tar.gz/5803055f7a275cd32b2362f5a8a2ebd4a34aec17:
+    resolution: {gitHosted: true, integrity: sha512-9lfIAzQDHC/AJQ52jM5Symf/ex2TsMeUCJE7jMe2B1klScQirHQXvdOJfoqcWp+bDQ/I0CIJjbDcBOVfKCKvug==, tarball: https://codeload.github.com/designerzen/choir/tar.gz/5803055f7a275cd32b2362f5a8a2ebd4a34aec17}
+    version: 0.1.0
+    engines: {node: '>=22.12'}
 
   chokidar@3.6.0:
     resolution: {integrity: sha512-7VT13fmjotKpGipCW9JEQAusEPE+Ei8nl6/g4FBAmIm0GOOLMua9NDDo/DWp0ZAxCr3cPq5ZpBqmPAQgDda2Pw==}
@@ -8464,6 +8497,8 @@ snapshots:
   chalk@6.0.1: {}
 
   chiptune3@0.8.11: {}
+
+  choir@https://codeload.github.com/designerzen/choir/tar.gz/5803055f7a275cd32b2362f5a8a2ebd4a34aec17: {}
 
   chokidar@3.6.0:
     dependencies:

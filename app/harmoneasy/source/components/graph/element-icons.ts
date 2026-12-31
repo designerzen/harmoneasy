@@ -6,6 +6,7 @@ import type { InputId } from "audiobus/io/inputs/input-types"
 import type { OutputId } from "audiobus/io/outputs/output-types"
 import type { AQUARIUM_OUTPUT_ID } from "audiobus-output-aquarium"
 import type { CHIMERA_OUTPUT_ID } from "audiobus-output-chimera"
+import type { CHOIR_OUTPUT_ID } from "audiobus-output-choir"
 import type { PINK_TROMBONE_OUTPUT_ID } from "audiobus-output-pink-trombone"
 import type { VOICE_WORKSHOP_OUTPUT_ID } from "audiobus-output-voice-workshop"
 import type { KLATTSCH_OUTPUT_ID } from "../../libs/klattsch-output"
@@ -93,6 +94,7 @@ const OUTPUT_ICONS: Record<
 	| typeof PINK_TROMBONE_OUTPUT_ID
 	| typeof VOICE_WORKSHOP_OUTPUT_ID
 	| typeof CHIMERA_OUTPUT_ID
+	| typeof CHOIR_OUTPUT_ID
 	| typeof KLATTSCH_OUTPUT_ID
 	| typeof LYRICS_OUTPUT_ID,
 	string
@@ -145,6 +147,7 @@ const OUTPUT_ICONS: Record<
 	"pink-trombone": "speech",
 	"voice-workshop": "speech",
 	chimera: "speech",
+	choir: "speech",
 	klattsch: "speech",
 	lyrics: "speech",
 	notation: "notation",

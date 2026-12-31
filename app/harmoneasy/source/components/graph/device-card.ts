@@ -3,6 +3,7 @@ import { effectOutputId, type OutputId } from "audiobus/io/outputs/output-types"
 import { EFFECT_REGISTRY } from "audiobus/effects/effect-registry"
 import type { AQUARIUM_OUTPUT_ID } from "audiobus-output-aquarium"
 import type { CHIMERA_OUTPUT_ID } from "audiobus-output-chimera"
+import type { CHOIR_OUTPUT_ID } from "audiobus-output-choir"
 import type { PINK_TROMBONE_OUTPUT_ID } from "audiobus-output-pink-trombone"
 import type { VOICE_WORKSHOP_OUTPUT_ID } from "audiobus-output-voice-workshop"
 import type { KLATTSCH_OUTPUT_ID } from "../../libs/klattsch-output"
@@ -291,6 +292,7 @@ export const OUTPUT_GUIDANCE: Record<
 	| typeof PINK_TROMBONE_OUTPUT_ID
 	| typeof VOICE_WORKSHOP_OUTPUT_ID
 	| typeof CHIMERA_OUTPUT_ID
+	| typeof CHOIR_OUTPUT_ID
 	| typeof KLATTSCH_OUTPUT_ID
 	| typeof LYRICS_OUTPUT_ID,
 	Guidance
@@ -628,6 +630,12 @@ export const OUTPUT_GUIDANCE: Record<
 		"Sing your own lyrics with a physically modelled human voice, one syllable per note.",
 		"Sung melodies and vocal lines; type words, play notes, overlap them for legato and use - in the lyrics to hold a vowel across pitches.",
 		audio + " One note at a time. A browser with AudioWorklet and WebAssembly support."
+	),
+	choir: guide(
+		"🗣",
+		"Sing chords with a physically modelled choir of up to 48 singers.",
+		"Choral pads, hymns and part writing: choose the ensemble, vowel and style, and use CC1 for vibrato or CC2, CC11 and aftertouch to swell.",
+		audio + " A browser with AudioWorklet and WebAssembly support."
 	),
 	klattsch: guide(
 		"Speech",

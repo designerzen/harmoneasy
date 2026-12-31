@@ -42,6 +42,8 @@ export default defineConfig({
 	base: "./",
 	worker: { format: "es" },
 	optimizeDeps: {
+		// Pre-bundling would lose the wasm file that sits beside the choir's source.
+		exclude: ["choir"],
 		include: ["audiotool > @audiotool/nexus", "audiotool > @audiotool/nexus/utils"]
 	},
 	server: {
