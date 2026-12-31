@@ -495,8 +495,8 @@ importers:
         specifier: github:designerzen/accessible-gadgets
         version: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/eea25f752263b49998c88e242c60258b2e1ba46f
       choir:
-        specifier: github:designerzen/choir#8d07323e258ba93ef22a0bce746b5db83e54c9ce
-        version: https://codeload.github.com/designerzen/choir/tar.gz/8d07323e258ba93ef22a0bce746b5db83e54c9ce
+        specifier: github:designerzen/choir#34ec4827de82f6901c810d7e8a8135daa826738d
+        version: https://codeload.github.com/designerzen/choir/tar.gz/34ec4827de82f6901c810d7e8a8135daa826738d
     devDependencies:
       '@types/node':
         specifier: ^22.15.0
@@ -3396,8 +3396,8 @@ packages:
   chiptune3@0.8.11:
     resolution: {integrity: sha512-dkSbgi73/FCFvYEIc1rNwLt+GAKooCF0lQuunFUfNYpSHkhWX7gIF6komTEYvLSuZwlWLKdJhuX5RFMVp/qxkw==}
 
-  choir@https://codeload.github.com/designerzen/choir/tar.gz/8d07323e258ba93ef22a0bce746b5db83e54c9ce:
-    resolution: {gitHosted: true, integrity: sha512-7fJIjPr8idt7i+qUZU/sRbq8L1MVX6MoM5/iiCayTM9yt3V143mUpfQijWLfk7n2MX70AwUh90/ZGgSzcLU/+Q==, tarball: https://codeload.github.com/designerzen/choir/tar.gz/8d07323e258ba93ef22a0bce746b5db83e54c9ce}
+  choir@https://codeload.github.com/designerzen/choir/tar.gz/34ec4827de82f6901c810d7e8a8135daa826738d:
+    resolution: {gitHosted: true, integrity: sha512-f0Di2Del0JNhkWB1cq9nK26ygRifYwVUEaWkp86CJtaqk99EED4QkgqNF1df6zAkAib/Lc4Kym4MbcbYcmNPWg==, tarball: https://codeload.github.com/designerzen/choir/tar.gz/34ec4827de82f6901c810d7e8a8135daa826738d}
     version: 0.1.0
     engines: {node: '>=22.12'}
 
@@ -8498,7 +8498,7 @@ snapshots:
 
   chiptune3@0.8.11: {}
 
-  choir@https://codeload.github.com/designerzen/choir/tar.gz/8d07323e258ba93ef22a0bce746b5db83e54c9ce: {}
+  choir@https://codeload.github.com/designerzen/choir/tar.gz/34ec4827de82f6901c810d7e8a8135daa826738d: {}
 
   chokidar@3.6.0:
     dependencies:
