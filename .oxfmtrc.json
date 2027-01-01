@@ -18,6 +18,7 @@
 		"**/.turbo/**",
 		"**/public/**",
 		"packages/netronome/**",
+		"packages/audiobus/wam/dx7/**",
 		"packages/audiobus/wam/yoshimi/**",
 		"packages/sion/sion/**",
 		"**/*.min.js",

@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { EVENT_MESSAGE } from "../../../packages/audiobus/events/event-constants"
 
 const vision = vi.hoisted(() => ({
-	forVisionTasks: vi.fn(),
 	createFromOptions: vi.fn(),
 	detectForVideo: vi.fn()
 }))
@@ -10,7 +9,6 @@ const vision = vi.hoisted(() => ({
 vi.mock(
 	"../../../packages/audiobus/node_modules/@mediapipe/tasks-vision/vision_bundle.mjs",
 	() => ({
-		FilesetResolver: { forVisionTasks: vision.forVisionTasks },
 		HandLandmarker: { createFromOptions: vision.createFromOptions }
 	})
 )
@@ -21,9 +19,6 @@ describe("camera gestures module worker", () => {
 	beforeEach(async () => {
 		vi.resetModules()
 		vi.clearAllMocks()
-		vision.forVisionTasks.mockResolvedValue({
-			wasmLoaderPath: "vision_wasm_module_internal.js"
-		})
 		vision.createFromOptions.mockResolvedValue({ detectForVideo: vision.detectForVideo })
 		vision.detectForVideo.mockReturnValue({ landmarks: [] })
 		vi.stubGlobal("self", {
@@ -40,16 +35,19 @@ describe("camera gestures module worker", () => {
 		vi.unstubAllGlobals()
 	})
 
-	it("requests the module-compatible WASM loader before reporting ready", async () => {
+	it("loads the module-compatible WASM loader and model from the app before reporting ready", async () => {
 		await receive({ data: { type: "init" } } as MessageEvent)
-		expect(vision.forVisionTasks).toHaveBeenCalledWith(
-			"https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.0/wasm",
-			true
-		)
-		expect(vision.createFromOptions).toHaveBeenCalledWith(
-			{ wasmLoaderPath: "vision_wasm_module_internal.js" },
-			expect.objectContaining({ runningMode: "VIDEO", numHands: 1 })
-		)
+		const [files, options] = vision.createFromOptions.mock.calls[0]
+		expect(files.wasmLoaderPath).toMatch(/vision_wasm_module_internal\.js$/)
+		expect(files.wasmBinaryPath).toMatch(/vision_wasm_module_internal\.wasm$/)
+		expect(options).toMatchObject({ runningMode: "VIDEO", numHands: 1 })
+		for (const url of [
+			files.wasmLoaderPath,
+			files.wasmBinaryPath,
+			options.baseOptions.modelAssetPath
+		]) {
+			expect(url).not.toMatch(/^https?:\/\/(?!localhost)/)
+		}
 		expect(postMessage).toHaveBeenCalledWith({ type: "ready" })
 	})
 	it("processes a camera frame and releases the transferred bitmap", async () => {

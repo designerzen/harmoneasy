@@ -14,11 +14,15 @@ import {
 import { createTB303Gui, destroyTB303Gui } from "../../../packages/audiobus/wam/tb303/gui"
 import { formatValue } from "../../../packages/audiobus-output-tb303/src/panel/controls"
 import { WAM_AUTOMATION_EVENT, WAM_MIDI_EVENT } from "../../../packages/audiobus/wam/host"
+import OutputTB303 from "../../../packages/audiobus/io/outputs/output-tb303"
 import { restoreDevice } from "../../../packages/audiobus/io/workspace-devices"
 import { createContextSetup, START_CONTEXTS } from "../source/services/start-contexts"
 import { defineGadgetStubs } from "./gadget-stubs"
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+	vi.unstubAllGlobals()
+	vi.restoreAllMocks()
+})
 
 function processor(rate = 48000, parameters: Record<string, number> = {}) {
 	let Processor: any
@@ -347,6 +351,18 @@ describe("TB-303 output and panel", () => {
 			START_CONTEXTS.find((context) => context.id === "acid-house")!
 		)
 		const saved = setup.devices.find((device) => device.id === "synth")!
+		const audioNode = {
+			connect: vi.fn(),
+			disconnect: vi.fn(),
+			destroy: vi.fn(),
+			scheduleEvents: vi.fn()
+		}
+		// The engine starts loading as soon as the Output is created.
+		vi.spyOn(OutputTB303.prototype as any, "createPlugin").mockResolvedValue({
+			audioNode,
+			descriptor: { name: "TB-303" },
+			createGui: async () => document.createElement("section")
+		})
 		const output = await restoreDevice(
 			saved,
 			{
@@ -356,17 +372,7 @@ describe("TB-303 output and panel", () => {
 			},
 			new Map()
 		)
-		const audioNode = {
-			connect: vi.fn(),
-			disconnect: vi.fn(),
-			destroy: vi.fn(),
-			scheduleEvents: vi.fn()
-		}
-		vi.spyOn(output as any, "createPlugin").mockResolvedValue({
-			audioNode,
-			descriptor: { name: "TB-303" },
-			createGui: async () => document.createElement("section")
-		})
+		await vi.waitFor(() => expect(output.isConnected).toBe(true))
 		const gui = await output.createGui!()
 		expect(output.name).toBe("TB-303")
 		expect(output.configurationAffectsNoteRouting).toBe(false)

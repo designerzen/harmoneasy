@@ -35,3 +35,7 @@ overrides:
     pitfalls: "workspace:*"
     sion: "workspace:*"
     midi-devices: "workspace:*"
+
+# Stops MediaPipe sending usage metrics to Google. Redo the patch when upgrading it.
+patchedDependencies:
+    "@mediapipe/tasks-vision@1.5.0": "patches/@mediapipe__tasks-vision@1.5.0.patch"

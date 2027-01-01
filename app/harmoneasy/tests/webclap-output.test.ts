@@ -158,6 +158,23 @@ it.each(CLAP_PATCHES.filter((patch) => patch.features?.includes("instrument")))(
 	}
 )
 
+it("loads OpenRB 303 playing notes, and keeps a saved Pattern choice", async () => {
+	const id = webclapOutputId("studio.opendaw.openrb.bass")
+	const output = await createOutputById(id, { audioContext: context, mixer })
+	expect(nodes[0].setParam.mock.calls).toEqual([[8, 0]])
+	await output.disconnect!()
+	const saved = await createOutputById(id, {
+		audioContext: context,
+		mixer,
+		parameters: { 1: 0.7, 8: 1 }
+	})
+	expect(nodes[1].setParam.mock.calls).toEqual([
+		[1, 0.7],
+		[8, 1]
+	])
+	await saved.disconnect!()
+})
+
 it("preserves MIDI channels, CC and pitch bend and releases held notes before disconnect", async () => {
 	const output = (await createOutputById(webclapOutputId("com.plinken.organ"), {
 		audioContext: context,

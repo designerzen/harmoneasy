@@ -122,6 +122,9 @@ overrides:
   sion: workspace:*
   midi-devices: workspace:*
 
+patchedDependencies:
+  '@mediapipe/tasks-vision@1.5.0': 3febbea43c3f9e3f9d741ec8fdeede4bd1c782b3475f22a01008fb3df1cca57b
+
 importers:
 
   .:
@@ -315,7 +318,7 @@ importers:
         version: 1.23.1(@tensorflow/tfjs-core@2.8.6)
       '@mediapipe/tasks-vision':
         specifier: 1.5.0
-        version: 1.5.0
+        version: 1.5.0(patch_hash=3febbea43c3f9e3f9d741ec8fdeede4bd1c782b3475f22a01008fb3df1cca57b)
       '@msgpack/msgpack':
         specifier: ^3.1.3
         version: 3.1.3
@@ -325,6 +328,9 @@ importers:
       '@tonejs/midi':
         specifier: ^2.0.28
         version: 2.0.28
+      '@webaudiomodules/sdk':
+        specifier: 0.0.12
+        version: 0.0.12
       abcjs:
         specifier: 6.7.3
         version: 6.7.3
@@ -645,6 +651,9 @@ importers:
 
   packages/audiobus-output-tb303:
     dependencies:
+      '@webaudiomodules/sdk':
+        specifier: 0.0.12
+        version: 0.0.12
       accessible-gadgets:
         specifier: github:designerzen/accessible-gadgets
         version: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/eea25f752263b49998c88e242c60258b2e1ba46f
@@ -853,7 +862,7 @@ importers:
     dependencies:
       '@mediapipe/tasks-vision':
         specifier: 1.5.0
-        version: 1.5.0
+        version: 1.5.0(patch_hash=3febbea43c3f9e3f9d741ec8fdeede4bd1c782b3475f22a01008fb3df1cca57b)
     devDependencies:
       '@webgpu/types':
         specifier: 0.1.74
@@ -3077,6 +3086,9 @@ packages:
 
   '@vitest/utils@5.1.2':
     resolution: {integrity: sha512-SledZ6XVTrtJlEs3ecDbuFWddjmc4QFCs1biOOaLjZGn6EHRwZuTJxgRN8KjHEb6a79XRIEdH9BtbFFXVelQKQ==}
+
+  '@webaudiomodules/sdk@0.0.12':
+    resolution: {integrity: sha512-8eV+7wX8Wjrkjs3sIysq508ehS4mBEkLdwk8xinY3IXGi/zvWIfoipbWfvQ+AsaKnN3hBMGZI0AgLf1GlApBIA==}
 
   '@webgpu/types@0.1.16':
     resolution: {integrity: sha512-9E61voMP4+Rze02jlTXud++Htpjyyk8vw5Hyw9FGRrmhHQg2GqbuOfwf5Klrb8vTxc2XWI3EfO7RUHMpxTj26A==}
@@ -7016,7 +7028,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@mediapipe/tasks-vision@1.5.0': {}
+  '@mediapipe/tasks-vision@1.5.0(patch_hash=3febbea43c3f9e3f9d741ec8fdeede4bd1c782b3475f22a01008fb3df1cca57b)': {}
 
   '@modelcontextprotocol/sdk@1.32.3(supports-color@11.0.0)(zod@4.6.7)':
     dependencies:
@@ -8112,6 +8124,8 @@ snapshots:
       '@vitest/pretty-format': 5.1.2
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.1
+
+  '@webaudiomodules/sdk@0.0.12': {}
 
   '@webgpu/types@0.1.16': {}
 

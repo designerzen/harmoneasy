@@ -10,9 +10,13 @@ import { createMoogGui, destroyMoogGui } from "../../../packages/audiobus/wam/mo
 import { WAM_AUTOMATION_EVENT, WAM_MIDI_EVENT } from "../../../packages/audiobus/wam/host"
 import { formatValue } from "../../../packages/audiobus/wam/panel/controls"
 import { createOutputById } from "../../../packages/audiobus/io/output-factory"
+import OutputMoog from "../../../packages/audiobus/io/outputs/output-moog"
 import { defineGadgetStubs } from "./gadget-stubs"
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+	vi.unstubAllGlobals()
+	vi.restoreAllMocks()
+})
 
 function processor(rate = 48000, parameters: Record<string, number> = {}) {
 	let Processor: any
@@ -357,7 +361,7 @@ describe("Moog sound controls", () => {
 })
 
 describe("Moog GUI and output", () => {
-	it("initializes the synth when its controls are mounted and resumes suspended audio", async () => {
+	it("loads the synth before its controls are mounted and resumes suspended audio", async () => {
 		vi.stubGlobal("AudioWorklet", class {})
 		const gain = { gain: { value: 1 }, connect: vi.fn(), disconnect: vi.fn() }
 		const context = {
@@ -369,7 +373,6 @@ describe("Moog GUI and output", () => {
 			currentTime: 3,
 			destination: {}
 		}
-		const output = await createOutputById("moog", { audioContext: context })
 		const audioNode = {
 			connect: vi.fn(),
 			disconnect: vi.fn(),
@@ -378,8 +381,10 @@ describe("Moog GUI and output", () => {
 		}
 		const createGui = vi.fn(async () => document.createElement("section"))
 		const createPlugin = vi
-			.spyOn(output as any, "createPlugin")
+			.spyOn(OutputMoog.prototype as any, "createPlugin")
 			.mockResolvedValue({ audioNode, createGui, descriptor: { name: "Moog" } })
+		const output = await createOutputById("moog", { audioContext: context })
+		await vi.waitFor(() => expect(output.isConnected).toBe(true))
 		const gui = await output.createGui!()
 		expect(context.resume).toHaveBeenCalledOnce()
 		expect(output.isConnected).toBe(true)
@@ -499,17 +504,17 @@ describe("Moog GUI and output", () => {
 			currentTime: 3,
 			destination: {}
 		} as unknown as AudioContext
-		const output = await createOutputById("moog", { audioContext: context, mixer })
 		const audioNode = {
 			connect: vi.fn(),
 			disconnect: vi.fn(),
 			destroy: vi.fn(),
 			scheduleEvents: vi.fn()
 		}
-		vi.spyOn(output as any, "createPlugin").mockResolvedValue({
+		vi.spyOn(OutputMoog.prototype as any, "createPlugin").mockResolvedValue({
 			audioNode,
 			descriptor: { name: "Moog" }
 		})
+		const output = await createOutputById("moog", { audioContext: context, mixer })
 		await output.connect!()
 		expect(gain.connect).toHaveBeenCalledWith(mixer)
 		output.noteOn(60, 100)

@@ -48,6 +48,7 @@ export default defineConfig({
 		"**/.turbo/**",
 		"**/public/**",
 		"**/netronome/**",
+		"**/wam/dx7/**",
 		"**/wam/yoshimi/**",
 		"**/sion/sion/**",
 		"**/*.min.js",

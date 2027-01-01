@@ -970,6 +970,9 @@
       "description": "OpenRB-338 acid bass synth with a pattern sequencer and MIDI note input.",
       "url": "/webclap/plugins/open-webclap-openrb-bass.wclap.tar.gz",
       "factory": "studio.opendaw.openrb.bass",
+      "defaultParameters": {
+        "8": 0
+      },
       "features": [
         "instrument",
         "synthesizer",
