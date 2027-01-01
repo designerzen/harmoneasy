@@ -15,8 +15,9 @@ import {
 	EVENT_PRESET_LIBRARY_UPDATED,
 	EVENT_STORAGE
 } from "audiobus/events/event-constants"
-import { createPresetDetails, createAudienceSummary } from "./PresetDetails"
+import { createPresetDetails, createPresetNeeds } from "./PresetDetails"
 import { createPresetArtwork } from "./PresetArtwork"
+import { createPresetPlayer, type Playable } from "./PresetPlayer"
 import { completePresets, presetSetup } from "./preset-catalogue"
 import {
 	filterMutopiaPresets,
@@ -82,15 +83,16 @@ import {
 	type CheckboxGadget
 } from "../../libs/gadget-controls"
 
-/** Cards shown before "Show all": two rows on a shelf, more once a search has narrowed them. */
-const SHELF_LIMIT = 8,
+/** Presets shown before "Show all": a few on a shelf, more once a search has narrowed them. */
+const SHELF_LIMIT = 6,
 	RESULTS_LIMIT = 24
 const RESULTS_TITLE = "Matching presets"
-const AUDIENCE_TITLES: Record<keyof AudienceFilters, [label: string, title: string]> = {
-	players: ["Players", "How many people are playing?"],
-	ages: ["Age", "Who is it for?"],
-	devices: ["Devices", "What will you play it with?"],
-	needs: ["Access", "Access needs"]
+const MUTOPIA_TITLE = "Classical scores from the Mutopia Project"
+const AUDIENCE_TITLES: Record<keyof AudienceFilters, string> = {
+	players: "How many people are playing?",
+	ages: "Who is it for?",
+	devices: "What will you play it with?",
+	needs: "Access needs"
 }
 
 /** An accessible-gadgets button in the shape the browser uses throughout. */
@@ -184,8 +186,8 @@ export function createPresetBrowser({
 	const description = document.createElement("ui-dialog-description")
 	description.className = "sr-only"
 	description.textContent = createChain
-		? "Choose a preset for your new chain, or start with a blank chain."
-		: "Choose a preset, explore its pattern, then apply it to your chain."
+		? "Listen to presets, then choose one for your new chain, or start with a blank chain."
+		: "Listen to presets, then choose one for your chain."
 	const scroll = element("div", "preset-browser-scroll")
 	const toolbar = element("div", "preset-browser-toolbar")
 	toolbar.setAttribute("role", "search")
@@ -223,38 +225,29 @@ export function createPresetBrowser({
 	const searchField = gadgetInput("Search presets")
 	const search = searchField.control
 	search.type = "search"
-	search.placeholder = "Search presets, composers, or filenames…"
+	search.placeholder = "Search presets…"
 	search.autofocus = startup
 	// The magnifier and placeholder show the purpose, so the label is for assistive tech.
 	searchField.host.querySelector("label")!.classList.add("sr-only")
 	searchLabel.append(searchField.host)
-	const filters = element("div", "preset-filters")
-	filters.setAttribute("role", "group")
-	filters.setAttribute("aria-label", "Filters")
-	/** A popover of filters whose trigger shows how many of them are on. */
-	const filterPopover = (label: string, title: string) => {
-		const popover = gadgetPopover(label, title)
-		const count = element("span", "preset-filter-count")
-		popover.trigger.append(count)
-		filters.append(popover.host)
-		return {
-			...popover,
-			setActive(active: number) {
-				popover.trigger.toggleAttribute("data-active", active > 0)
-				count.hidden = !active
-				count.textContent = active ? String(active) : ""
-				if (active) {
-					count.append(element("span", "sr-only", " on"))
-				}
-			}
-		}
-	}
+	const filtersGadget = createDialogGadget({
+		title: "Filters",
+		className: "preset-filters-dialog",
+		closeLabel: "Close filters"
+	})
+	const filtersDialog = filtersGadget.host
+	const openFilters = action("Filters", () => openDialog(filtersDialog), "preset-filters-trigger")
+	openFilters.control.setAttribute("aria-haspopup", "dialog")
+	const filterCount = element("span", "preset-filter-count")
+	openFilters.control.append(filterCount)
+	const filterBody = element("div", "preset-filter-body")
+	const audienceFields = element("div", "preset-audience-filters")
+	filterBody.append(audienceFields)
 	const audienceGroups = Object.entries(AUDIENCE_FILTERS).map(([key, choices]) => {
 		const group = key as keyof AudienceFilters
-		const popover = filterPopover(...AUDIENCE_TITLES[group])
+		const fieldset = element("fieldset")
 		const list = element("div", "preset-choices")
-		list.setAttribute("role", "group")
-		list.setAttribute("aria-label", AUDIENCE_TITLES[group][1])
+		fieldset.append(element("legend", "", AUDIENCE_TITLES[group]), list)
 		const items = choices.map(([value, label]) => {
 			const choice = countedChoice(label, false, (checked) => {
 				if (checked) {
@@ -268,58 +261,21 @@ export function createPresetBrowser({
 			list.append(choice.host)
 			return { value: value as string, label: label as string, ...choice }
 		})
-		popover.content.append(list)
-		return { group, items, setActive: popover.setActive }
+		audienceFields.append(fieldset)
+		return { group, items }
 	})
-	const more = filterPopover("More filters", "More filters")
-	more.content.classList.add("preset-more-filters")
 	const selectFilters = element("div", "preset-select-filters")
-	more.content.append(selectFilters)
-	const makeFilter = (name: string, all: string) => {
-		const label = element("div", "preset-filter")
-		selectFilters.append(label)
-		let previous = ""
-		let gadget: ReturnType<typeof gadgetSelect> | undefined
-		return {
-			value: "",
-			populate(values: { name: string; value: string }[]) {
-				const signature = JSON.stringify(values)
-				if (signature === previous) {
-					return
-				}
-				previous = signature
-				gadget = gadgetSelect(
-					name,
-					[{ name: all, value: "" }, ...values],
-					this.value,
-					(value) => {
-						this.value = value
-						narrow()
-					}
-				)
-				label.replaceChildren(gadget.host)
-			},
-			clear() {
-				this.value = ""
-				gadget?.set("")
-			}
-		}
-	}
-	const category = makeFilter("Preset type", "All preset types")
-	const transformer = makeFilter("Transformer", "All transformers")
-	const mutopiaBar = element("div", "preset-mutopia-filters")
-	mutopiaBar.setAttribute("role", "group")
-	mutopiaBar.setAttribute("aria-label", "Mutopia Project filters")
+	filterBody.append(selectFilters)
+	const mutopiaBar = element("div", "preset-select-filters")
 	mutopiaBar.hidden = true
-	const makeMutopiaFilter = (name: string, all: string, initial = "") => {
-		const slot = element("div", "preset-mutopia-filter")
-		mutopiaBar.append(slot)
+	const makeFilter = (parent: HTMLElement, className: string, name: string, initial = "") => {
+		const slot = element("div", className)
+		parent.append(slot)
 		let previous = ""
 		let gadget: ReturnType<typeof gadgetSelect> | undefined
 		return {
 			value: initial,
-			populate(values: { name: string; value: string }[], includeAll = true) {
-				const items = includeAll ? [{ name: all, value: "" }, ...values] : values
+			populate(items: { name: string; value: string }[]) {
 				const signature = JSON.stringify(items)
 				if (signature === previous) {
 					return
@@ -327,7 +283,6 @@ export function createPresetBrowser({
 				previous = signature
 				gadget = gadgetSelect(name, items, this.value, (value) => {
 					this.value = value
-					mutopiaLimit = RESULTS_LIMIT
 					narrow()
 				})
 				slot.replaceChildren(gadget.host)
@@ -338,17 +293,20 @@ export function createPresetBrowser({
 			}
 		}
 	}
-	const mutopiaStyle = makeMutopiaFilter("Style", "All styles")
-	const mutopiaComposer = makeMutopiaFilter("Composer", "All composers")
-	const mutopiaSort = makeMutopiaFilter("Sort", "Title", "title")
-	mutopiaSort.populate(
-		[
-			{ name: "Title", value: "title" },
-			{ name: "Composer", value: "composer" },
-			{ name: "Filename", value: "file" }
-		],
-		false
-	)
+	const everything = (name: string, values: string[], label = (value: string) => value) => [
+		{ name, value: "" },
+		...values.map((value) => ({ name: label(value), value }))
+	]
+	const category = makeFilter(selectFilters, "preset-filter", "Preset type")
+	const transformer = makeFilter(selectFilters, "preset-filter", "Transformer")
+	const mutopiaStyle = makeFilter(mutopiaBar, "preset-mutopia-filter", "Style")
+	const mutopiaComposer = makeFilter(mutopiaBar, "preset-mutopia-filter", "Composer")
+	const mutopiaSort = makeFilter(mutopiaBar, "preset-mutopia-filter", "Sort by", "title")
+	mutopiaSort.populate([
+		{ name: "Title", value: "title" },
+		{ name: "Composer", value: "composer" },
+		{ name: "Filename", value: "file" }
+	])
 	const ensureMutopiaLoaded = () => {
 		if (mutopiaLoaded || mutopiaLoading || destroyed) {
 			return
@@ -383,7 +341,12 @@ export function createPresetBrowser({
 			fieldset.hidden = fieldset.dataset.group !== tagGroup
 		}
 	}
-	more.content.append(tagPicker, tagGroups)
+	const tagSection = element("section", "preset-tag-filters")
+	tagSection.append(element("h3", "", "Style and sound"), tagPicker, tagGroups)
+	filterBody.append(tagSection)
+	const filterStatus = element("p", "sr-only")
+	filterStatus.setAttribute("role", "status")
+	filtersGadget.content.append(filterBody, mutopiaBar, filterStatus)
 	let tagChoices = new Map<string, ReturnType<typeof countedChoice>>()
 	let tagSignature = ""
 	/** Rebuilt only when the library's tags change, so a choice keeps focus while filtering. */
@@ -461,33 +424,42 @@ export function createPresetBrowser({
 		},
 		"Clear search"
 	)
+	const clearAll = () => {
+		search.value = ""
+		for (const filter of [category, transformer, mutopiaStyle, mutopiaComposer, mutopiaSort]) {
+			filter.clear()
+		}
+		for (const { control } of tagChoices.values()) {
+			setGadgetChecked(control, false)
+		}
+		selectedTags.clear()
+		for (const { group, items } of audienceGroups) {
+			audienceFilters[group].clear()
+			items.forEach(({ control }) => setGadgetChecked(control, false))
+		}
+		narrow()
+	}
 	const clearFilters = action(
 		"Clear all",
 		() => {
-			search.value = ""
-			category.clear()
-			transformer.clear()
-			mutopiaStyle.clear()
-			mutopiaComposer.clear()
-			mutopiaSort.clear()
-			for (const { control } of tagChoices.values()) {
-				setGadgetChecked(control, false)
-			}
-			selectedTags.clear()
-			for (const { group, items } of audienceGroups) {
-				audienceFilters[group].clear()
-				items.forEach(({ control }) => setGadgetChecked(control, false))
-			}
-			narrow()
+			clearAll()
 			search.focus({ preventScroll: true })
 		},
 		"preset-clear-filters tertiary"
 	)
+	const showResults = action("", () => closeDialog(filtersDialog), "primary")
+	filtersGadget.addActions(action("Clear all", clearAll).host, showResults.host)
 	const activeFilters = element("div", "preset-active-filters")
 	activeFilters.setAttribute("role", "group")
 	activeFilters.setAttribute("aria-label", "Filters in use")
 	/** Each filter in use, by name, with a way to drop just that one. */
-	const filtersInUse = (tags: PresetTag[]) => [
+	const filtersInUse = (tags: PresetTag[]) =>
+		view === "mutopia"
+			? [mutopiaStyle, mutopiaComposer]
+					.filter(({ value }) => value)
+					.map((filter) => ({ label: filter.value, remove: () => filter.clear() }))
+			: presetFiltersInUse(tags)
+	const presetFiltersInUse = (tags: PresetTag[]) => [
 		...audienceGroups.flatMap(({ group, items }) =>
 			items
 				.filter(({ value }) => audienceFilters[group].has(value))
@@ -541,14 +513,20 @@ export function createPresetBrowser({
 			}),
 			clearFilters.host
 		)
-		activeFilters.hidden = !inUse.length && !search.value
+		activeFilters.hidden = !inUse.length
+		openFilters.control.toggleAttribute("data-active", inUse.length > 0)
+		filterCount.hidden = !inUse.length
+		filterCount.textContent = inUse.length ? String(inUse.length) : ""
+		if (inUse.length) {
+			filterCount.append(element("span", "sr-only", " on"))
+		}
 	}
 	const viewControl = gadgetSegmented(
 		"Presets to show",
 		[
 			{ name: "Suggested", value: "suggested" },
-			{ name: "All presets", value: "all" },
-			{ name: "Mutopia", value: "mutopia" }
+			{ name: "All", value: "all" },
+			{ name: "Classical", value: "mutopia" }
 		],
 		view,
 		(value) => {
@@ -569,11 +547,20 @@ export function createPresetBrowser({
 		closeLabel: "Close library options"
 	})
 	const tools = toolsGadget.host
-	const openTools = action("Library options", () => openDialog(tools), "preset-library-trigger")
+	const openTools = action("", () => openDialog(tools), "preset-library-trigger")
+	const menuMark = element("span", "preset-library-short", "☰")
+	menuMark.setAttribute("aria-hidden", "true")
+	openTools.control.append(element("span", "preset-library-word", "Library"), menuMark)
+	openTools.control.setAttribute("aria-label", "Library options")
+	openTools.control.title = "Library options"
 	openTools.control.setAttribute("aria-haspopup", "dialog")
-	toolbar.append(searchLabel, filters, openTools.host)
+	toolbar.append(searchLabel, openFilters.host, openTools.host)
 	if (dialog) {
-		onDialogClose(dialog, () => closeDialog(tools))
+		onDialogClose(dialog, () => {
+			player.stop()
+			closeDialog(tools)
+			closeDialog(filtersDialog)
+		})
 	}
 	const toolActions = element("div", "preset-library-actions")
 	const importFile = gadgetFile("Import JSON file", ".json,application/json", async ([file]) => {
@@ -751,7 +738,7 @@ export function createPresetBrowser({
 	const nav = element("nav")
 	nav.setAttribute("aria-label", "Presets")
 	const meta = element("div", "preset-browser-meta")
-	meta.append(viewControl.host, mutopiaBar, resultCount, activeFilters)
+	meta.append(viewControl.host, resultCount, activeFilters)
 	list.append(meta, nav)
 	const preview = element("section", "preset-preview")
 	preview.setAttribute("aria-label", "Selected preset")
@@ -769,6 +756,16 @@ export function createPresetBrowser({
 	preview.append(back.host, previewBody)
 	content.append(list, preview)
 	scroll.append(toolbar, status, content)
+	const player = createPresetPlayer({
+		manager,
+		scope: scroll,
+		onListen(id) {
+			footer.dataset.picked = ""
+			if (id !== selection) {
+				select(id)
+			}
+		}
+	})
 	/** Wide windows show list and details side by side; narrow ones show one at a time. */
 	const show = (pane: "list" | "details" | "editor") => {
 		scroll.dataset.pane = pane
@@ -799,7 +796,7 @@ export function createPresetBrowser({
 	let blank: ReturnType<typeof action> | undefined
 	if (createChain && !startup) {
 		blank = action(
-			"Create blank chain",
+			"Blank chain",
 			() =>
 				void perform(() =>
 					onApply({
@@ -815,7 +812,7 @@ export function createPresetBrowser({
 		)
 		footer.append(blank.host)
 	}
-	footer.append(applyBar)
+	footer.append(player.live, applyBar)
 	if (dialog) {
 		footer.slot = "footer"
 		surface.append(description)
@@ -825,6 +822,7 @@ export function createPresetBrowser({
 		if (!editor) {
 			show("list")
 		}
+		delete footer.dataset.picked
 		if (lazy) {
 			refresh()
 		}
@@ -851,8 +849,9 @@ export function createPresetBrowser({
 		}
 		document.body.append(dialog)
 	}
-	document.body.append(tools)
+	document.body.append(tools, filtersDialog)
 	function play(preset?: TransformerPreset, setup?: PresetSetup) {
+		player.stop()
 		return perform(() => {
 			let result: void | Promise<void>
 			if (setup) {
@@ -943,7 +942,7 @@ export function createPresetBrowser({
 			...new Set(categories.map((value) => value.replace(/^Activities · /, ""))),
 			...((!createChain || startup) && library.setups.length ? ["Setups"] : [])
 		]
-		category.populate(values.map((value) => ({ name: value, value })))
+		category.populate(everything("All preset types", values))
 		const types = [
 			...new Set([
 				...presets.flatMap((item) => item.steps.map((step) => step.type)),
@@ -957,10 +956,11 @@ export function createPresetBrowser({
 			)
 		)
 		transformer.populate(
-			types.map((type) => ({
-				name: TRANSFORMER_DEFINITIONS[type]?.name ?? type,
-				value: type
-			}))
+			everything(
+				"All transformers",
+				types,
+				(type) => TRANSFORMER_DEFINITIONS[type]?.name ?? type
+			)
 		)
 		const matches = (
 			item: {
@@ -1052,16 +1052,23 @@ export function createPresetBrowser({
 		)
 		const mutopiaOnly = view === "mutopia"
 		mutopiaBar.hidden = !mutopiaOnly
+		filterBody.hidden = mutopiaOnly
 		if (mutopiaOnly && mutopiaLoaded) {
-			const styles = [...new Set(mutopiaPresets.map((item) => item.mutopia.style))]
-				.filter(Boolean)
-				.sort((a, b) => a.localeCompare(b))
-			const composers = [...new Set(mutopiaPresets.map((item) => item.mutopia.composer))]
-				.filter(Boolean)
-				.sort((a, b) => a.localeCompare(b))
-			mutopiaStyle.populate(styles.map((style) => ({ name: style, value: style })))
+			const values = (pick: (piece: MutopiaDiscoveryPreset["mutopia"]) => string) =>
+				[...new Set(mutopiaPresets.map((item) => pick(item.mutopia)))]
+					.filter(Boolean)
+					.sort((a, b) => a.localeCompare(b))
+			mutopiaStyle.populate(
+				everything(
+					"All styles",
+					values(({ style }) => style)
+				)
+			)
 			mutopiaComposer.populate(
-				composers.map((composer) => ({ name: composer, value: composer }))
+				everything(
+					"All composers",
+					values(({ composer }) => composer)
+				)
 			)
 		}
 		const existingIds = new Set(filtered.map((item) => item.id))
@@ -1120,8 +1127,7 @@ export function createPresetBrowser({
 				).length
 			)
 		}
-		for (const { group, items, setActive } of audienceGroups) {
-			setActive(audienceFilters[group].size)
+		for (const { group, items } of audienceGroups) {
 			for (const { value, setCount } of items) {
 				const wanted = { ...audienceFilters, [group]: new Set([value]) }
 				setCount(
@@ -1130,38 +1136,45 @@ export function createPresetBrowser({
 				)
 			}
 		}
-		more.setActive(selectedTags.size + Number(!!category.value) + Number(!!transformer.value))
 		renderActiveFilters(availableTags)
-		viewControl.host.hidden = filtering && !mutopiaOnly
 		const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`
 		resultCount.textContent = mutopiaOnly
 			? mutopiaLoading
-				? "Loading Mutopia Project scores…"
-				: mutopiaError || plural(matchingMutopia.length, "Mutopia score")
+				? "Loading scores…"
+				: mutopiaError || plural(matchingMutopia.length, "score")
 			: [
 					plural(displayedPresets.length, "preset"),
 					...(setups.length ? [plural(setups.length, "setup")] : [])
 				].join(" · ")
+		showResults.control.textContent = `Show ${resultCount.textContent}`
+		filterStatus.textContent = resultCount.textContent
 		nav.replaceChildren()
 		const card = (item: DiscoveryPreset, shelf: string) => {
 			const id = cardId(item)
-			const starts = item.saved === "setup" || isWorkspacePreset(item)
-			const node = element("article", "preset-card")
-			const focusable = (control: HTMLElement, name: string) => {
-				control.dataset.focusKey = `${name} ${id}`
-				control.dataset.shelf = shelf
+			const node = element("li", "preset-card")
+			const focusable = (control: Element | null, name: string) => {
+				if (control instanceof HTMLElement) {
+					control.dataset.focusKey = `${name} ${id}`
+					control.dataset.shelf = shelf
+				}
 			}
+			const listen = player.listenButton(playable(item, id))
+			focusable(listen.querySelector("button"), "listen")
 			const inspect = element("button", "preset-card-inspect")
 			inspect.type = "button"
 			inspect.onclick = () => choose(id)
 			inspect.dataset.presetId = id
 			inspect.disabled = busy
 			inspect.setAttribute("aria-current", String(id === selection))
-			inspect.setAttribute("aria-label", `Explore ${item.name}`)
-			const artwork = createPresetArtwork({ preset: item })
-			// Cards crop the picture to a strip rather than shrinking it.
-			artwork.setAttribute("preserveAspectRatio", "xMidYMid slice")
-			inspect.append(artwork, element("span", "preset-card-title", item.name))
+			inspect.append(element("span", "preset-card-title", item.name))
+			const blurb = item.audience?.blurb || item.description
+			if (blurb) {
+				inspect.append(element("span", "preset-card-blurb", blurb))
+			}
+			const needs = createPresetNeeds(item.audience, devices)
+			if (needs) {
+				inspect.append(needs)
+			}
 			focusable(inspect, "inspect")
 			const starred = usage.favourites.includes(usageKey(item))
 			const favourite = action(
@@ -1172,99 +1185,84 @@ export function createPresetBrowser({
 			favourite.control.setAttribute("aria-label", `Favourite ${item.name}`)
 			favourite.control.setAttribute("aria-pressed", String(starred))
 			favourite.control.disabled = busy
-			favourite.host.classList.add("preset-card-favourite")
 			focusable(favourite.control, "favourite")
-			const quickPlay = action(
-				startup ? "Start" : starts ? "Play" : createChain ? "Add" : "Apply",
-				() => {
-					selection = id
-					const chosen = selected()
-					void play(chosen.preset, chosen.setup)
-				},
-				"preset-card-play"
-			)
-			quickPlay.control.setAttribute(
-				"aria-label",
-				`${quickPlay.control.textContent} ${item.name}`
-			)
-			quickPlay.control.disabled =
-				busy || !!storageError || (starts && !manager && !onChooseSetup)
-			focusable(quickPlay.control, "play")
-			const foot = element("div", "preset-card-foot")
-			foot.append(createAudienceSummary(item.audience), quickPlay.host)
-			node.append(
-				inspect,
-				favourite.host,
-				element("p", "preset-card-blurb", item.audience?.blurb || item.description),
-				foot
-			)
+			node.append(listen, inspect, favourite.host)
 			return node
 		}
-		const addSection = (title: string, items: DiscoveryPreset[]) => {
+		/** A titled list, with a button beside the title when there is more to show. */
+		const addShelf = (title: string, items: DiscoveryPreset[], more?: HTMLElement) => {
 			const section = element("section", "preset-shelf")
-			const heading = element("h3", "", title)
-			const grid = element("div", "preset-card-grid")
-			const limit = filtering ? RESULTS_LIMIT : SHELF_LIMIT
-			const visible = expandedShelves.has(title) ? items : items.slice(0, limit)
-			grid.append(...visible.map((item) => card(item, title)))
-			section.append(heading, grid)
-			if (visible.length < items.length) {
-				const showAll = action(
-					`Show all ${items.length}`,
-					() => {
-						expandedShelves.add(title)
-						render()
-						// Carry on from the first card that was hidden.
-						const shelf = [...nav.querySelectorAll(".preset-shelf")].find(
-							(node) => node.querySelector("h3")?.textContent === title
-						)
-						const cards = shelf?.querySelectorAll<HTMLElement>(".preset-card-inspect")
-						cards?.item(limit)?.focus({ preventScroll: true })
-					},
-					"preset-show-all"
-				)
-				showAll.control.setAttribute(
-					"aria-label",
-					`${showAll.control.textContent} in ${title}`
-				)
-				section.append(showAll.host)
+			const heading = element("div", "preset-shelf-heading")
+			const rows = element("ul", "preset-card-grid")
+			rows.setAttribute("role", "list")
+			heading.append(element("h3", "", title))
+			rows.append(...items.map((item) => card(item, title)))
+			section.append(heading, rows)
+			if (more) {
+				heading.append(more)
 			}
 			nav.append(section)
+			return section
+		}
+		const focusRow = (title: string, index: number) => {
+			const shelf = [...nav.querySelectorAll(".preset-shelf")].find(
+				(node) => node.querySelector("h3")?.textContent === title
+			)
+			shelf
+				?.querySelectorAll<HTMLElement>(".preset-card-inspect")
+				.item(index)
+				?.focus({ preventScroll: index > 0 })
+		}
+		const addSection = (title: string, items: DiscoveryPreset[]) => {
+			const limit = filtering ? RESULTS_LIMIT : SHELF_LIMIT
+			const expanded = expandedShelves.has(title)
+			if (items.length <= limit) {
+				addShelf(title, items)
+				return
+			}
+			const toggle = action(
+				expanded ? "Show fewer" : `Show all ${items.length}`,
+				() => {
+					if (expanded) {
+						expandedShelves.delete(title)
+					} else {
+						expandedShelves.add(title)
+					}
+					render()
+					// Carry on from the first preset that was hidden, or go back to the first of all.
+					focusRow(title, expanded ? 0 : limit)
+				},
+				"preset-show-all"
+			)
+			toggle.control.setAttribute("aria-label", `${toggle.control.textContent} in ${title}`)
+			addShelf(title, expanded ? items : items.slice(0, limit), toggle.host)
 		}
 		const addMutopiaSection = (title: string, items: MutopiaDiscoveryPreset[]) => {
-			const section = element("section", "preset-shelf")
-			const heading = element("h3", "", title)
-			const grid = element("div", "preset-card-grid")
 			const visible = items.slice(0, mutopiaLimit)
-			grid.append(...visible.map((item) => card(item, title)))
-			section.append(heading, grid)
+			const section = addShelf(title, visible)
 			if (visible.length < items.length) {
 				const showMore = action(
 					`Show more (${visible.length} of ${items.length})`,
 					() => {
 						mutopiaLimit += RESULTS_LIMIT
 						render()
+						focusRow(title, visible.length)
 					},
 					"preset-show-all"
 				)
-				showMore.control.setAttribute(
-					"aria-label",
-					`${showMore.control.textContent} in ${title}`
-				)
 				section.append(showMore.host)
 			}
-			nav.append(section)
 		}
 		if (mutopiaOnly) {
 			if (matchingMutopia.length) {
-				addMutopiaSection("Mutopia Project scores", matchingMutopia)
+				addMutopiaSection(MUTOPIA_TITLE, matchingMutopia)
 			} else if (!mutopiaLoading) {
 				nav.append(
 					element(
 						"p",
 						"preset-no-results",
 						mutopiaError ||
-							"No matching Mutopia Project scores. Try another composer, title, opus, or filename."
+							"No matching scores. Try another composer, title, opus or filename."
 					)
 				)
 			}
@@ -1273,7 +1271,7 @@ export function createPresetBrowser({
 				addSection(RESULTS_TITLE, filtered)
 			}
 			if (matchingMutopia.length) {
-				addMutopiaSection("Mutopia Project scores", matchingMutopia)
+				addMutopiaSection(MUTOPIA_TITLE, matchingMutopia)
 			}
 		} else if (view === "all") {
 			for (const name of categories) {
@@ -1301,8 +1299,26 @@ export function createPresetBrowser({
 		}
 		renderPreview(preset, setup)
 	}
-	/** Show a card's details. The list stays as it is, so its focus and position do too. */
+	/** What a row or the details need to let someone hear a preset or setup. */
+	function playable(item: DiscoveryPreset | PresetSetup, id: string): Playable {
+		const setup = library.setups.find((entry) => `setup:${entry.id}` === id)
+		return {
+			id,
+			name: item.name,
+			getSetup: () => setup ?? presetSetup(item as DiscoveryPreset)
+		}
+	}
+	/** Show a preset's details. The list stays as it is, so its focus and position do too. */
 	function choose(id: string) {
+		footer.dataset.picked = ""
+		show("details")
+		select(id)
+		// "Back" shows only when the details have replaced the list.
+		if (back.host.offsetWidth) {
+			back.control.focus()
+		}
+	}
+	function select(id: string) {
 		selection = id
 		editor = null
 		message = ""
@@ -1310,13 +1326,8 @@ export function createPresetBrowser({
 			node.setAttribute("aria-current", String(node.dataset.presetId === id))
 		}
 		const { preset, setup } = selected()
-		show("details")
 		renderPreview(preset, setup)
 		preview.scrollTop = 0
-		// "Back" shows only when the details have replaced the list.
-		if (back.host.offsetWidth) {
-			back.control.focus()
-		}
 	}
 	function renderPreview(preset?: DiscoveryPreset, setup?: PresetSetup) {
 		if (editor) {
@@ -1325,6 +1336,13 @@ export function createPresetBrowser({
 			show("details")
 		}
 		back.control.textContent = editor ? "Cancel and go back" : "Back to presets"
+		if (editor || (!preset && !setup)) {
+			player.stop()
+		}
+		// The player moves into each new set of details, which would drop its focus.
+		const focused = player.element.contains(document.activeElement)
+			? (document.activeElement as HTMLElement)
+			: null
 		previewBody.replaceChildren()
 		if (editor) {
 			const editing = editor
@@ -1383,15 +1401,18 @@ export function createPresetBrowser({
 			text.focus()
 		} else {
 			if (preset) {
-				previewBody.append(createPresetDetails(preset))
+				player.show(playable(preset, cardId(preset)), createPresetArtwork({ preset }))
+				previewBody.append(createPresetDetails(preset, player.element))
 			}
 			if (setup && !preset) {
 				const article = element("article", "preset-details")
-				article.append(
+				player.show(
+					playable(setup, `setup:${setup.id}`),
 					createPresetArtwork({
 						preset: { ...setup, steps: setup.chains.flatMap((chain) => chain.steps) }
-					}),
-					element("span", "preset-category", "Workspace setup"),
+					})
+				)
+				article.append(
 					element("h3", "", setup.name),
 					element(
 						"p",
@@ -1399,6 +1420,7 @@ export function createPresetBrowser({
 						setup.description ||
 							"A snapshot of chains, device settings and shared routing."
 					),
+					player.element,
 					element("h4", "", `${setup.chains.length} chains`)
 				)
 				const list = element("ul")
@@ -1495,6 +1517,7 @@ export function createPresetBrowser({
 				previewBody.append(manage.host)
 			}
 		}
+		focused?.focus({ preventScroll: true })
 		const nextStatus = storageError || message
 		status.hidden = !nextStatus
 		status.setAttribute("role", storageError ? "alert" : "status")
@@ -1521,9 +1544,9 @@ export function createPresetBrowser({
 				startup
 					? ""
 					: setup
-						? "Replaces every chain and its routing."
+						? "Replaces all your chains."
 						: createChain
-							? "Creates a new chain with this preset."
+							? "Adds a chain. Your others stay as they are."
 							: "Replaces transformers on this chain. Your input and instrument stay connected."
 			)
 		)
@@ -1537,11 +1560,12 @@ export function createPresetBrowser({
 				: setup
 					? "Replace workspace"
 					: createChain
-						? "Create chain"
+						? "Add chain"
 						: "Apply preset"
 		setButtonBusy(apply, busy)
 	}
 	const refresh = () => {
+		player.forget()
 		try {
 			library = readLibrary()
 			storageError = ""
@@ -1577,20 +1601,24 @@ export function createPresetBrowser({
 	return {
 		element: host,
 		open,
+		/** Silence any preset being listened to. */
+		stopListening: () => player.stop(),
 		destroy() {
 			destroyed = true
+			player.destroy()
 			window.removeEventListener(EVENT_PRESET_LIBRARY_UPDATED, onExternalRefresh)
 			window.removeEventListener(EVENT_STORAGE, onExternalRefresh)
 			window.removeEventListener(EVENT_PRESET_USAGE_CHANGED, onExternalRefresh)
 			window.removeEventListener(EVENT_GAMEPAD_CONNECTED, updateDevices)
 			window.removeEventListener(EVENT_GAMEPAD_DISCONNECTED, updateDevices)
 			navigator.mediaDevices?.removeEventListener(EVENT_DEVICE_CHANGE, updateDevices)
-			for (const gadget of [tools, dialog]) {
+			for (const gadget of [tools, filtersDialog, dialog]) {
 				if (gadget && isDialogOpen(gadget)) {
 					closeDialog(gadget)
 				}
 			}
 			tools.remove()
+			filtersDialog.remove()
 			dialog?.remove()
 			host.remove()
 		}

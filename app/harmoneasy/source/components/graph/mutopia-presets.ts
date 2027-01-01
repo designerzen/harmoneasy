@@ -2,6 +2,7 @@ import type { PresetSetup } from "audiobus/io/preset-library"
 import {
 	loadMutopiaCatalogue,
 	mutopiaDisplayName,
+	mutopiaLilyPondUrl,
 	mutopiaPieceUrl,
 	mutopiaPlayableUrl,
 	type MutopiaPiece
@@ -40,7 +41,6 @@ export function mutopiaPieceToPreset(piece: MutopiaPiece): MutopiaDiscoveryPrese
 			{
 				type: "MIDI-File-Player",
 				config: {
-					type: "MIDI-File-Player",
 					midiControlId: `mutopia-${piece.id}`,
 					enabled: true,
 					playbackMode: "step",
@@ -132,7 +132,10 @@ export function mutopiaPresetSetup(id: string): PresetSetup | undefined {
 export const isMutopiaPresetId = (id: string): boolean =>
 	id.startsWith(MUTOPIA_PRESET_PREFIX) && pieceById.has(id)
 
-/** Lazy-load all Mutopia Project scores from the bundled catalogue JSON. */
+/**
+ * Lazy-load the Mutopia Project scores from the bundled catalogue JSON. Scores kept only as a zip
+ * have nothing the app can open (their MIDI files refuse other sites), so they are left out.
+ */
 export function loadMutopiaPresets(fetcher?: typeof fetch): Promise<MutopiaDiscoveryPreset[]> {
 	if (cachedPresets && !fetcher) {
 		return Promise.resolve(cachedPresets)
@@ -141,7 +144,9 @@ export function loadMutopiaPresets(fetcher?: typeof fetch): Promise<MutopiaDisco
 		return pendingLoad
 	}
 	const run = loadMutopiaCatalogue(undefined, fetcher).then((catalogue) => {
-		const presets = catalogue.pieces.map(mutopiaPieceToPreset)
+		const presets = catalogue.pieces
+			.filter((piece) => mutopiaLilyPondUrl(piece))
+			.map(mutopiaPieceToPreset)
 		if (!fetcher) {
 			cachedPresets = presets
 		}

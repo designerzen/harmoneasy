@@ -67,6 +67,7 @@ it("lets users inspect grouped presets before applying and keeps saved presets a
 			const button = [...document.querySelectorAll("button")].find(
 				(item) =>
 					item.textContent === label ||
+					item.getAttribute("aria-label") === label ||
 					item.querySelector(".preset-card-title")?.textContent === label
 			)!
 			expect(button).toBeTruthy()
@@ -90,26 +91,13 @@ it("lets users inspect grouped presets before applying and keeps saved presets a
 	expect(onApply).toHaveBeenLastCalledWith(saved)
 })
 
-it("illustrates every preset, filters by intent and keeps Apply outside the scrolling content", () => {
+it("illustrates the chosen preset, filters by intent and keeps Apply outside the scrolling content", () => {
 	vi.stubGlobal("localStorage", { getItem: () => null })
 	host = document.createElement("div")
 	document.body.append(host)
 	const onApply = vi.fn()
 	root = createPresetBrowser({ onApply })
 	host.append(root.element)
-	expect(document.querySelectorAll("nav button svg").length).toBeGreaterThan(0)
-	const icons = [...document.querySelectorAll("nav .preset-artwork-icon")]
-	expect(icons.length).toBeGreaterThan(0)
-	expect(icons.every((icon) => icon.getAttribute("href")?.includes("/icons/"))).toBe(true)
-	const scores = [...document.querySelectorAll("nav svg")].map((svg) =>
-		[...svg.querySelectorAll("rect:not(:first-child)")]
-			.map(
-				(rect) =>
-					`${rect.getAttribute("x")}:${rect.getAttribute("y")}:${rect.getAttribute("fill")}`
-			)
-			.join("|")
-	)
-	expect(new Set(scores).size).toBeGreaterThan(1)
 	const scroll = document.querySelector(".preset-browser-scroll")!
 	const apply = applyButton()
 	expect(scroll.contains(apply)).toBe(false)
@@ -166,7 +154,9 @@ it("describes every new-chain option before selection and adds only when confirm
 	host.append(root.element)
 	const dialog = document.querySelector<HTMLElement>("ag-dialog.preset-browser")!
 	expect(host.querySelector("select")).toBeNull()
-	expect(dialog.querySelectorAll(".preset-filter ag-select")).toHaveLength(2)
+	expect(
+		document.querySelectorAll(".preset-filters-dialog .preset-filter ag-select")
+	).toHaveLength(2)
 	runUI(() => document.querySelector<HTMLButtonElement>(".preset-browse")!.click())
 	expect(isDialogOpen(dialog)).toBe(true)
 	expect(resultCount()).toBe(`${completePresets([]).length} presets`)
@@ -208,6 +198,7 @@ it("persists new presets and deletions, supports undo, and downloads the selecte
 			const button = [...document.querySelectorAll("button")].find(
 				(item) =>
 					item.textContent === label ||
+					item.getAttribute("aria-label") === label ||
 					item.querySelector(".preset-card-title")?.textContent === label
 			)!
 			expect(button).toBeTruthy()
@@ -363,7 +354,7 @@ it("keeps reset inside search and opens library management without changing the 
 	expect(reset.hidden).toBe(true)
 	expect(toolbar.querySelector(":scope > button")).toBeNull()
 	expect(toolbar.children).toHaveLength(3)
-	expect(toolbar.querySelector("ag-popover .preset-tag-groups")).toBeTruthy()
+	expect(document.querySelector(".preset-filters-dialog .preset-tag-groups")).toBeTruthy()
 	expect(
 		root.element.querySelector<HTMLElement>(".preset-browser-scroll > .preset-library-note")!
 			.hidden
@@ -414,14 +405,13 @@ it("shows situation shelves first, then remembers favourites and plays", async (
 	root = createPresetBrowser({ onApply: applied, startup: true, onChooseSetup: chosen })
 	document.body.append(root.element)
 	const shelves = () =>
-		[...document.querySelectorAll("nav .preset-shelf > h3")].map((node) => node.textContent)
+		[...document.querySelectorAll("nav .preset-shelf h3")].map((node) => node.textContent)
 	expect(shelves()).toContain("Great places to start")
 	expect(shelves()).not.toContain("Your favourites")
 	expect(shelves()).not.toContain("Play again")
 	const card = document.querySelector<HTMLElement>("nav .preset-card")!
-	expect(card.querySelector("svg")).toBeTruthy()
+	expect(card.querySelector(".preset-listen")).toBeTruthy()
 	expect(card.querySelector(".preset-card-blurb")!.textContent).toBeTruthy()
-	expect(card.querySelector(".preset-audience-summary")!.textContent).toContain("player")
 	const name = card.querySelector(".preset-card-title")!.textContent!
 	const star = card.querySelector<HTMLButtonElement>(".preset-favourite")!
 	expect(star.getAttribute("aria-pressed")).toBe("false")
@@ -430,7 +420,10 @@ it("shows situation shelves first, then remembers favourites and plays", async (
 	expect(
 		document.querySelector<HTMLButtonElement>(".preset-favourite")!.getAttribute("aria-pressed")
 	).toBe("true")
-	await runUI(async () => document.querySelector<HTMLButtonElement>(".preset-card-play")!.click())
+	await runUI(async () =>
+		document.querySelector<HTMLButtonElement>(".preset-card-inspect")!.click()
+	)
+	await runUI(async () => applyButton().click())
 	expect(chosen.mock.calls.length + applied.mock.calls.length).toBe(1)
 	expect(shelves()).toContain("Play again")
 	expect(
@@ -438,7 +431,7 @@ it("shows situation shelves first, then remembers favourites and plays", async (
 	).toBe(name)
 })
 
-it("narrows by audience chips with OR inside a group and keeps type filters under More filters", () => {
+it("narrows by audience chips with OR inside a group and keeps type filters in the same dialog", () => {
 	vi.stubGlobal("localStorage", { getItem: () => null })
 	root = createPresetBrowser({ onApply: vi.fn(), startup: true })
 	document.body.append(root.element)
@@ -450,7 +443,7 @@ it("narrows by audience chips with OR inside a group and keeps type filters unde
 		)
 	const count = () => document.querySelectorAll("nav .preset-card").length
 	expect(
-		document.querySelector(".preset-more-filters")!.querySelectorAll(".preset-filter")
+		document.querySelector(".preset-filters-dialog")!.querySelectorAll(".preset-filter")
 	).toHaveLength(2)
 	chip("devices:gamepad")
 	const gamepads = count()
@@ -521,7 +514,12 @@ it("lists saved presets and setups on a My presets shelf, newest first, with fav
 	press("Favourite My lead")
 	expect(readPresetUsage().favourites).toEqual(["saved:mine"])
 	expect(shelves()[0]).toEqual({ title: "Your favourites", cards: ["My lead"] })
-	press("Play My rig")
+	runUI(() => {
+		;[...document.querySelectorAll<HTMLButtonElement>(".preset-card-inspect")]
+			.find((row) => row.textContent === "My rig")!
+			.click()
+		applyButton().click()
+	})
 	await vi.waitFor(() => expect(readPresetUsage().playCounts).toEqual({ "setup:rig": 1 }))
 	expect(restoreWorkspace).toHaveBeenCalledTimes(1)
 	expect(shelves().find((shelf) => shelf.title === "Play again")!.cards).toEqual(["My rig"])

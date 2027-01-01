@@ -1,11 +1,14 @@
 import { element, icon } from "./dom"
 import { elementDescription, elementIcon } from "./element-icons"
-import { createPresetArtwork } from "./PresetArtwork"
 import { presetContext, presetSound } from "./preset-catalogue"
-import type { TransformerPreset } from "audiobus/io/transformer-presets"
+import type { DiscoveryPreset } from "./preset-discovery"
 import { isWorkspacePreset } from "../../services/preset-files"
 import { publishedPreset } from "../../services/preset-files"
-import type { PresetAudience } from "../../services/preset-audience"
+import {
+	missingDevices,
+	type PresetAudience,
+	type PresetDevice
+} from "../../services/preset-audience"
 
 /** Each device's symbol, which is decorative, and its name. */
 const DEVICE_LABELS: Record<string, [symbol: string, name: string]> = {
@@ -30,15 +33,18 @@ const AGE_LABELS: Record<string, string> = {
 const playersText = ({ min, max }: { min: number; max: number }) =>
 	`${min === max ? min : `${min}–${max}`} ${max === 1 ? "player" : "players"}`
 
-/** What a card needs at a glance: the players, and any device beyond the screen it must have. */
-export function createAudienceSummary(audience?: PresetAudience) {
-	const facts = audience?.players ? [playersText(audience.players)] : []
-	for (const device of new Set(audience?.requires)) {
-		if (device !== "screen") {
-			facts.push(DEVICE_LABELS[device]?.[1] ?? device)
-		}
-	}
-	return element("p", "preset-audience-summary", facts.join(" · "))
+/** What a row warns about: a group to play with, or a device that is needed but not found. */
+export function createPresetNeeds(audience: PresetAudience | undefined, devices: PresetDevice[]) {
+	const missing = missingDevices(audience, devices).map((device) =>
+		(DEVICE_LABELS[device]?.[1] ?? device).replace(/^[A-Z](?=[a-z])/, (letter) =>
+			letter.toLowerCase()
+		)
+	)
+	const facts = [
+		...((audience?.players?.min ?? 1) > 1 ? [`For ${playersText(audience!.players!)}`] : []),
+		...(missing.length ? [`Needs ${missing.join(" and ")}`] : [])
+	]
+	return facts.length ? element("span", "preset-needs", facts.join(" · ")) : undefined
 }
 
 export function createAudienceBadges(audience?: PresetAudience, includeAges = false) {
@@ -76,23 +82,22 @@ export function createAudienceBadges(audience?: PresetAudience, includeAges = fa
 	return badges
 }
 
-export function createPresetDetails(preset: TransformerPreset) {
+/** Everything about one preset, with the player that lets it be heard after its name. */
+export function createPresetDetails(preset: DiscoveryPreset, player: HTMLElement) {
 	const article = element("article", "preset-details")
-	const audience = publishedPreset(preset.id)?.page.catalogue?.audience
+	const audience = publishedPreset(preset.id)?.page.catalogue?.audience ?? preset.audience
+	const summary = audience?.blurb || preset.description
 	article.append(
-		createPresetArtwork({ preset }),
-		element(
-			"span",
-			"preset-category",
-			isWorkspacePreset(preset) ? "Starts a new setup" : "Adds to this chain"
-		),
 		element("h3", "", preset.name),
-		element("p", "", audience?.blurb || preset.description),
+		element("p", "", summary),
+		player,
 		createAudienceBadges(audience, true)
 	)
 	const details = element("div", "preset-steps")
+	if (preset.description !== summary) {
+		details.append(element("p", "", preset.description))
+	}
 	details.append(
-		element("p", "", preset.description),
 		element("h4", "", preset.category === "Guitar" ? "How to play" : "Why use it"),
 		element("p", "", preset.useCase)
 	)

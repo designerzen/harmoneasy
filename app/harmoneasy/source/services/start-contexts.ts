@@ -46,6 +46,8 @@ export function createStartContexts(
 			: "Close presets"
 		if (!host.hidden) {
 			search.focus({ preventScroll: true })
+		} else {
+			browser.stopListening()
 		}
 	}
 	toggle.addEventListener(EVENT_CLICK, togglePresets)

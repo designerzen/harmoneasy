@@ -17,15 +17,18 @@ it("combines controller and style tags, preserves toggle state and clears them w
 	const browser = createPresetBrowser({ onApply: vi.fn(), startup: true })
 	document.body.append(browser.element)
 	try {
-		const tag = (id: string) =>
-			browser.element.querySelector<HTMLElement>(`[data-tag="${id}"]`)!
+		const tag = (id: string) => document.querySelector<HTMLElement>(`[data-tag="${id}"]`)!
 		const inUse = () =>
 			[...browser.element.querySelectorAll(".preset-active-filter")].map(
 				(chip) => chip.textContent
 			)
 		expect(inUse()).toEqual([])
-		tag("inputs:leap-motion").dispatchEvent(new CustomEvent("checkedchange", { detail: { value: true } }))
-		tag("styles:pads").dispatchEvent(new CustomEvent("checkedchange", { detail: { value: true } }))
+		tag("inputs:leap-motion").dispatchEvent(
+			new CustomEvent("checkedchange", { detail: { value: true } })
+		)
+		tag("styles:pads").dispatchEvent(
+			new CustomEvent("checkedchange", { detail: { value: true } })
+		)
 		expect(inUse()).toEqual(["Leap Motion", "Pads"])
 		expect(browser.element.querySelector("nav")!.textContent).toContain("Leap Motion Aurora")
 		expect(browser.element.querySelector(".preset-details h3")!.textContent).toBe(
@@ -95,7 +98,7 @@ it("supports authored JSON tags in tag filters and search and validates their sh
 	const browser = createPresetBrowser({ onApply: vi.fn(), startup: true })
 	document.body.append(browser.element)
 	try {
-		expect(browser.element.querySelector('[data-tag="tags:space jam"]')).toBeTruthy()
+		expect(document.querySelector('[data-tag="tags:space jam"]')).toBeTruthy()
 		const search = browser.element.querySelector<HTMLInputElement>('[type="search"]')!
 		search.value = "Space jam"
 		search.dispatchEvent(new Event("input"))

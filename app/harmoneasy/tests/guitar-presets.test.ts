@@ -35,21 +35,24 @@ it("offers each guitar model on the Guitar shelf and combines model, style and i
 			expect(expanded!.textContent).toContain(preset.name)
 			expect(presetTags(preset).map((t) => t.id)).toContain("sounds:guitar")
 		}
-		expect(root.querySelector('ui-select-item[value="Guitar"]')).toBeTruthy()
+		expect(document.querySelector('ui-select-item[value="Guitar"]')).toBeTruthy()
 		expect(
-			[...root.querySelectorAll(".preset-tag-groups legend")].map((n) => n.textContent)
+			[...document.querySelectorAll(".preset-tag-groups legend")].map((n) => n.textContent)
 		).toContain("Guitar")
 		for (const model of GUITAR_MODELS) {
-			expect(root.querySelector(`[data-tag="guitar:${model.id}"]`), model.name).toBeTruthy()
+			expect(
+				document.querySelector(`[data-tag="guitar:${model.id}"]`),
+				model.name
+			).toBeTruthy()
 		}
 		for (const id of [
 			"guitar:electric",
 			"styles:harmonics",
 			"inputs:chrome-music-lab-strings"
 		]) {
-			root.querySelector(`[data-tag="${id}"]`)!.dispatchEvent(
-				new CustomEvent(EVENT_CHECKED_CHANGE, { detail: { value: true } })
-			)
+			document
+				.querySelector(`[data-tag="${id}"]`)!
+				.dispatchEvent(new CustomEvent(EVENT_CHECKED_CHANGE, { detail: { value: true } }))
 		}
 		expect(root.querySelector("nav")!.textContent).toContain("Glass Bridge")
 		expect(root.querySelector("nav")!.textContent).not.toContain("High Wire")

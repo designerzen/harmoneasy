@@ -176,12 +176,8 @@ export function saveSetup(manager: IOChainManager, name: string): PresetSetup {
 	writeLibrary(library)
 	return setup
 }
-/**
- * Replaces the workspace. Saved setups, and published presets saved as the user's own,
- * count as a play here; published presets are counted by the browser that chose them.
- * `basedOn` names the published preset the setup came from, for later saves.
- */
-export async function applySetup(manager: IOChainManager, setup: PresetSetup, basedOn?: string) {
+/** A setup, checked, as the workspace string the chain manager restores. */
+export function setupWorkspace(setup: PresetSetup): string {
 	const library = { ...structuredClone(DEFAULT_PRESET_LIBRARY), presets: [], setups: [setup] }
 	const checked = parsePresetLibrary(JSON.stringify(library)).setups[0] as SavedSetup
 	const {
@@ -203,7 +199,15 @@ export async function applySetup(manager: IOChainManager, setup: PresetSetup, ba
 			transformers: stepsConfiguration(steps)
 		}))
 	}
-	await manager.restoreWorkspace("workspace:" + compressToBase64(JSON.stringify(workspace)))
+	return "workspace:" + compressToBase64(JSON.stringify(workspace))
+}
+/**
+ * Replaces the workspace. Saved setups, and published presets saved as the user's own,
+ * count as a play here; published presets are counted by the browser that chose them.
+ * `basedOn` names the published preset the setup came from, for later saves.
+ */
+export async function applySetup(manager: IOChainManager, setup: PresetSetup, basedOn?: string) {
+	await manager.restoreWorkspace(setupWorkspace(setup))
 	workspaceOrigin = basedOn ?? (setup as SavedSetup).basedOn ?? publishedOriginId(setup.id)
 	try {
 		if (readLibrary().setups.some((item) => item.id === setup.id)) {

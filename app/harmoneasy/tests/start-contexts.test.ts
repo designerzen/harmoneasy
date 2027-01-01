@@ -254,7 +254,7 @@ it("starts saved setups directly and disables the primary action while starting"
 		mountStartContexts(dialog, onStart)
 	})
 	const saved = [...dialog.querySelectorAll<HTMLButtonElement>("nav .preset-card-inspect")].find(
-		(button) => button.textContent === setup.name
+		(button) => button.querySelector(".preset-card-title")!.textContent === setup.name
 	)!
 	await runUI(async () => {
 		saved.click()
@@ -285,15 +285,15 @@ it("combines type, tags and search filters without a genre dropdown", async () =
 	)![0]
 	const dialog = document.querySelector<HTMLElement>("#start-dialog")!
 	mountStartContexts(dialog)
-	const filters = [...dialog.querySelectorAll<HTMLElement>(".preset-filter ui-select")]
+	const filters = [...document.querySelectorAll<HTMLElement>(".preset-filter ui-select")]
 	expect(filters).toHaveLength(2)
 	expect(
-		[...dialog.querySelectorAll(".preset-filter")].some((label) =>
+		[...document.querySelectorAll(".preset-filter")].some((label) =>
 			label.textContent?.includes("All genres")
 		)
 	).toBe(false)
 	filters[0].dispatchEvent(new CustomEvent("valuechange", { detail: { value: "Genres" } }))
-	const tag = () => dialog.querySelector<HTMLElement>('[data-tag="sounds:moog"]')!
+	const tag = () => document.querySelector<HTMLElement>('[data-tag="sounds:moog"]')!
 	tag().dispatchEvent(new CustomEvent("checkedchange", { detail: { value: true } }))
 	expect(
 		[...dialog.querySelectorAll(".preset-active-filter")].map((chip) => chip.textContent)
@@ -392,7 +392,7 @@ it("hides the browser until Presets is clicked and retains session actions", asy
 	expect(dialog.querySelector(".preset-apply-button")!.textContent).toBe("Start preset")
 	expect(dialog.textContent).not.toContain("Choose this preset, then")
 	expect(dialog.querySelector(".preset-search input")).toBeTruthy()
-	expect(dialog.querySelectorAll(".preset-filter ui-select")).toHaveLength(2)
+	expect(document.querySelectorAll(".preset-filter ui-select")).toHaveLength(2)
 	const empty = dialog.querySelector<HTMLButtonElement>(".btn-start-empty")!
 	const session = dialog.querySelector<HTMLButtonElement>(".btn-continue-session")!
 	expect(empty.textContent?.trim()).toBe("Start empty")

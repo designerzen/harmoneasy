@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { loadDialogGadget } from "control-surface/dialog"
+import { setupWorkspace } from "../source/components/graph/saved-presets"
 import { createPresetBrowser } from "../source/components/graph/PresetBrowser"
 import {
 	filterMutopiaPresets,
@@ -91,6 +92,12 @@ describe("Mutopia presets and file search", () => {
 					pieces: [
 						...samplePieces,
 						{
+							...samplePieces[0],
+							slug: "zipped",
+							title: "Zipped sor-unique-etude.ly",
+							lyFile: "zipped-lys.zip"
+						},
+						{
 							id: 99999,
 							slug: "unique-mutopia-etude-99999",
 							title: "Unique Mutopia Etude",
@@ -116,9 +123,12 @@ describe("Mutopia presets and file search", () => {
 		await vi.waitFor(() =>
 			expect(document.querySelector("nav")?.textContent).toContain("Unique Mutopia Etude")
 		)
-		const card = document.querySelector<HTMLButtonElement>("nav .preset-card-play")!
-		card.click()
+		// A score that cannot be opened in the app is not offered.
+		expect(document.querySelector("nav")?.textContent).not.toContain("Zipped")
+		document.querySelector<HTMLButtonElement>("nav .preset-card-inspect")!.click()
+		document.querySelector<HTMLButtonElement>(".preset-apply-button")!.click()
 		await vi.waitFor(() => expect(onChooseSetup).toHaveBeenCalledTimes(1))
+		expect(() => setupWorkspace(onChooseSetup.mock.calls[0][0])).not.toThrow()
 		expect(onChooseSetup.mock.calls[0][0].chains[0].steps[0].config.midiFileUrl).toContain(
 			"sor-unique-etude.ly"
 		)

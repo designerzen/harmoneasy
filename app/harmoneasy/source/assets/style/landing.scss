@@ -632,6 +632,22 @@
 				padding: 0.5rem 0.75rem;
 				font-size: var(--text-sm);
 			}
+			// The main action here is starting the chosen preset, at the foot of the list.
+			.primary {
+				border-color: var(--col-line);
+				@include readable(var(--col-surface));
+			}
+			// Small screens keep only the way back, which brings the other actions with it.
+			@media (max-width: 680px) {
+				> :not(#show-start-presets) {
+					display: none;
+				}
+			}
+		}
+		@media (max-width: 680px) {
+			.start-footer {
+				display: none;
+			}
 		}
 		.start-introduction,
 		.start-showcase,

@@ -1,7 +1,7 @@
 @use "./contrast" as *;
 
-// The preset browser: a toolbar of search and filters, then the list and the chosen preset's
-// details side by side, each scrolling on its own. Small windows show one of the two at a time.
+// The preset browser: search and filters, then a list to listen through beside the chosen preset's
+// player and details, each scrolling on its own. Small windows show one of the two at a time.
 @mixin small-window {
 	@media (max-width: 54rem), (max-height: 34rem) {
 		@content;
@@ -9,8 +9,11 @@
 }
 
 .preset-browser,
-.preset-library-dialog {
+.preset-library-dialog,
+.preset-filters-dialog {
 	--preset-surface: var(--col-surface);
+	// Mixed in oklab: a grey surface has no hue, and oklch would drag the tint towards red.
+	--preset-tint: color-mix(in oklab, var(--col-accent) 16%, var(--preset-surface));
 	// Flat gadget buttons, to sit quietly beside the app's own.
 	--ag-depth: 0px;
 	isolation: isolate;
@@ -66,6 +69,17 @@
 			width: 100%;
 		}
 	}
+	ag-segmented {
+		display: block;
+		ui-segmented-control-item {
+			min-height: var(--control-height);
+			font-size: 1rem;
+			@include readable-text(var(--ag-surface-muted), var(--col-fg));
+			&[data-checked] {
+				@include readable(var(--col-accent), var(--col-on-accent));
+			}
+		}
+	}
 	@media (prefers-reduced-motion: reduce) {
 		&,
 		* {
@@ -91,11 +105,77 @@
 	}
 }
 
+.preset-filters-dialog {
+	--dialog-width: 48rem;
+	h3,
+	legend {
+		margin: 0;
+		padding: 0 0 0.25rem;
+		font-size: 1rem;
+		font-weight: 700;
+	}
+	fieldset {
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.preset-filter-body {
+		display: grid;
+		gap: 1.5rem;
+	}
+	.preset-audience-filters {
+		display: grid;
+		gap: 1.25rem 2rem;
+	}
+	.preset-choices,
+	.preset-select-filters {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+		gap: 0 0.5rem;
+	}
+	.preset-select-filters {
+		gap: 0.75rem;
+	}
+	.preset-tag-filters {
+		display: grid;
+		gap: 0.75rem;
+		min-width: 0;
+		ui-segmented-control-item {
+			padding-inline: 0.75rem;
+		}
+	}
+	.select-trigger {
+		justify-content: space-between;
+	}
+	// The whole row is the target; the box itself only shows the state.
+	.preset-choice {
+		display: block;
+		min-width: 0;
+		.choice-label {
+			gap: 0.75rem;
+			min-height: var(--control-height);
+			margin: 0;
+			padding: 0.25rem 0.5rem;
+			border-radius: var(--radius-sm);
+			font-size: 1rem;
+			line-height: 1.3;
+			&:hover {
+				background: var(--col-hover);
+			}
+		}
+	}
+	.preset-choice-count {
+		margin-inline-start: auto;
+		padding-inline-start: 0.5rem;
+		font-variant-numeric: tabular-nums;
+		@include readable-text(var(--preset-surface), var(--col-muted));
+	}
+}
+
 .preset-browser {
 	--dialog-width: 90rem;
 	--dialog-height: min(62rem, calc(100dvh - 2rem));
-	// Mixed in oklab: a grey surface has no hue, and oklch would drag the tint towards red.
-	--preset-tint: color-mix(in oklab, var(--col-accent) 16%, var(--preset-surface));
 	@include readable(var(--preset-surface));
 
 	ui-dialog-content {
@@ -168,18 +248,17 @@
 			pointer-events: none;
 		}
 	}
-	.preset-filters {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
+	// The menu symbol stands in for the word where there is no room for it.
+	.preset-library-short {
+		display: none;
+	}
+	.preset-filters-trigger[data-active] {
+		border-color: var(--col-accent);
+		@include readable(var(--preset-tint));
 	}
 	ag-popover ui-popover-trigger > button {
 		min-height: var(--control-height);
 		font-weight: 500;
-		&[data-active] {
-			border-color: var(--col-accent);
-			@include readable(var(--preset-tint));
-		}
 	}
 	.preset-filter-count {
 		min-width: 1.5rem;
@@ -196,71 +275,12 @@
 		text-align: start;
 		@include readable-text(var(--preset-surface));
 	}
-	.preset-more-filters {
-		--ag-popover-width: min(44rem, calc(100vw - 1rem));
-	}
-	.preset-select-filters {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-		gap: 0.75rem;
-	}
-	.preset-tag-groups {
-		display: grid;
-		gap: 1rem;
-		.preset-choices {
-			grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
-		}
-	}
-	.preset-tag-picker {
-		padding-top: 0.75rem;
-		border-top: 1px solid var(--col-line);
-		ui-segmented-control-item {
-			padding-inline: 0.75rem;
-		}
-	}
-	fieldset {
-		min-width: 0;
-		margin: 0;
-		padding: 0;
-		border: 0;
-	}
-	.select-trigger {
-		justify-content: space-between;
-	}
-	.preset-choices {
-		display: grid;
-		column-gap: 0.5rem;
-	}
-	// The whole row is the target; the box itself only shows the state.
-	.preset-choice {
-		display: block;
-		min-width: 0;
-		.choice-label {
-			gap: 0.75rem;
-			min-height: var(--control-height);
-			margin: 0;
-			padding: 0.25rem 0.5rem;
-			border-radius: var(--radius-sm);
-			font-size: 1rem;
-			line-height: 1.3;
-			&:hover {
-				background: var(--col-hover);
-			}
-		}
-	}
-	.preset-choice-count {
-		margin-inline-start: auto;
-		padding-inline-start: 0.5rem;
-		font-variant-numeric: tabular-nums;
-		@include readable-text(var(--preset-surface), var(--col-muted));
-	}
-
 	// ---- List and details
 	.preset-browser-content {
 		display: grid;
 		flex: 1 1 0;
 		grid-template-rows: minmax(0, 1fr);
-		grid-template-columns: minmax(0, 1fr) clamp(17rem, 30%, 26rem);
+		grid-template-columns: minmax(0, 1fr) clamp(20rem, 34%, 28rem);
 		min-height: 0;
 	}
 	.preset-list,
@@ -309,31 +329,9 @@
 		min-height: calc(var(--control-height) + 0.625rem);
 		margin-bottom: 0.75rem;
 	}
-	.preset-mutopia-filters {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: 0.5rem;
-		flex: 1 1 100%;
-		.preset-mutopia-filter {
-			min-width: 9rem;
-			flex: 1 1 9rem;
-		}
-	}
 	.preset-result-count {
 		font-variant-numeric: tabular-nums;
 		@include readable-text(var(--preset-surface), var(--col-muted));
-	}
-	ag-segmented {
-		display: block;
-		ui-segmented-control-item {
-			min-height: var(--control-height);
-			font-size: 1rem;
-			@include readable-text(var(--ag-surface-muted), var(--col-fg));
-			&[data-checked] {
-				@include readable(var(--col-accent), var(--col-on-accent));
-			}
-		}
 	}
 	.preset-active-filters {
 		display: flex;
@@ -367,10 +365,31 @@
 	.preset-shelf {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 0.75rem;
-		h3 {
-			font-size: var(--text-xl);
+		gap: 0.25rem;
+		> ag-button {
+			justify-self: center;
 		}
+	}
+	.preset-shelf-heading {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0 0.75rem;
+		min-height: var(--control-height);
+		h3 {
+			flex: 1 1 auto;
+			font-size: var(--text-xl);
+			line-height: 1.3;
+		}
+	}
+	.preset-show-all {
+		padding-inline: 0.25rem;
+		border-color: transparent;
+		background: transparent;
+		color: inherit;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
 	}
 	.preset-no-results {
 		padding-block: 2rem;
@@ -378,46 +397,56 @@
 	}
 	.preset-card-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
-		gap: 0.75rem;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+		gap: 0.25rem 0.75rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
 	.preset-card {
 		position: relative;
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 0.5rem;
 		min-width: 0;
-		border: 1px solid var(--col-line);
+		margin: 0;
+		padding: 0.5rem;
+		border: 1px solid transparent;
 		border-radius: var(--radius-md);
-		overflow: hidden;
-		@include readable(var(--preset-surface));
 		&:hover {
-			border-color: var(--col-accent);
+			border-color: var(--col-line);
 		}
 		&:has([aria-current="true"]) {
 			border-color: var(--col-accent);
-			outline: 3px solid var(--col-accent);
-			outline-offset: -3px;
+			box-shadow: inset 4px 0 0 var(--col-accent);
 			@include readable(var(--preset-tint));
 		}
-		// The ring goes round the card, since choosing any part of it chooses the card.
+		// The ring goes round the row, since any part of it chooses the preset.
 		&:has(.preset-card-inspect:focus-visible) {
 			outline: max(3px, var(--focus-ring-width, 3px)) solid var(--focus-ring);
-			outline-offset: 2px;
+			outline-offset: 1px;
+		}
+		> :not(.preset-card-inspect) {
+			position: relative;
+			z-index: 1;
 		}
 	}
 	.preset-card-inspect {
-		display: flex;
-		flex-direction: column;
-		align-items: stretch;
-		justify-content: flex-start;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		justify-content: stretch;
+		align-content: center;
 		gap: 0;
-		width: 100%;
+		min-height: var(--control-height);
 		padding: 0;
 		border: 0;
 		border-radius: 0;
 		background: transparent;
 		color: inherit;
+		font-weight: 400;
 		text-align: start;
+		white-space: normal;
 		&:is(:hover, :active):not(:disabled) {
 			background: transparent;
 			transform: none;
@@ -426,7 +455,6 @@
 			outline: none;
 			box-shadow: none;
 		}
-		// The whole card chooses it, apart from the controls laid over it.
 		&::after {
 			content: "";
 			position: absolute;
@@ -434,75 +462,110 @@
 		}
 	}
 	.preset-card-title {
-		padding: 0.625rem 0.75rem 0;
 		font-size: 1.0625rem;
 		font-weight: 700;
 		line-height: 1.3;
+		overflow-wrap: anywhere;
 	}
-	.preset-artwork {
-		display: block;
-		flex: none;
-		overflow: hidden;
-		width: 100%;
-		height: auto;
-		// The artwork is always dark, and most of its icons are black.
-		image {
-			filter: brightness(0) invert(1);
-		}
-	}
-	.preset-card .preset-artwork {
-		aspect-ratio: 2.6;
-		border-radius: 0;
-		// The favourite button sits where the full picture has its instrument badge.
-		.preset-artwork-caption,
-		.preset-artwork-badge,
-		.preset-artwork-icon {
-			display: none;
-		}
-	}
+	// The details have the whole of a description that is cut short here.
 	.preset-card-blurb {
-		padding: 0.25rem 0.75rem 0;
-		line-height: 1.4;
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		line-height: 1.35;
 	}
-	.preset-card-foot {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.25rem 0.5rem;
-		margin-top: auto;
-		padding: 0.5rem 0.75rem 0.75rem;
-	}
-	.preset-audience-summary {
-		flex: 1 1 5rem;
-		min-width: 0;
-		font-size: var(--text-md);
-		line-height: 1.3;
-	}
-	.preset-card-play,
-	.preset-favourite {
-		position: relative;
-		z-index: 1;
-	}
-	.preset-card-play {
+	.preset-needs {
 		font-weight: 600;
-	}
-	.preset-card-favourite {
-		position: absolute;
-		inset-block-start: 0.375rem;
-		inset-inline-end: 0.375rem;
+		line-height: 1.35;
 	}
 	.preset-favourite {
 		width: var(--control-height);
 		padding: 0;
+		border-color: transparent;
 		border-radius: 999px;
 		corner-shape: round;
+		background: transparent;
+		color: inherit;
 		font-size: 1.375rem;
+	}
+
+	// ---- Listening
+	.preset-listen {
+		--progress: 0;
+		position: relative;
+		justify-content: center;
+		gap: 0.5rem;
+		width: var(--control-height);
+		min-height: var(--control-height);
+		padding: 0;
+		overflow: visible;
+		border: 2px solid var(--col-accent);
+		border-radius: 999px;
+		corner-shape: round;
+		font-weight: 600;
+		@include readable(var(--preset-surface));
+		&[data-phase="playing"],
+		&[data-phase="loading"] {
+			@include readable(var(--col-accent), var(--col-on-accent));
+		}
+	}
+	.preset-listen-icon {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 1rem;
+		height: 1rem;
+	}
+	:is([data-phase="idle"], [data-phase="playing"]) > .preset-listen-icon {
+		background: currentColor;
+	}
+	[data-phase="idle"] > .preset-listen-icon {
+		// A triangle looks centred a little to the right of its box.
+		translate: 0.125rem 0;
+		clip-path: polygon(0 0, 100% 50%, 0 100%);
+	}
+	[data-phase="playing"] > .preset-listen-icon {
+		width: 0.8125rem;
+		height: 0.8125rem;
+	}
+	// How far through it is, drawn round the edge of a small button and along a wide one.
+	.preset-listen[data-phase="playing"]::after {
+		content: "";
+		display: block;
+		position: absolute;
+		inset: -6px;
+		border-radius: inherit;
+		background: conic-gradient(var(--col-fg) calc(var(--progress) * 1turn), transparent 0);
+		mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+		pointer-events: none;
+	}
+	.preset-listen-wide {
+		width: auto;
+		min-width: 7.5rem;
+		padding-inline: 1.25rem;
+		&[data-phase="playing"]::after {
+			display: none;
+		}
+	}
+	// Keeps the names in line where there is nothing to hear.
+	.preset-silent {
+		display: grid;
+		place-items: center;
+		width: var(--control-height);
+		height: var(--control-height);
+		&::before {
+			content: "";
+			width: 1rem;
+			border-top: 2px solid currentColor;
+		}
 	}
 
 	// ---- The chosen preset
 	.preset-details {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.75rem;
 		h3 {
 			font-size: var(--text-2xl);
@@ -522,19 +585,112 @@
 		li > .element-icon {
 			margin-inline-end: 0.5rem;
 		}
-		.preset-artwork {
-			border-radius: var(--radius-md);
+	}
+	.preset-player {
+		container-type: inline-size;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.75rem;
+	}
+	// The preset's picture, then the notes it plays. Always dark, like the artwork.
+	.preset-stage {
+		position: relative;
+		overflow: hidden;
+		aspect-ratio: 2.6;
+		max-height: 11rem;
+		width: 100%;
+		border-radius: var(--radius-md);
+		background: var(--key-black);
+		> * {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+		}
+		&[data-notes] > .preset-stage-idle,
+		&:not([data-notes]) > .preset-notes {
+			visibility: hidden;
 		}
 	}
-	.preset-category {
-		margin-bottom: -0.5rem;
+	.preset-artwork {
+		display: block;
+		width: 100%;
+		height: 100%;
+		// The artwork is always dark, and most of its icons are black.
+		image {
+			filter: brightness(0) invert(1);
+		}
+	}
+	.preset-notes {
+		rect {
+			fill: color-mix(in oklab, var(--col-accent) 40%, var(--key-white));
+		}
+		line {
+			stroke: var(--key-white);
+			stroke-width: 2px;
+			vector-effect: non-scaling-stroke;
+		}
+	}
+	.preset-player-controls {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 0.75rem;
+	}
+	.preset-player-status {
+		flex: 1 1 9rem;
+		line-height: 1.35;
+		&[data-error] {
+			font-weight: 600;
+		}
+	}
+	.preset-keys {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
+		gap: 2px;
+		// Fewer keys, rather than keys too narrow to press.
+		@container (max-width: 23.5rem) {
+			.preset-key:nth-child(n + 7) {
+				display: none;
+			}
+		}
+		@container (max-width: 17.5rem) {
+			.preset-key:nth-child(n + 6) {
+				display: none;
+			}
+		}
+	}
+	.preset-key {
+		align-items: flex-end;
+		justify-content: center;
+		min-width: 0;
+		height: 5rem;
+		padding: 0 0 0.5rem;
+		border: 1px solid var(--col-muted);
+		border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+		@include readable(var(--key-white), var(--key-black));
 		font-weight: 600;
+		touch-action: none;
+		user-select: none;
+		&:hover:not(:disabled) {
+			@include readable(
+				color-mix(in oklab, var(--key-black) 12%, var(--key-white)),
+				var(--key-black)
+			);
+		}
+		&[data-held] {
+			transform: none;
+			@include readable(var(--col-accent), var(--col-on-accent));
+		}
+		&:focus-visible {
+			z-index: 1;
+		}
 	}
 	.preset-steps {
 		display: grid;
 		gap: 0.25rem;
 	}
-	.preset-category,
 	.preset-hint {
 		@include readable-text(var(--preset-surface), var(--col-muted));
 	}
@@ -614,6 +770,14 @@
 	.preset-apply-button {
 		padding-inline: 1.25rem;
 	}
+	// Read out everywhere; only seen where the player, which says the same, is not on show.
+	.preset-player-live {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
 
 	@include small-window {
 		.preset-browser-content {
@@ -636,9 +800,27 @@
 		}
 		.preset-back {
 			display: block;
+			width: max-content;
 		}
-		.preset-details .preset-artwork {
-			max-width: 24rem;
+		.preset-details {
+			max-width: 40rem;
+		}
+		// Nothing to act on until something has been chosen.
+		.preset-browser-footer:not([data-picked]) {
+			.preset-apply-bar {
+				display: none;
+			}
+			&:not(:has(.preset-blank-chain)) {
+				display: none;
+			}
+		}
+		&:has([data-pane="list"]) .preset-player-live[data-error] {
+			position: static;
+			flex: 1 1 100%;
+			width: auto;
+			height: auto;
+			clip-path: none;
+			font-weight: 600;
 		}
 	}
 	@media (max-width: 30rem) {
@@ -646,15 +828,27 @@
 			gap: 0.375rem;
 			padding: 0.5rem 0.75rem;
 			button {
-				padding-inline: 0.5rem;
+				padding-inline: 0.625rem;
 			}
 		}
 		.preset-search {
-			flex-basis: 100%;
+			flex-basis: 9rem;
 		}
-		// One wrapping run of buttons, so the library button fills the filters' last row.
-		.preset-filters {
-			display: contents;
+		.preset-library-word {
+			display: none;
+		}
+		.preset-library-short {
+			display: block;
+		}
+		.preset-library-trigger {
+			min-width: var(--control-height);
+		}
+		.preset-list,
+		.preset-preview {
+			padding: 0.5rem 0.75rem 0.75rem;
+		}
+		.preset-card {
+			padding-inline: 0.375rem;
 		}
 		// The choice above, the two buttons below it side by side.
 		.preset-browser-footer {
@@ -688,14 +882,34 @@
 				overflow: visible;
 			}
 		}
+		.preset-stage {
+			max-height: 6rem;
+		}
+	}
+	// A phone on its side is short but wide, so one row of actions can stay in reach.
+	@media (min-width: 40rem) and (max-height: 26rem) {
+		ui-dialog-content::part(footer) {
+			position: sticky;
+			z-index: 2;
+			inset-block-end: 0;
+			// Covers the fraction of a pixel that could otherwise show beneath.
+			box-shadow: 0 2px 0 var(--preset-surface);
+		}
+		.preset-browser-footer {
+			padding-block: 0.375rem;
+		}
 	}
 	@media (forced-colors: active) {
 		.preset-card:has([aria-current="true"]) {
 			outline: 3px solid Highlight;
 		}
-		.preset-search::before {
+		.preset-search::before,
+		.preset-listen-icon {
 			background: ButtonText;
 			forced-color-adjust: none;
+		}
+		.preset-key[data-held] {
+			outline: 3px solid Highlight;
 		}
 	}
 }
@@ -719,6 +933,15 @@
 		> .preset-browser-scroll {
 			flex: none;
 			overflow: visible;
+		}
+	}
+	@media (min-width: 40rem) and (max-height: 26rem) {
+		> .preset-browser-footer {
+			position: sticky;
+			z-index: 2;
+			inset-block-end: 0;
+			// Covers the fraction of a pixel that could otherwise show beneath.
+			box-shadow: 0 2px 0 var(--preset-surface);
 		}
 	}
 }
