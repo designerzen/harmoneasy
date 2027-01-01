@@ -183,7 +183,7 @@
 				},
 				"inputs": ["computer-keyboard", "keyboard"],
 				"outputs": ["synth", "acid-sat", "acid-delay", "ui"],
-				"transformers": "[\"{\\\"root\\\":2,\\\"mode\\\":[0,2,3,5,7,9,10],\\\"midiControlId\\\":\\\"euclid-303-harm\\\",\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"mode\\\":\\\"replace\\\",\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"steps\\\":16,\\\"pulses\\\":7,\\\"rotation\\\":2,\\\"rate\\\":0.25,\\\"gate\\\":65,\\\"midiControlId\\\":\\\"euclid-303-gate\\\",\\\"type\\\":\\\"Euclidean-Gate\\\"}\",\"{\\\"cycleA\\\":3,\\\"cycleB\\\":5,\\\"mode\\\":\\\"union\\\",\\\"accent\\\":124,\\\"level\\\":76,\\\"midiControlId\\\":\\\"euclid-303-weave\\\",\\\"type\\\":\\\"Rhythm-Weave\\\"}\"]",
+				"transformers": "[\"{\\\"root\\\":2,\\\"mode\\\":[0,2,3,5,7,9,10],\\\"midiControlId\\\":\\\"euclid-303-harm\\\",\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"mode\\\":\\\"replace\\\",\\\"collect\\\":0,\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"limit\\\":1,\\\"priority\\\":\\\"oldest\\\",\\\"type\\\":\\\"Polyphony-Limiter\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"steps\\\":16,\\\"pulses\\\":7,\\\"rotation\\\":2,\\\"rate\\\":0.25,\\\"gate\\\":55,\\\"midiControlId\\\":\\\"euclid-303-gate\\\",\\\"type\\\":\\\"Euclidean-Gate\\\"}\",\"{\\\"cycleA\\\":3,\\\"cycleB\\\":5,\\\"mode\\\":\\\"union\\\",\\\"accent\\\":124,\\\"level\\\":76,\\\"midiControlId\\\":\\\"euclid-303-weave\\\",\\\"type\\\":\\\"Rhythm-Weave\\\"}\"]",
 				"disabledInputs": [],
 				"disabledOutputs": []
 			},

@@ -200,7 +200,7 @@
 				},
 				"inputs": ["computer-keyboard", "keyboard"],
 				"outputs": ["synth", "output-2", "output-3", "ui"],
-				"transformers": "[\"{\\\"root\\\":9,\\\"mode\\\":[0,1,3,5,7,8,10],\\\"midiControlId\\\":\\\"acid-techno-harm\\\",\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"pattern\\\":\\\"upDown\\\",\\\"rate\\\":\\\"1/16\\\",\\\"octaves\\\":2,\\\"midiControlId\\\":\\\"acid-techno-arp\\\",\\\"type\\\":\\\"Arpeggiator\\\"}\",\"{\\\"cycleA\\\":3,\\\"cycleB\\\":4,\\\"mode\\\":\\\"union\\\",\\\"accent\\\":125,\\\"level\\\":78,\\\"midiControlId\\\":\\\"acid-techno-weave\\\",\\\"type\\\":\\\"Rhythm-Weave\\\"}\",\"{\\\"duration\\\":\\\"1/32\\\",\\\"midiControlId\\\":\\\"acid-techno-gate\\\",\\\"type\\\":\\\"Note-Shortener\\\"}\"]",
+				"transformers": "[\"{\\\"root\\\":9,\\\"mode\\\":[0,1,3,5,7,8,10],\\\"midiControlId\\\":\\\"acid-techno-harm\\\",\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"pattern\\\":\\\"up-down\\\",\\\"rate\\\":\\\"1/16\\\",\\\"octaves\\\":2,\\\"repeat\\\":1,\\\"midiControlId\\\":\\\"acid-techno-arp\\\",\\\"type\\\":\\\"Arpeggiator\\\"}\",\"{\\\"cycleA\\\":3,\\\"cycleB\\\":4,\\\"mode\\\":\\\"union\\\",\\\"accent\\\":125,\\\"level\\\":78,\\\"midiControlId\\\":\\\"acid-techno-weave\\\",\\\"type\\\":\\\"Rhythm-Weave\\\"}\",\"{\\\"duration\\\":\\\"1/32\\\",\\\"midiControlId\\\":\\\"acid-techno-gate\\\",\\\"type\\\":\\\"Note-Shortener\\\"}\"]",
 				"disabledInputs": [],
 				"disabledOutputs": []
 			},

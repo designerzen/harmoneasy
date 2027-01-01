@@ -2,7 +2,7 @@
 	"format": "harmoneasy-preset",
 	"version": 1,
 	"name": "Acid Counterpoint (9 · 7 · 5)",
-	"description": "Polymetric three-register TB-303 counterpoint inspired by Electric Counterpoint, with 9-, 7-, and 5-step cycles spanning 315 steps before repeating.",
+	"description": "Polymetric three-register TB-303 counterpoint inspired by Electric Counterpoint, with 9-, 7-, and 5-step single-voice cycles spanning 315 steps before repeating.",
 	"clock": {
 		"bpm": 118,
 		"swing": 0,
@@ -41,52 +41,11 @@
 				}
 			},
 			{
-				"id": "bass-sat",
-				"direction": "output",
-				"definition": {
-					"factory": "output",
-					"type": "effect:saturator",
-					"options": {
-						"mix": 0.25,
-						"drive": 3,
-						"level": -1
-					}
-				}
-			},
-			{
 				"id": "tb303-mid",
 				"direction": "output",
 				"definition": {
 					"factory": "output",
 					"type": "tb303"
-				}
-			},
-			{
-				"id": "mid-chorus",
-				"direction": "output",
-				"definition": {
-					"factory": "output",
-					"type": "effect:chorus",
-					"options": {
-						"mix": 0.22,
-						"rate": 0.3,
-						"depth": 2,
-						"delay": 16
-					}
-				}
-			},
-			{
-				"id": "mid-delay",
-				"direction": "output",
-				"definition": {
-					"factory": "output",
-					"type": "effect:delay",
-					"options": {
-						"mix": 0.18,
-						"time": 0.381,
-						"feedback": 0.3,
-						"tone": 3400
-					}
 				}
 			},
 			{
@@ -104,24 +63,10 @@
 					"factory": "output",
 					"type": "effect:ping-pong-delay",
 					"options": {
-						"mix": 0.26,
-						"time": 0.254,
-						"feedback": 0.34,
-						"tone": 4000
-					}
-				}
-			},
-			{
-				"id": "high-reverb",
-				"direction": "output",
-				"definition": {
-					"factory": "output",
-					"type": "effect:reverb",
-					"options": {
 						"mix": 0.2,
-						"decay": 1.8,
-						"preDelay": 14,
-						"brightness": 5200
+						"time": 0.254,
+						"feedback": 0.28,
+						"tone": 3800
 					}
 				}
 			},
@@ -185,14 +130,14 @@
 									"widget": "dial"
 								}
 							],
-							"panels": ["tb303-bass", "bass-sat"]
+							"panels": ["tb303-bass"]
 						}
 					],
 					"mainSurfaceId": "bass-9-performance"
 				},
 				"inputs": ["computer-keyboard", "keyboard"],
-				"outputs": ["tb303-bass", "bass-sat", "ui"],
-				"transformers": "[\"{\\\"root\\\":2,\\\"mode\\\":[0,2,4,5,7,9,10],\\\"midiControlId\\\":\\\"cp-bass-harm\\\",\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"mode\\\":\\\"replace\\\",\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"steps\\\":9,\\\"pulses\\\":5,\\\"rotation\\\":0,\\\"rate\\\":0.25,\\\"gate\\\":70,\\\"accents\\\":1,\\\"soft\\\":65,\\\"midiControlId\\\":\\\"cp-bass-gate\\\",\\\"type\\\":\\\"Euclidean-Gate\\\"}\"]",
+				"outputs": ["tb303-bass", "ui"],
+				"transformers": "[\"{\\\"mode\\\":\\\"replace\\\",\\\"collect\\\":0,\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"limit\\\":1,\\\"priority\\\":\\\"oldest\\\",\\\"type\\\":\\\"Polyphony-Limiter\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"steps\\\":9,\\\"pulses\\\":5,\\\"rotation\\\":0,\\\"rate\\\":0.25,\\\"gate\\\":60,\\\"accents\\\":1,\\\"soft\\\":65,\\\"midiControlId\\\":\\\"cp-bass-gate\\\",\\\"type\\\":\\\"Euclidean-Gate\\\"}\",\"{\\\"root\\\":2,\\\"mode\\\":[0,2,4,5,7,9,10],\\\"midiControlId\\\":\\\"cp-bass-harm\\\",\\\"type\\\":\\\"Harmoniser\\\"}\"]",
 				"disabledInputs": [],
 				"disabledOutputs": []
 			},
@@ -208,27 +153,15 @@
 							"theme": "ice",
 							"connections": [
 								{
-									"componentId": "transformer:cp-mid-arp",
-									"controlIds": ["pattern", "rate", "octaves"]
-								},
-								{
 									"componentId": "transformer:cp-mid-gate",
 									"controlIds": ["steps", "pulses", "rotation", "accents", "gate"]
+								},
+								{
+									"componentId": "transformer:cp-mid-orbit",
+									"controlIds": ["lower", "upper", "stride"]
 								}
 							],
 							"widgets": [
-								{
-									"key": "[\"transformer:cp-mid-arp\",\"pattern\"]",
-									"widget": "select"
-								},
-								{
-									"key": "[\"transformer:cp-mid-arp\",\"rate\"]",
-									"widget": "select"
-								},
-								{
-									"key": "[\"transformer:cp-mid-arp\",\"octaves\"]",
-									"widget": "select"
-								},
 								{
 									"key": "[\"transformer:cp-mid-gate\",\"steps\"]",
 									"widget": "dial"
@@ -248,16 +181,28 @@
 								{
 									"key": "[\"transformer:cp-mid-gate\",\"gate\"]",
 									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:cp-mid-orbit\",\"lower\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:cp-mid-orbit\",\"upper\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:cp-mid-orbit\",\"stride\"]",
+									"widget": "dial"
 								}
 							],
-							"panels": ["tb303-mid", "mid-chorus", "mid-delay"]
+							"panels": ["tb303-mid"]
 						}
 					],
 					"mainSurfaceId": "mid-7-performance"
 				},
 				"inputs": ["computer-keyboard", "keyboard"],
-				"outputs": ["tb303-mid", "mid-chorus", "mid-delay"],
-				"transformers": "[\"{\\\"root\\\":2,\\\"mode\\\":[0,2,4,5,7,9,10],\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"mode\\\":\\\"replace\\\",\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"mode\\\":\\\"mixolydian\\\",\\\"root\\\":2,\\\"simultaneous\\\":3,\\\"type\\\":\\\"Chordifier\\\"}\",\"{\\\"pattern\\\":\\\"upDown\\\",\\\"rate\\\":\\\"1/16\\\",\\\"octaves\\\":1,\\\"midiControlId\\\":\\\"cp-mid-arp\\\",\\\"type\\\":\\\"Arpeggiator\\\"}\",\"{\\\"steps\\\":7,\\\"pulses\\\":5,\\\"rotation\\\":1,\\\"rate\\\":0.25,\\\"gate\\\":60,\\\"accents\\\":2,\\\"soft\\\":70,\\\"midiControlId\\\":\\\"cp-mid-gate\\\",\\\"type\\\":\\\"Euclidean-Gate\\\"}\"]",
+				"outputs": ["tb303-mid"],
+				"transformers": "[\"{\\\"mode\\\":\\\"replace\\\",\\\"collect\\\":0,\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"limit\\\":1,\\\"priority\\\":\\\"oldest\\\",\\\"type\\\":\\\"Polyphony-Limiter\\\"}\",\"{\\\"steps\\\":7,\\\"pulses\\\":5,\\\"rotation\\\":1,\\\"rate\\\":0.25,\\\"gate\\\":55,\\\"accents\\\":2,\\\"soft\\\":70,\\\"midiControlId\\\":\\\"cp-mid-gate\\\",\\\"type\\\":\\\"Euclidean-Gate\\\"}\",\"{\\\"lower\\\":50,\\\"upper\\\":74,\\\"stride\\\":7,\\\"collect\\\":0,\\\"midiControlId\\\":\\\"cp-mid-orbit\\\",\\\"type\\\":\\\"Register-Orbit\\\"}\",\"{\\\"root\\\":2,\\\"mode\\\":[0,2,4,5,7,9,10],\\\"type\\\":\\\"Harmoniser\\\"}\"]",
 				"disabledInputs": [],
 				"disabledOutputs": []
 			},
@@ -273,27 +218,15 @@
 							"theme": "ice",
 							"connections": [
 								{
-									"componentId": "transformer:cp-high-orbit",
-									"controlIds": ["lower", "upper", "stride"]
-								},
-								{
 									"componentId": "transformer:cp-high-gate",
 									"controlIds": ["steps", "pulses", "rotation", "accents", "gate"]
+								},
+								{
+									"componentId": "transformer:cp-high-orbit",
+									"controlIds": ["lower", "upper", "stride"]
 								}
 							],
 							"widgets": [
-								{
-									"key": "[\"transformer:cp-high-orbit\",\"lower\"]",
-									"widget": "dial"
-								},
-								{
-									"key": "[\"transformer:cp-high-orbit\",\"upper\"]",
-									"widget": "dial"
-								},
-								{
-									"key": "[\"transformer:cp-high-orbit\",\"stride\"]",
-									"widget": "dial"
-								},
 								{
 									"key": "[\"transformer:cp-high-gate\",\"steps\"]",
 									"widget": "dial"
@@ -313,16 +246,28 @@
 								{
 									"key": "[\"transformer:cp-high-gate\",\"gate\"]",
 									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:cp-high-orbit\",\"lower\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:cp-high-orbit\",\"upper\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:cp-high-orbit\",\"stride\"]",
+									"widget": "dial"
 								}
 							],
-							"panels": ["tb303-high", "high-delay", "high-reverb"]
+							"panels": ["tb303-high", "high-delay"]
 						}
 					],
 					"mainSurfaceId": "high-5-performance"
 				},
 				"inputs": ["computer-keyboard", "keyboard"],
-				"outputs": ["tb303-high", "high-delay", "high-reverb"],
-				"transformers": "[\"{\\\"root\\\":2,\\\"mode\\\":[0,2,4,5,7,9,10],\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"mode\\\":\\\"replace\\\",\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"distance\\\":12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"lower\\\":60,\\\"upper\\\":84,\\\"stride\\\":5,\\\"collect\\\":25,\\\"midiControlId\\\":\\\"cp-high-orbit\\\",\\\"type\\\":\\\"Register-Orbit\\\"}\",\"{\\\"steps\\\":5,\\\"pulses\\\":3,\\\"rotation\\\":0,\\\"rate\\\":0.25,\\\"gate\\\":45,\\\"accents\\\":1,\\\"soft\\\":68,\\\"midiControlId\\\":\\\"cp-high-gate\\\",\\\"type\\\":\\\"Euclidean-Gate\\\"}\"]",
+				"outputs": ["tb303-high", "high-delay"],
+				"transformers": "[\"{\\\"mode\\\":\\\"replace\\\",\\\"collect\\\":0,\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"limit\\\":1,\\\"priority\\\":\\\"oldest\\\",\\\"type\\\":\\\"Polyphony-Limiter\\\"}\",\"{\\\"distance\\\":12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"steps\\\":5,\\\"pulses\\\":3,\\\"rotation\\\":0,\\\"rate\\\":0.25,\\\"gate\\\":45,\\\"accents\\\":1,\\\"soft\\\":68,\\\"midiControlId\\\":\\\"cp-high-gate\\\",\\\"type\\\":\\\"Euclidean-Gate\\\"}\",\"{\\\"lower\\\":62,\\\"upper\\\":86,\\\"stride\\\":5,\\\"collect\\\":0,\\\"midiControlId\\\":\\\"cp-high-orbit\\\",\\\"type\\\":\\\"Register-Orbit\\\"}\",\"{\\\"root\\\":2,\\\"mode\\\":[0,2,4,5,7,9,10],\\\"type\\\":\\\"Harmoniser\\\"}\"]",
 				"disabledInputs": [],
 				"disabledOutputs": []
 			}
@@ -345,12 +290,13 @@
 		"category": "Sound explorations",
 		"kind": "workspace",
 		"order": 248,
-		"useCase": "Start transport and tap a note in D Mixolydian. Adjust each TB-303's cutoff and decay while shifting Euclidean step lengths and rotations to hear new interlocking counterlines emerge.",
+		"useCase": "Start transport and tap a note in D Mixolydian. Each TB-303 runs a clean single-voice 9-, 7-, or 5-step Euclidean cycle with Register-Orbit melodies—tweak cutoffs, step counts and rotations live.",
 		"stepSummaries": [
-			"Harmoniser — locks voices into bright D Mixolydian.",
 			"Latch — sustains the root hands-free.",
+			"Polyphony Limiter — enforces clean monophonic pulses.",
 			"Transposer — anchors the bass voice an octave down.",
-			"Euclidean Gate — interlocks 9-, 7-, and 5-step polymetric cycles."
+			"Euclidean Gate — interlocks 9-, 7-, and 5-step polymetric cycles.",
+			"Harmoniser — locks every voice into bright D Mixolydian."
 		]
 	}
 }

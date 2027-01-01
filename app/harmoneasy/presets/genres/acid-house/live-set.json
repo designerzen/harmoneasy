@@ -196,7 +196,7 @@
 				},
 				"inputs": ["computer-keyboard", "keyboard"],
 				"outputs": ["acid-bass", "acid-sat", "acid-delay"],
-				"transformers": "[\"{\\\"root\\\":9,\\\"mode\\\":[0,2,3,5,7,8,10],\\\"midiControlId\\\":\\\"ah-live-harm\\\",\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"mode\\\":\\\"aeolian\\\",\\\"root\\\":0,\\\"simultaneous\\\":3,\\\"type\\\":\\\"Chordifier\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"pattern\\\":\\\"up\\\",\\\"rate\\\":\\\"1/16\\\",\\\"octaves\\\":1,\\\"midiControlId\\\":\\\"ah-live-arp\\\",\\\"type\\\":\\\"Arpeggiator\\\"}\",\"{\\\"rising\\\":124,\\\"falling\\\":76,\\\"repeated\\\":92,\\\"leap\\\":12,\\\"gap\\\":4,\\\"type\\\":\\\"Contour-Dynamics\\\"}\",\"{\\\"duration\\\":\\\"1/32\\\",\\\"midiControlId\\\":\\\"ah-live-gate\\\",\\\"type\\\":\\\"Note-Shortener\\\"}\"]",
+				"transformers": "[\"{\\\"root\\\":9,\\\"mode\\\":[0,2,3,5,7,8,10],\\\"midiControlId\\\":\\\"ah-live-harm\\\",\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"mode\\\":\\\"aeolian\\\",\\\"root\\\":0,\\\"simultaneous\\\":3,\\\"type\\\":\\\"Chordifier\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"pattern\\\":\\\"up\\\",\\\"rate\\\":\\\"1/16\\\",\\\"octaves\\\":1,\\\"repeat\\\":1,\\\"midiControlId\\\":\\\"ah-live-arp\\\",\\\"type\\\":\\\"Arpeggiator\\\"}\",\"{\\\"rising\\\":124,\\\"falling\\\":76,\\\"repeated\\\":92,\\\"leap\\\":12,\\\"gap\\\":4,\\\"type\\\":\\\"Contour-Dynamics\\\"}\",\"{\\\"duration\\\":\\\"1/32\\\",\\\"midiControlId\\\":\\\"ah-live-gate\\\",\\\"type\\\":\\\"Note-Shortener\\\"}\"]",
 				"disabledInputs": [],
 				"disabledOutputs": []
 			},
