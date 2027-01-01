@@ -955,6 +955,13 @@
 		"url": "https://ui-sdk.dev"
 	},
 	{
+		"name": "@webaudiomodules/sdk",
+		"version": "0.0.12",
+		"authors": ["WebAudioModules Working Group"],
+		"license": "MIT",
+		"url": "https://github.com/%40webaudiomodules/sdk#readme"
+	},
+	{
 		"name": "@webgpu/types",
 		"version": "0.1.16",
 		"authors": [],
@@ -1103,7 +1110,7 @@
 	},
 	{
 		"name": "audiobus-output-808",
-		"version": "2.0.0",
+		"version": "2.1.0",
 		"authors": [],
 		"license": "AGPL-3.0-or-later",
 		"url": "https://github.com/designerzen/audiobus-output-808.git"
