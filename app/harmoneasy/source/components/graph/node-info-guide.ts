@@ -607,6 +607,12 @@ const INPUT_GUIDES: Record<string, GuideDetails> = {
 		signalFlow: "Mic Audio → Melody Notes",
 		diagram: "in-mic"
 	},
+	"song-chords": {
+		details:
+			"Recognises the chords of an audio file with ChordMini's model, on your device, and plays them on the song's beats at the project tempo.",
+		signalFlow: "Audio File → Chords",
+		diagram: "in-midi"
+	},
 	"microphone-chords": {
 		details:
 			"Listens to acoustic instruments or backing tracks via microphone to detect chords and estimate the active key.",

@@ -1072,6 +1072,20 @@
 		overflow-wrap: anywhere;
 		font-weight: 600;
 	}
+	.analysis-facts {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+		gap: 0.25rem 1rem;
+		margin: 0;
+		font-size: var(--text-sm);
+		dt {
+			font-weight: 600;
+		}
+		dd {
+			margin: 0;
+			overflow-wrap: anywhere;
+		}
+	}
 	.analysis-option {
 		padding: 0.75rem 1rem;
 		border: 1px solid var(--col-line);

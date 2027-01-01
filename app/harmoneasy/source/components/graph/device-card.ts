@@ -243,6 +243,12 @@ export const INPUT_GUIDANCE: Record<InputId, Guidance> = {
 		"Playing with your voice or an acoustic instrument through Essentia.js (AGPL-3.0).",
 		mic + " WebAssembly and audio worklets are required."
 	),
+	"song-chords": guide(
+		"Song",
+		"Find the chords of a song and play them in time.",
+		"Playing along with the harmony of a recording, or giving it new sounds.",
+		"Choose an audio file, wait for the analysis, then restart the transport."
+	),
 	"microphone-chords": guide(
 		"🎤",
 		"Follow microphone chords and estimate the current key.",

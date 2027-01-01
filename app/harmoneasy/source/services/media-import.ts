@@ -23,9 +23,10 @@ import type IOChainManager from "audiobus/io/IO-chain-manager"
 import type IOChain from "audiobus/io/IO-chain"
 import type { ArchivedPlugin } from "audiobus/importers/dropped-media"
 import type { HarmonicState } from "audiobus/io/harmony"
+import { parseProgression } from "audiobus/io/music-tools"
 import { storeWamArchive } from "./wam-archive"
 import { loadSoundFont } from "./soundfont-drop"
-import { analyseImportedLoop, type TempoControl } from "./audio-analysis-apply"
+import { analyseImportedLoop, type ChordControl, type TempoControl } from "./audio-analysis-apply"
 import { EVENT_CLICK } from "audiobus/events/event-constants"
 import { gadgetSelect } from "audiobus/io/device-controls"
 import {
@@ -141,7 +142,7 @@ export function createMediaImporter(
 			await output.destroy?.()
 			throw error
 		}
-		// Detect tempo and key beside the import: it is slow and optional, so it never fails the load.
+		// Detect tempo, key and chords beside the import: it is slow and optional, so it never fails the load.
 		const harmony = {
 			get: () => manager.harmony,
 			external: () => manager.externallyControlledHarmony,
@@ -151,7 +152,22 @@ export function createMediaImporter(
 			},
 			set: (state: HarmonicState) => manager.setHarmony(state)
 		}
-		void analyseImportedLoop({ output, chain, tempo, harmony }).catch((error) =>
+		const chords: ChordControl = {
+			addInput: async (options) => {
+				const input = await createInputById("song-chords", {
+					...manager.deviceOptions,
+					...options
+				})
+				manager.addDevice(chain, input, "input")
+			},
+			setProgression: (steps) =>
+				manager.setMusicTools({
+					...manager.musicTools,
+					progression: parseProgression(steps),
+					playSections: true
+				})
+		}
+		void analyseImportedLoop({ output, chain, tempo, harmony, chords }).catch((error) =>
 			console.warn("Audio analysis unavailable", error)
 		)
 	}

@@ -29,11 +29,15 @@ import { createMediaImporter } from "../source/services/media-import"
 
 const mocks = vi.hoisted(() => ({
 	analyse: vi.fn(),
+	chords: vi.fn(),
 	input: vi.fn(),
 	output: vi.fn()
 }))
 vi.mock("../../../packages/audiobus/analysis/essentia-client", () => ({
 	analyseAudioBuffer: mocks.analyse
+}))
+vi.mock("../../../packages/audiobus/analysis/chord-client", () => ({
+	recogniseChords: mocks.chords
 }))
 vi.mock("../../../packages/audiobus/io/input-factory", () => ({ createInputById: mocks.input }))
 vi.mock("../../../packages/audiobus/io/output-factory", () => ({
@@ -360,7 +364,9 @@ describe("analysis dialog", () => {
 		const result = askAnalysisChoices(plan())
 		await settled()
 		const dialog = document.querySelector("ui-dialog-content")!
-		expect(dialog.getAttribute("aria-labelledby")).toBe(dialog.querySelector("ui-dialog-title")!.id)
+		expect(dialog.getAttribute("aria-labelledby")).toBe(
+			dialog.querySelector("ui-dialog-title")!.id
+		)
 		expect(dialog.textContent).toContain(
 			"Detected 98 BPM (good confidence) · D minor (strength 0.72)"
 		)
@@ -495,6 +501,75 @@ describe("analysing an imported loop", () => {
 		await analyseImportedLoop({ output, chain, tempo: tempoControl(120, false) } as any, ask)
 		expect(ask).not.toHaveBeenCalled()
 		expect(output.applyAnalysis).toHaveBeenCalledWith(expect.anything(), { align: false })
+	})
+	describe("with chords", () => {
+		// D minor for two seconds, then A7, at 120 BPM from the first frame
+		const classes = Uint8Array.from({ length: 43 }, (_, i) => (i < 22 ? 28 : 135))
+		const song = () => ({
+			...target(),
+			chords: { addInput: vi.fn(async () => {}), setProgression: vi.fn() },
+			harmony: {
+				get: () => ({ root: 0, scale: 2741, chord: 145 }),
+				external: () => false,
+				sections: () => false,
+				set: vi.fn()
+			}
+		})
+		const none = { tempo: false, align: false, key: false, harmony: false }
+		beforeEach(() => {
+			mocks.chords.mockReset()
+			mocks.chords.mockResolvedValue(classes)
+			mocks.analyse.mockResolvedValue(analysis({ bpm: 120, beats: [0, 0.5, 1, 1.5, 2] }))
+		})
+
+		it("shows what was found and applies chords only when they are chosen", async () => {
+			const context = song()
+			const ask = vi.fn(async (_plan: any) => ({ ...none, chords: true, progression: true }))
+			await analyseImportedLoop(context, ask)
+			const plan = ask.mock.calls[0][0]
+			expect(plan.facts.map(({ label }: any) => label)).toEqual([
+				"Tempo",
+				"Key",
+				"Loudness",
+				"Danceability",
+				"Chords"
+			])
+			expect(plan.facts.at(-1).value).toBe("Dm · A7")
+			expect([plan.chords.checked, plan.progression.checked]).toEqual([false, false])
+			expect(context.chords.addInput).toHaveBeenCalledWith({
+				chords: [
+					{ start: 0, beats: 4, chord: 28 },
+					{ start: 4, beats: 4, chord: 135 }
+				],
+				fileName: undefined,
+				loopBeats: 0
+			})
+			expect(context.chords.setProgression.mock.calls[0][0]).toMatchObject([
+				{ name: "Dm", root: 2, key: 2, beats: 4 },
+				{ name: "A7", root: 9, key: 2, beats: 4 }
+			])
+
+			const declined = song()
+			await analyseImportedLoop(
+				declined,
+				vi.fn(async () => none)
+			)
+			expect(declined.chords.addInput).not.toHaveBeenCalled()
+			expect(declined.chords.setProgression).not.toHaveBeenCalled()
+		})
+		it("still offers tempo and key when chord recognition fails", async () => {
+			vi.spyOn(console, "warn").mockImplementation(() => {})
+			mocks.chords.mockRejectedValue(new Error("No model"))
+			const context = song()
+			const ask = vi.fn(async (_plan: any) => ({ ...none, tempo: true }))
+			await analyseImportedLoop({ ...context, tempo: tempoControl(90) }, ask)
+			expect(ask.mock.calls[0][0].chords).toBeUndefined()
+		})
+		it("explains when a file has no chords", () => {
+			const plan = planAnalysis(analysis(), { duration: 10, keyTransformers: 0, chords: [] })
+			expect(plan.chords!.reason).toMatch(/No chords/)
+			expect(plan.progression!.reason).toMatch(/No chords/)
+		})
 	})
 	it("shows analysis activity until the worker finishes, including failure", async () => {
 		let reject!: (error: Error) => void

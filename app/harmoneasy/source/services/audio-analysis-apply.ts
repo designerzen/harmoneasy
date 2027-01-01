@@ -1,4 +1,11 @@
 import { analyseAudioBuffer, type TrackAnalysis } from "audiobus/analysis/essentia-client"
+import { recogniseChords } from "audiobus/analysis/chord-client"
+import {
+	songChordName,
+	songChords,
+	songProgression,
+	type SongChord
+} from "audiobus/analysis/song-chords"
 import { gadgetCheckbox } from "audiobus/io/device-controls"
 import {
 	EVENT_CHECKED_CHANGE,
@@ -9,10 +16,12 @@ import type IOChain from "audiobus/io/IO-chain"
 import { alignLoopToBeats } from "audiobus/io/outputs/loop-alignment"
 import type OutputLoopPlayer from "audiobus/io/outputs/output-loop-player"
 import { applyKeyToTransformers, countKeyTransformers } from "audiobus/io/transformers/apply-key"
+import type { ChordStep } from "audiobus/io/music-tools"
 import { sameHarmony, type HarmonicState } from "audiobus/io/harmony"
 import { mapPitchSet } from "audiobus/tuning/pitch-class-set"
 import { announceLive, openModalDialog } from "../libs/dialog-utils"
 import { closeDialog, createDialogGadget, dialogCloser } from "control-surface/dialog"
+import { formatTakeAnalysis } from "./recording-analysis"
 
 /** Reads and sets the project tempo; setting is unavailable under an external clock. */
 export interface TempoControl {
@@ -31,11 +40,20 @@ export interface HarmonyControl {
 	set(harmony: HarmonicState): void
 }
 
+/** Where the chords found in a song can go. */
+export interface ChordControl {
+	addInput(options: { chords: SongChord[]; fileName?: string; loopBeats: number }): Promise<void>
+	/** Replaces the session progression and lets it set the shared harmony. */
+	setProgression(steps: ChordStep[]): void
+}
+
 export interface AnalysisChoices {
 	tempo: boolean
 	align: boolean
 	key: boolean
 	harmony: boolean
+	chords?: boolean
+	progression?: boolean
 }
 
 export interface AnalysisOption {
@@ -55,6 +73,11 @@ export interface AnalysisPlan {
 	align: AnalysisOption
 	key: AnalysisOption
 	harmony: AnalysisOption
+	/** Only for imports that can place chords */
+	chords?: AnalysisOption
+	progression?: AnalysisOption
+	/** Everything measured, for reading rather than applying */
+	facts: { label: string; value: string }[]
 }
 
 /** RhythmExtractor2013 reads 1 and above as at least fair. */
@@ -62,6 +85,8 @@ export const MIN_TEMPO_CONFIDENCE = 1
 /** Below this the key estimate is close to a guess, so it does not change transformers unasked. */
 export const MIN_KEY_STRENGTH = 0.5
 const ANALYSED_SECONDS = 180
+/** Chords named in the dialog before the list is cut short. */
+const NAMED_CHORDS = 16
 const MIN_PROJECT_BPM = 10
 const MAX_PROJECT_BPM = 303
 
@@ -90,6 +115,24 @@ export function describeAnalysis(analysis: TrackAnalysis): string {
 	)
 }
 
+const NO_CHORDS = "No chords were found in this audio."
+
+/** The chart written out, such as "Am · F · C · G and 12 more changes". */
+export function describeChords(chords: readonly SongChord[]): string {
+	const names = chords.slice(0, NAMED_CHORDS).map(songChordName).join(" · ")
+	const left = chords.length - NAMED_CHORDS
+	return left > 0 ? `${names} and ${left} more change${left === 1 ? "" : "s"}` : names
+}
+
+const progressionFor = (
+	chords: readonly SongChord[],
+	analysis: TrackAnalysis,
+	loopBeats?: number
+) => {
+	const { root, scale } = harmonyForKey(analysis)
+	return songProgression(chords, { root, scale }, loopBeats)
+}
+
 /** What the dialog offers, and which choices start ticked. */
 export function planAnalysis(
 	analysis: TrackAnalysis,
@@ -102,6 +145,8 @@ export function planAnalysis(
 		sourceLabel?: string
 		transformerNames?: string[]
 		chainName?: string
+		/** Chords found, or undefined where they cannot be used */
+		chords?: readonly SongChord[]
 	}
 ): AnalysisPlan {
 	const bpm = roundBpm(analysis.bpm)
@@ -134,12 +179,50 @@ export function planAnalysis(
 	} else if (sameHarmony(context.harmony.get(), harmonyForKey(analysis))) {
 		harmonyReason = `The shared harmony is already ${keyName}.`
 	}
+	const facts = formatTakeAnalysis(analysis)
+	let chordOptions: Pick<AnalysisPlan, "chords" | "progression"> = {}
+	if (context.chords) {
+		const { chords } = context
+		facts.push({
+			label: "Chords",
+			value: chords.length ? describeChords(chords) : "Not detected"
+		})
+		const steps = progressionFor(chords, analysis)
+		const wanted = chords.at(-1)
+		const complete =
+			wanted === undefined ||
+			steps.reduce((sum, step) => sum + step.beats, 0) >= wanted.start + wanted.beats
+		chordOptions = {
+			chords: {
+				label: `Add a Song Chords input with ${chords.length} chord${chords.length === 1 ? "" : "s"}`,
+				description:
+					"Plays the recognised chords through this chain, on the beat at project tempo. If the loop is aligned too, the chords repeat with it.",
+				checked: false,
+				reason: chords.length ? undefined : NO_CHORDS
+			},
+			progression: {
+				label: "Use the chords as the session progression",
+				description: `Replaces the current progression${complete ? "" : ` with the first ${steps.length} steps of the song`} and lets it set the shared key and chord while playing, repeating with the loop if that is aligned too. This affects every chain that follows shared harmony.`,
+				checked: false,
+				reason: !chords.length
+					? NO_CHORDS
+					: !context.harmony
+						? "The shared harmony is unavailable here."
+						: context.harmony.external()
+							? "The shared harmony follows an external source, so it cannot be set here."
+							: undefined
+			}
+		}
+	}
 	return {
+		facts,
+		...chordOptions,
 		summary: describeAnalysis(analysis),
 		target: `${context.fileName ?? context.sourceLabel ?? "Imported audio"}${context.chainName ? ` · Chain: ${context.chainName}` : ""}`,
 		source:
 			`Measured from ${portion}${file} by Essentia: the tempo from its beat tracker, ` +
-			"the key by matching the audio’s pitch content against major and minor key profiles.",
+			"the key by matching the audio’s pitch content against major and minor key profiles." +
+			(context.chords ? " Chords come from ChordMini’s recognition model." : ""),
 		tempo: {
 			label: `Set project tempo to ${bpm} BPM`,
 			description: `Changes the project from ${context.tempo?.get() ?? "its current tempo"} to ${bpm} BPM. All devices following the project clock use this speed.`,
@@ -178,7 +261,7 @@ let dialogCount = 0
 /** Show what was detected with the actions on offer; resolves with the choices on Apply, or undefined. */
 export async function askAnalysisChoices(
 	plan: AnalysisPlan,
-	names: (keyof AnalysisChoices)[] = ["tempo", "align", "key", "harmony"]
+	names: (keyof AnalysisChoices)[] = ["tempo", "align", "key", "harmony", "chords", "progression"]
 ): Promise<AnalysisChoices | undefined> {
 	const id = ++dialogCount
 	const {
@@ -186,7 +269,7 @@ export async function askAnalysisChoices(
 		content,
 		addActions
 	} = createDialogGadget({
-		title: "Review detected tempo & key",
+		title: plan.chords ? "Review what was found in the audio" : "Review detected tempo & key",
 		className: "analysis-dialog",
 		closeOnOutsidePress: false
 	})
@@ -204,12 +287,24 @@ export async function askAnalysisChoices(
 	const caption = document.createElement("summary")
 	caption.textContent = "How these estimates were measured"
 	details.append(caption, source)
-	content.append(target, summary, hint)
+	const facts = document.createElement("dl")
+	facts.className = "analysis-facts"
+	for (const { label, value } of plan.facts) {
+		const term = document.createElement("dt")
+		const description = document.createElement("dd")
+		term.textContent = label
+		description.textContent = value
+		facts.append(term, description)
+	}
+	content.append(target, summary, facts, hint)
 
 	const boxes: Partial<Record<keyof AnalysisChoices, { checked: boolean; disabled: boolean }>> =
 		{}
 	for (const name of names) {
 		const option = plan[name]
+		if (!option) {
+			continue
+		}
 		const row = document.createElement("section")
 		row.className = "analysis-option"
 		const { host, control } = gadgetCheckbox(option.label, option.checked)
@@ -248,7 +343,11 @@ export async function askAnalysisChoices(
 			tempo: !!boxes.tempo?.checked && !boxes.tempo.disabled,
 			align: !!boxes.align?.checked && !boxes.align.disabled,
 			key: !!boxes.key?.checked && !boxes.key.disabled,
-			harmony: !!boxes.harmony?.checked && !boxes.harmony.disabled
+			harmony: !!boxes.harmony?.checked && !boxes.harmony.disabled,
+			...(boxes.chords ? { chords: boxes.chords.checked && !boxes.chords.disabled } : {}),
+			...(boxes.progression
+				? { progression: boxes.progression.checked && !boxes.progression.disabled }
+				: {})
 		}
 		closeDialog(dialog)
 	})
@@ -303,6 +402,7 @@ export interface LoopAnalysisTarget {
 	chain: IOChain
 	tempo?: TempoControl
 	harmony?: HarmonyControl
+	chords?: ChordControl
 }
 
 /**
@@ -310,7 +410,7 @@ export interface LoopAnalysisTarget {
  * Callers run this beside the import: analysis is slow and optional, so its failures never fail a load.
  */
 export async function analyseImportedLoop(
-	{ output, chain, tempo, harmony }: LoopAnalysisTarget,
+	{ output, chain, tempo, harmony, chords: chordControl }: LoopAnalysisTarget,
 	ask: typeof askAnalysisChoices = askAnalysisChoices
 ): Promise<void> {
 	const buffer = output.audioBuffer
@@ -321,15 +421,29 @@ export async function analyseImportedLoop(
 	status.className = "audio-analysis-progress"
 	status.setAttribute("role", "status")
 	const message = document.createElement("p")
-	message.textContent = `Audio loaded: ${output.options?.fileName ?? "imported audio"}. Analysing tempo and key… You can keep working.`
+	message.textContent = `Audio loaded: ${output.options?.fileName ?? "imported audio"}. ${chordControl ? "Analysing tempo and key, and listening for chords…" : "Analysing tempo and key…"} You can keep working.`
 	const progress = document.createElement("progress")
 	progress.setAttribute("aria-label", "Analysing tempo and key")
 	status.append(message, progress)
 	document.body.append(status)
 	let analysis: TrackAnalysis
+	let classes: Uint8Array | undefined
+	const abandoned = new AbortController()
 	try {
-		analysis = await analyseAudioBuffer(buffer)
+		// Chords are an extra: without them the tempo and key are still worth offering
+		;[analysis, classes] = await Promise.all([
+			analyseAudioBuffer(buffer),
+			chordControl
+				? recogniseChords(buffer, { signal: abandoned.signal }).catch((error) => {
+						if (!abandoned.signal.aborted) {
+							console.warn("Chord recognition unavailable", error)
+						}
+						return undefined
+					})
+				: undefined
+		])
 	} finally {
+		abandoned.abort()
 		status.remove()
 	}
 	// The file may have been replaced, or the device removed, while the worker ran
@@ -337,7 +451,9 @@ export async function analyseImportedLoop(
 		return
 	}
 	output.applyAnalysis(analysis, { align: false })
+	const chords = classes && songChords(classes, analysis)
 	const plan = planAnalysis(analysis, {
+		chords,
 		tempo,
 		harmony,
 		duration: buffer.duration,
@@ -348,7 +464,8 @@ export async function analyseImportedLoop(
 			.map((transformer) => transformer.name),
 		fileName: output.options?.fileName
 	})
-	if (![plan.tempo, plan.align, plan.key, plan.harmony].some((option) => !option.reason)) {
+	const options = [plan.tempo, plan.align, plan.key, plan.harmony, plan.chords, plan.progression]
+	if (!options.some((option) => option && !option.reason)) {
 		announceLive(`${plan.summary}. ${plan.source}`)
 		return
 	}
@@ -380,6 +497,19 @@ export async function analyseImportedLoop(
 		applied.push(
 			`shared harmony ${analysis.keyName} ${analysis.scale} (detected in ${output.options?.fileName ?? "the dropped audio"})`
 		)
+	}
+	const loopBeats = choices.align ? output.options?.loopBeats : 0
+	if (choices.chords && chords?.length && chordControl && !chain.isDestroyed) {
+		await chordControl.addInput({
+			chords,
+			fileName: output.options?.fileName,
+			loopBeats
+		})
+		applied.push(`${chords.length} song chords`)
+	}
+	if (choices.progression && chords?.length && chordControl && !harmony?.external()) {
+		chordControl.setProgression(progressionFor(chords, analysis, loopBeats))
+		applied.push("session progression from the song’s chords")
 	}
 	if (applied.length) {
 		announceLive(`Applied ${applied.join(", ")}`)

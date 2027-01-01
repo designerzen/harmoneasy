@@ -76,6 +76,7 @@ const INPUT_ICONS: Partial<Record<InputId, string>> = {
 	"midi-transport-clock": "clock",
 	"music-mouse": "mouse",
 	"microphone-melody": "microphone",
+	"song-chords": "piano",
 	"microphone-chords": "microphone",
 	"microphone-timbre": "microphone",
 	"microphone-pitch": "microphone",
