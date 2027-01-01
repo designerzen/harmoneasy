@@ -15,6 +15,10 @@
 		"./element": {
 			"types": "./dist/element.d.ts",
 			"import": "./dist/element.js"
+		},
+		"./adapters/input": {
+			"types": "./dist/adapters/input.d.ts",
+			"import": "./dist/adapters/input.js"
 		}
 	},
 	"files": [

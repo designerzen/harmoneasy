@@ -3,6 +3,7 @@ import { enhanceFaceLandmarksModelPrediction } from "./prediction.js"
 import type { FaceDetector, PhotosynthFrame, PhotosynthState } from "./types.js"
 
 export interface PhotosynthOptions {
+	/** Folder holding the MediaPipe WASM files, when not using the bundled ones. */
 	wasmPath?: string
 	modelAssetPath?: string
 	delegate?: "GPU" | "CPU"
@@ -11,9 +12,16 @@ export interface PhotosynthOptions {
 	/** Override for embedding or deterministic testing. */
 	createDetector?: () => Promise<FaceDetector>
 }
-export const DEFAULT_WASM_PATH = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.0/wasm"
-export const DEFAULT_MODEL_PATH =
-	"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+/** Files from the installed MediaPipe package, which the host's bundler emits. */
+export const DEFAULT_WASM_FILES = {
+	wasmLoaderPath: new URL("@mediapipe/tasks-vision/wasm/vision_wasm_internal.js", import.meta.url)
+		.href,
+	wasmBinaryPath: new URL(
+		"@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm",
+		import.meta.url
+	).href
+}
+export const DEFAULT_MODEL_PATH = new URL("./assets/face-landmarker.task", import.meta.url).href
 
 export class PhotosynthController extends EventTarget {
 	private detector?: FaceDetector
@@ -69,9 +77,9 @@ export class PhotosynthController extends EventTarget {
 			return this.options.createDetector()
 		}
 		const { FaceLandmarker, FilesetResolver } = await import("@mediapipe/tasks-vision")
-		const files = await FilesetResolver.forVisionTasks(
-			this.options.wasmPath ?? DEFAULT_WASM_PATH
-		)
+		const files = this.options.wasmPath
+			? await FilesetResolver.forVisionTasks(this.options.wasmPath)
+			: DEFAULT_WASM_FILES
 		const create = (delegate: "GPU" | "CPU") =>
 			FaceLandmarker.createFromOptions(files, {
 				baseOptions: {
