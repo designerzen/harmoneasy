@@ -134,8 +134,8 @@ export const START_CONTEXTS: StartContext[] = [
 		id: "bass",
 		name: "Build a bass line",
 		category: "Writing",
-		description: "Turn a few notes into a short, low A minor bass part.",
-		next: "Play notes on your keyboard and adjust the tempo to suit the groove.",
+		description: "Turn a few notes into a short, low A minor TB-303 bass part.",
+		next: "Play notes on your keyboard and shape the TB-303 cutoff, resonance and accent to suit the groove.",
 		presets: ["low-minor-pulse"]
 	},
 	{
@@ -158,17 +158,11 @@ export const START_CONTEXTS: StartContext[] = [
 		id: "acid-house",
 		name: "Write acid house",
 		category: "Genres",
-		description:
-			"Play resonant TB-303 acid bass with short A minor figures at sixteenth-note spacing.",
-		next: "Play single notes around A3. Try 120–130 BPM and adjust the TB-303 cutoff, resonance and accent controls.",
+		description: "Play resonant TB-303 acid bass over a morphing TR-808 Chicago house groove.",
+		next: "Play single notes around A3 at 120–130 BPM. Sculpt the TB-303 cutoff, resonance and accent while morphing the latched TR-808 drum map.",
 		presets: ["acid-house"],
 		outputs: [
 			{ factory: "output", type: TB303 },
-			{
-				factory: "output",
-				type: DRUM_ACCOMPANIMENT,
-				options: { genre: "electronic", groove: "disco" }
-			},
 			{
 				factory: "output",
 				type: "effect:saturator",
@@ -177,7 +171,7 @@ export const START_CONTEXTS: StartContext[] = [
 			{
 				factory: "output",
 				type: "effect:delay",
-				options: { mix: 0.12, time: 0.357, feedback: 0.22, tone: 3500 }
+				options: { mix: 0.14, time: 0.357, feedback: 0.25, tone: 3500 }
 			}
 		]
 	},
@@ -185,16 +179,12 @@ export const START_CONTEXTS: StartContext[] = [
 		id: "techno",
 		name: "Write techno",
 		category: "Genres",
-		description: "Sketch a driving Moog bass motif with clipped, low A minor notes.",
-		next: "Play a repeating sixteenth-note rhythm around A3 and shape the Moog filter for a driving bass sound.",
+		description:
+			"Sketch a driving Moog bass motif over a morphing TR-808 Detroit techno groove.",
+		next: "Play a repeating sixteenth-note rhythm around A3, shape the Moog filter, and morph the latched TR-808 Detroit drum pattern.",
 		presets: ["techno-pulse"],
 		outputs: [
 			{ factory: "output", type: MOOG },
-			{
-				factory: "output",
-				type: DRUM_ACCOMPANIMENT,
-				options: { genre: "electronic", groove: "disco" }
-			},
 			{
 				factory: "output",
 				type: "effect:saturator",
@@ -204,6 +194,28 @@ export const START_CONTEXTS: StartContext[] = [
 				factory: "output",
 				type: "effect:reverb",
 				options: { mix: 0.08, decay: 0.6, preDelay: 12, brightness: 5500 }
+			}
+		]
+	},
+	{
+		id: "acid-techno",
+		name: "Write acid techno",
+		category: "Genres",
+		description:
+			"Drive a Phrygian TB-303 acid line with polymetric accents over an overdriven TR-808 warehouse beat.",
+		next: "Hold one or two notes around A3 at 135–145 BPM. Push TB-303 resonance, distortion and env mod while morphing the Rhythm-Weave accents and latched TR-808 warehouse kit.",
+		presets: ["techno-pulse"],
+		outputs: [
+			{ factory: "output", type: TB303 },
+			{
+				factory: "output",
+				type: "effect:saturator",
+				options: { mix: 0.45, drive: 8, level: -3 }
+			},
+			{
+				factory: "output",
+				type: "effect:delay",
+				options: { mix: 0.2, time: 0.326, feedback: 0.38, tone: 2800 }
 			}
 		]
 	},
@@ -353,16 +365,11 @@ export const START_CONTEXTS: StartContext[] = [
 		id: "electro",
 		name: "Write electro",
 		category: "Genres",
-		description: "Shape low Moog bass against an electro drum-machine groove.",
-		next: "Try 125 BPM and play detached bass notes. Shape the Moog filter for a sharp attack.",
+		description: "Shape low Moog bass against an authentic TR-808 electro drum machine groove.",
+		next: "Try 125 BPM and play detached bass notes. Shape the Moog filter while morphing the latched TR-808 Electro '82 beat and cowbell.",
 		presets: ["bass-register"],
 		outputs: [
 			{ factory: "output", type: MOOG },
-			{
-				factory: "output",
-				type: DRUM_ACCOMPANIMENT,
-				options: { genre: "electronic", groove: "electro" }
-			},
 			{
 				factory: "output",
 				type: "effect:saturator",
@@ -426,16 +433,12 @@ export const START_CONTEXTS: StartContext[] = [
 		id: "trap",
 		name: "Write trap",
 		category: "Genres",
-		description: "Sketch low minor Moog bass with trap kicks, snares and rapid hats.",
-		next: "Try 140 BPM and use sparse bass notes around the drum accents.",
+		description:
+			"Sketch low minor Moog bass with tuned-down TR-808 sub kicks, crisp snares and rapid hats.",
+		next: "Try 140 BPM and use sparse bass notes around the latched TR-808 trap sub kicks and rattling hi-hats.",
 		presets: ["low-minor-pulse"],
 		outputs: [
 			{ factory: "output", type: MOOG },
-			{
-				factory: "output",
-				type: DRUM_ACCOMPANIMENT,
-				options: { genre: "electronic", groove: "trap" }
-			},
 			{
 				factory: "output",
 				type: "effect:saturator",
@@ -1058,7 +1061,9 @@ export const START_CONTEXTS: StartContext[] = [
 // Reuse the published workspace's audience so the two catalogues stay in sync.
 for (const context of START_CONTEXTS) {
 	const audience = publishedPreset(`activity:${context.id}`)?.page.catalogue?.audience
-	if (audience) {context.audience = audience}
+	if (audience) {
+		context.audience = audience
+	}
 }
 
 export const START_SUGGESTIONS = [

@@ -2,7 +2,7 @@
 	"format": "harmoneasy-preset",
 	"version": 1,
 	"name": "Low Minor Pulse",
-	"description": "Short A minor notes shifted an octave down.",
+	"description": "Short A minor TB-303 notes shifted an octave down.",
 	"clock": {
 		"bpm": 110,
 		"swing": 0,
@@ -37,17 +37,7 @@
 				"direction": "output",
 				"definition": {
 					"factory": "output",
-					"type": "monotron",
-					"options": {
-						"shape": "sawtooth",
-						"volume": 0.22,
-						"cutoff": 650,
-						"resonance": 1.2,
-						"lfoDepth": 0,
-						"attack": 0.005,
-						"release": 0.12,
-						"maxPolyphony": 8
-					}
+					"type": "tb303"
 				}
 			},
 			{
@@ -88,25 +78,19 @@
 	"catalogue": {
 		"audience": {
 			"requires": [],
-			"worksWith": [
-				"computer-keyboard"
-			],
+			"worksWith": ["computer-keyboard"],
 			"players": {
 				"min": 1,
 				"max": 2
 			},
-			"ages": [
-				"child",
-				"teen",
-				"adult"
-			],
+			"ages": ["child", "teen", "adult"],
 			"access": [],
 			"difficulty": 2,
-			"blurb": "Make a low, moody tune that keeps on bouncing."
+			"blurb": "Make a low, resonant 303 bass pulse that keeps bouncing."
 		},
 		"id": "low-minor-pulse",
 		"category": "Register & layering",
-		"useCase": "Sketch a detached bass part beneath a minor-key arrangement.",
+		"useCase": "Sketch a detached TB-303 bass part beneath a minor-key arrangement.",
 		"order": 21,
 		"kind": "chain",
 		"stepSummaries": [

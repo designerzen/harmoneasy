@@ -1,0 +1,371 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Acid Techno Dual-303 + 808 Live Set",
+	"description": "A sixteen-bar warehouse acid techno rig with dual TB-303s (Euclidean sub-acid and probabilistic counter-acid) locked to an overdriven TR-808.",
+	"clock": {
+		"bpm": 138,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 16
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "layer-0",
+		"devices": [
+			{
+				"id": "sequencer",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "step-sequencer",
+					"options": {
+						"steps": [
+							57,
+							null,
+							57,
+							60,
+							null,
+							58,
+							57,
+							null,
+							57,
+							null,
+							64,
+							57,
+							58,
+							null,
+							60,
+							null
+						],
+						"velocity": 108,
+						"channel": 1,
+						"gate": 0.65
+					}
+				}
+			},
+			{
+				"id": "keyboard",
+				"direction": "input",
+				"definition": {
+					"factory": "keyboard-input"
+				}
+			},
+			{
+				"id": "acid-sub",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "tb303"
+				}
+			},
+			{
+				"id": "acid-sub-sat",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:saturator",
+					"options": {
+						"mix": 0.45,
+						"drive": 8,
+						"level": -3
+					}
+				}
+			},
+			{
+				"id": "acid-sub-delay",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:delay",
+					"options": {
+						"mix": 0.18,
+						"time": 0.326,
+						"feedback": 0.35,
+						"tone": 2800
+					}
+				}
+			},
+			{
+				"id": "acid-lead",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "tb303"
+				}
+			},
+			{
+				"id": "acid-lead-delay",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:ping-pong-delay",
+					"options": {
+						"mix": 0.28,
+						"time": 0.326,
+						"feedback": 0.42,
+						"tone": 3200
+					}
+				}
+			},
+			{
+				"id": "tr808",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "tr808",
+					"options": {
+						"volume": 0.85,
+						"accent": 0.85,
+						"masterDrive": 0.65,
+						"bdLevel": 1,
+						"bdTone": 0.8,
+						"bdDecay": 0.6,
+						"sdTone": 0.5,
+						"sdSnappy": 0.8,
+						"cpLevel": 0.9,
+						"ohDecay": 0.35,
+						"stereoSpread": 0.25,
+						"channel": 10
+					}
+				}
+			},
+			{
+				"id": "drum-bus",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:drum-bus",
+					"options": {
+						"threshold": -15,
+						"ratio": 4,
+						"knee": 10,
+						"attack": 0.008,
+						"release": 0.12,
+						"limitThreshold": -2,
+						"limitRelease": 0.08
+					}
+				}
+			},
+			{
+				"id": "drum-reverb",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:reverb",
+					"options": {
+						"mix": 0.1,
+						"decay": 0.75,
+						"preDelay": 12,
+						"brightness": 4800
+					}
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "layer-0",
+				"options": {
+					"name": "TB-303 Sub-Acid",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "layer-0-performance",
+							"name": "TB-303 Sub-Acid controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:at-sub-harm",
+									"controlIds": ["root", "mode"]
+								},
+								{
+									"componentId": "transformer:at-sub-weave",
+									"controlIds": ["cycleA", "cycleB"]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:at-sub-harm\",\"root\"]",
+									"widget": "select"
+								},
+								{
+									"key": "[\"transformer:at-sub-harm\",\"mode\"]",
+									"widget": "select"
+								},
+								{
+									"key": "[\"transformer:at-sub-weave\",\"cycleA\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:at-sub-weave\",\"cycleB\"]",
+									"widget": "dial"
+								}
+							],
+							"panels": ["acid-sub", "acid-sub-sat", "acid-sub-delay"]
+						}
+					],
+					"mainSurfaceId": "layer-0-performance"
+				},
+				"inputs": ["sequencer", "keyboard"],
+				"outputs": ["acid-sub", "acid-sub-sat", "acid-sub-delay"],
+				"transformers": "[\"{\\\"root\\\":9,\\\"mode\\\":[0,1,3,5,7,8,10],\\\"midiControlId\\\":\\\"at-sub-harm\\\",\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"cycleA\\\":3,\\\"cycleB\\\":4,\\\"mode\\\":\\\"union\\\",\\\"accent\\\":126,\\\"level\\\":78,\\\"midiControlId\\\":\\\"at-sub-weave\\\",\\\"type\\\":\\\"Rhythm-Weave\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			},
+			{
+				"id": "layer-1",
+				"options": {
+					"name": "TB-303 Counter-Acid",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "layer-1-performance",
+							"name": "TB-303 Counter-Acid controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:at-lead-prob",
+									"controlIds": ["chance", "seed"]
+								},
+								{
+									"componentId": "transformer:at-lead-orbit",
+									"controlIds": ["lower", "upper", "stride"]
+								},
+								{
+									"componentId": "transformer:at-lead-gate",
+									"controlIds": ["duration"]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:at-lead-prob\",\"chance\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:at-lead-prob\",\"seed\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:at-lead-orbit\",\"lower\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:at-lead-orbit\",\"upper\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:at-lead-orbit\",\"stride\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:at-lead-gate\",\"duration\"]",
+									"widget": "select"
+								}
+							],
+							"panels": ["acid-lead", "acid-lead-delay"]
+						}
+					],
+					"mainSurfaceId": "layer-1-performance"
+				},
+				"inputs": ["sequencer", "keyboard"],
+				"outputs": ["acid-lead", "acid-lead-delay"],
+				"transformers": "[\"{\\\"root\\\":9,\\\"mode\\\":[0,1,3,5,7,8,10],\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"chance\\\":65,\\\"seed\\\":11,\\\"midiControlId\\\":\\\"at-lead-prob\\\",\\\"type\\\":\\\"Probability-Gate\\\"}\",\"{\\\"lower\\\":48,\\\"upper\\\":84,\\\"stride\\\":7,\\\"collect\\\":25,\\\"midiControlId\\\":\\\"at-lead-orbit\\\",\\\"type\\\":\\\"Register-Orbit\\\"}\",\"{\\\"duration\\\":\\\"1/32\\\",\\\"midiControlId\\\":\\\"at-lead-gate\\\",\\\"type\\\":\\\"Note-Shortener\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			},
+			{
+				"id": "layer-2",
+				"options": {
+					"name": "TR-808 Warehouse Drums",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "layer-2-performance",
+							"name": "TR-808 Warehouse Drums controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:at-drums-topo",
+									"controlIds": [
+										"mapX",
+										"mapY",
+										"kickDensity",
+										"snareDensity",
+										"hatDensity",
+										"chaos",
+										"rate"
+									]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:at-drums-topo\",\"mapX\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:at-drums-topo\",\"mapY\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:at-drums-topo\",\"kickDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:at-drums-topo\",\"snareDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:at-drums-topo\",\"hatDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:at-drums-topo\",\"chaos\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:at-drums-topo\",\"rate\"]",
+									"widget": "select"
+								}
+							],
+							"panels": ["tr808"]
+						}
+					],
+					"mainSurfaceId": "layer-2-performance"
+				},
+				"inputs": ["sequencer", "keyboard"],
+				"outputs": ["tr808", "drum-bus", "drum-reverb"],
+				"transformers": "[\"{\\\"mode\\\":\\\"replace\\\",\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"mapX\\\":95,\\\"mapY\\\":5,\\\"kickDensity\\\":90,\\\"snareDensity\\\":55,\\\"hatDensity\\\":85,\\\"chaos\\\":20,\\\"rate\\\":0.25,\\\"soft\\\":70,\\\"kick\\\":36,\\\"snare\\\":38,\\\"hat\\\":42,\\\"channel\\\":10,\\\"seed\\\":13,\\\"midiControlId\\\":\\\"at-drums-topo\\\",\\\"type\\\":\\\"Topographic-Drums\\\"}\",\"{\\\"mapping\\\":\\\"36:36; 38:38+39; 42:42\\\",\\\"unmatched\\\":\\\"pass\\\",\\\"type\\\":\\\"Note-Mapper\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": ["computer-keyboard"],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": ["teen", "adult"],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Run two TB-303s and an overdriven TR-808 in a live warehouse set."
+		},
+		"id": "acid-techno-live",
+		"category": "Genres",
+		"useCase": "Press Play to launch the pre-programmed 16-step acid sequence across both TB-303s and the latched TR-808. Tweak filters, probability, register orbit and drum map densities live.",
+		"order": 25,
+		"kind": "workspace",
+		"stepSummaries": [
+			"Harmoniser — locks sequence into A Phrygian.",
+			"Transposer — drops sub-acid down one octave.",
+			"Rhythm Weave — fires 3-against-4 accents on the primary TB-303."
+		]
+	}
+}

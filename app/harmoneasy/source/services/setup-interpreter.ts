@@ -433,6 +433,7 @@ const RULES: Rule[] = [
 	),
 
 	// Styles of music. Contexts without a phrase here are matched by their name.
+	rule(["acid techno", "303 techno", "hard acid"], { contexts: { "acid-techno": 4 } }),
 	rule(
 		[
 			"acid",

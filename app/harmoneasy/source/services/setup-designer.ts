@@ -266,7 +266,13 @@ export function designSetup(value: WizardAnswers): { setup: PresetSetup; instruc
 			"Play the imported piece through your new pattern, capture a take, then use Export to save it."
 		)
 	}
-	if (setup.devices.some((device) => device.definition.type === "drum-accompaniment")) {
+	if (
+		setup.devices.some(
+			(device) =>
+				device.definition.type === "drum-accompaniment" ||
+				device.definition.type === "tr808"
+		)
+	) {
 		instructions.push("Press Play in the transport controls to start the drums.")
 	}
 	return { setup, instructions }

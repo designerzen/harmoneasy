@@ -232,9 +232,6 @@ it("persists new presets and deletions, supports undo, and downloads the selecte
 
 it.each([
 	["Write drum and bass", "moog", "breaks", "amen"],
-	["Write techno", "moog", "electronic", "disco"],
-	["Techno Pulse", "moog", "electronic", "disco"],
-	["Acid House", "tb303", "electronic", "disco"],
 	["Dub Stabs", "webclap:com.plinken.organ", "reggae", "reggae"],
 	["Disco Keys", "webclap:com.plinken.piano", "electronic", "disco"]
 ])("creates %s with the intended instrument and drums", async (name, instrument, genre, groove) => {

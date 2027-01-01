@@ -51,7 +51,10 @@ it("loads every Write genre with connected effects and supported parameter value
 				(effect) => `effect:${effect.id}` === device.definition.type
 			)!
 			expect(effect, context.name).toBeDefined()
-			expect(setup.chains[0].outputs).toContain(device.id)
+			expect(
+				setup.chains.some((chain) => chain.outputs.includes(device.id)),
+				`${context.name}: ${device.id}`
+			).toBe(true)
 			for (const [id, value] of Object.entries(device.definition.options!)) {
 				if (id === "mix") {
 					expect(value).toBeGreaterThan(0)
@@ -208,21 +211,33 @@ it("covers the percussion genres with valid grooves and connected sound outputs"
 	)) {
 		const setup = createContextSetup(context)
 		const drums = setup.devices.find(
-			(device) => device.definition.type === "drum-accompaniment"
+			(device) =>
+				device.definition.type === "drum-accompaniment" ||
+				device.definition.type === "tr808"
 		)!
 		expect(drums, context.name).toBeDefined()
-		const { genre, groove } = drums.definition.options!
-		expect(
-			DRUM_GENRES[genre as keyof typeof DRUM_GENRES].grooves as readonly string[]
-		).toContain(groove)
-		expect(DRUM_GROOVES[groove]).toBeDefined()
-		expect(setup.chains[0].outputs).toContain(drums.id)
-		if (genre !== "percussion") {
+		if (drums.definition.type === "drum-accompaniment") {
+			const { genre, groove } = drums.definition.options!
+			expect(
+				DRUM_GENRES[genre as keyof typeof DRUM_GENRES].grooves as readonly string[]
+			).toContain(groove)
+			expect(DRUM_GROOVES[groove]).toBeDefined()
+			expect(setup.chains[0].outputs).toContain(drums.id)
+			if (genre !== "percussion") {
+				expect(
+					setup.devices.some((device) => device.id === "synth" && device.id !== drums.id)
+				).toBe(true)
+			}
+			covered.add(genre)
+		} else {
+			expect(
+				setup.chains.some((chain) => chain.outputs.includes(drums.id)),
+				context.name
+			).toBe(true)
 			expect(
 				setup.devices.some((device) => device.id === "synth" && device.id !== drums.id)
 			).toBe(true)
 		}
-		covered.add(genre)
 	}
 	expect([...covered].sort()).toEqual(
 		Object.keys(DRUM_GENRES)
@@ -312,11 +327,12 @@ it("combines type, tags and search filters without a genre dropdown", async () =
 	)
 })
 it("starts each genre with its sound output and independent settings", () => {
-	for (const [id, type] of [
-		["acid-house", "tb303"],
-		["techno", "moog"],
-		["dub", "webclap:com.plinken.organ"],
-		["disco", "webclap:com.plinken.piano"]
+	for (const [id, type, drumType] of [
+		["acid-house", "tb303", "tr808"],
+		["acid-techno", "tb303", "tr808"],
+		["techno", "moog", "tr808"],
+		["dub", "webclap:com.plinken.organ", "drum-accompaniment"],
+		["disco", "webclap:com.plinken.piano", "drum-accompaniment"]
 	]) {
 		const setup = createContextSetup(START_CONTEXTS.find((context) => context.id === id)!)
 		expect(setup.devices.find((device) => device.id === "synth")!.definition).toEqual({
@@ -324,18 +340,21 @@ it("starts each genre with its sound output and independent settings", () => {
 			type
 		})
 		expect(setup.chains[0].outputs).toContain("synth")
-		const drums = setup.devices.find(
-			(device) => device.definition.type === "drum-accompaniment"
-		)!
-		expect(drums.definition).toEqual({
-			factory: "output",
-			type: "drum-accompaniment",
-			options:
-				id === "dub"
-					? { genre: "reggae", groove: "reggae" }
-					: { genre: "electronic", groove: "disco" }
-		})
-		expect(setup.chains[0].outputs).toContain(drums.id)
+		const drums = setup.devices.find((device) => device.definition.type === drumType)!
+		expect(drums, id).toBeDefined()
+		if (drumType === "drum-accompaniment") {
+			expect(drums.definition).toEqual({
+				factory: "output",
+				type: "drum-accompaniment",
+				options:
+					id === "dub"
+						? { genre: "reggae", groove: "reggae" }
+						: { genre: "electronic", groove: "disco" }
+			})
+			expect(setup.chains[0].outputs).toContain(drums.id)
+		} else {
+			expect(setup.chains.some((chain) => chain.outputs.includes(drums.id))).toBe(true)
+		}
 	}
 	const ambient = START_CONTEXTS.find((context) => context.id === "ambient")!
 	const pad = createContextSetup(ambient).devices.find(

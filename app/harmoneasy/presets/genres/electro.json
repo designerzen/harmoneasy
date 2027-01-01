@@ -2,7 +2,7 @@
 	"format": "harmoneasy-preset",
 	"version": 1,
 	"name": "Write electro",
-	"description": "Shape low Moog bass against an electro drum-machine groove.",
+	"description": "Shape low Moog bass against an authentic TR-808 electro drum machine groove.",
 	"clock": {
 		"bpm": 125,
 		"swing": 0,
@@ -41,18 +41,6 @@
 				}
 			},
 			{
-				"id": "output-1",
-				"direction": "output",
-				"definition": {
-					"factory": "output",
-					"type": "drum-accompaniment",
-					"options": {
-						"genre": "electronic",
-						"groove": "electro"
-					}
-				}
-			},
-			{
 				"id": "output-2",
 				"direction": "output",
 				"definition": {
@@ -80,6 +68,44 @@
 				}
 			},
 			{
+				"id": "tr808",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "tr808",
+					"options": {
+						"volume": 0.85,
+						"accent": 0.8,
+						"bdTone": 0.6,
+						"bdDecay": 0.7,
+						"sdTone": 0.55,
+						"sdSnappy": 0.75,
+						"cbLevel": 0.88,
+						"cpLevel": 0.9,
+						"ohDecay": 0.4,
+						"stereoSpread": 0.2,
+						"channel": 10
+					}
+				}
+			},
+			{
+				"id": "effect-drum-bus",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:drum-bus",
+					"options": {
+						"threshold": -18,
+						"ratio": 3,
+						"knee": 12,
+						"attack": 0.01,
+						"release": 0.15,
+						"limitThreshold": -3,
+						"limitRelease": 0.1
+					}
+				}
+			},
+			{
 				"id": "ui",
 				"direction": "output",
 				"definition": {
@@ -101,35 +127,93 @@
 							"theme": "ice",
 							"connections": [
 								{
-									"componentId": "output-1",
-									"controlIds": ["volume", "groove", "energy", "density"]
+									"componentId": "transformer:electro-harm",
+									"controlIds": ["root", "mode"]
 								}
 							],
 							"widgets": [
 								{
-									"key": "[\"output-1\",\"volume\"]",
-									"widget": "slider"
-								},
-								{
-									"key": "[\"output-1\",\"groove\"]",
+									"key": "[\"transformer:electro-harm\",\"root\"]",
 									"widget": "select"
 								},
 								{
-									"key": "[\"output-1\",\"energy\"]",
-									"widget": "dial"
-								},
-								{
-									"key": "[\"output-1\",\"density\"]",
-									"widget": "dial"
+									"key": "[\"transformer:electro-harm\",\"mode\"]",
+									"widget": "select"
 								}
-							]
+							],
+							"panels": ["synth", "output-2", "output-3"]
 						}
 					],
 					"mainSurfaceId": "context-chain-performance"
 				},
 				"inputs": ["computer-keyboard", "keyboard"],
-				"outputs": ["synth", "output-1", "output-2", "output-3", "ui"],
-				"transformers": "[\"{\\\"root\\\":0,\\\"mode\\\":[0,2,4,5,7,9,11],\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\"]",
+				"outputs": ["synth", "output-2", "output-3", "ui"],
+				"transformers": "[\"{\\\"root\\\":0,\\\"mode\\\":[0,2,4,5,7,9,11],\\\"midiControlId\\\":\\\"electro-harm\\\",\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			},
+			{
+				"id": "drums-chain",
+				"options": {
+					"name": "TR-808 Electro '82",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "drums-chain-performance",
+							"name": "TR-808 Electro '82 controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:electro-topo",
+									"controlIds": [
+										"mapX",
+										"mapY",
+										"kickDensity",
+										"snareDensity",
+										"hatDensity",
+										"chaos",
+										"rate"
+									]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:electro-topo\",\"mapX\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:electro-topo\",\"mapY\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:electro-topo\",\"kickDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:electro-topo\",\"snareDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:electro-topo\",\"hatDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:electro-topo\",\"chaos\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:electro-topo\",\"rate\"]",
+									"widget": "select"
+								}
+							],
+							"panels": ["tr808"]
+						}
+					],
+					"mainSurfaceId": "drums-chain-performance"
+				},
+				"inputs": ["computer-keyboard", "keyboard"],
+				"outputs": ["tr808", "effect-drum-bus"],
+				"transformers": "[\"{\\\"mode\\\":\\\"replace\\\",\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"mapX\\\":75,\\\"mapY\\\":55,\\\"kickDensity\\\":80,\\\"snareDensity\\\":75,\\\"hatDensity\\\":80,\\\"chaos\\\":15,\\\"rate\\\":0.25,\\\"soft\\\":70,\\\"kick\\\":36,\\\"snare\\\":38,\\\"hat\\\":42,\\\"channel\\\":10,\\\"seed\\\":2,\\\"midiControlId\\\":\\\"electro-topo\\\",\\\"type\\\":\\\"Topographic-Drums\\\"}\",\"{\\\"mapping\\\":\\\"36:36; 38:38+39; 42:42+56\\\",\\\"unmatched\\\":\\\"pass\\\",\\\"type\\\":\\\"Note-Mapper\\\"}\"]",
 				"disabledInputs": [],
 				"disabledOutputs": []
 			}
@@ -138,27 +222,21 @@
 	"catalogue": {
 		"audience": {
 			"requires": [],
-			"worksWith": [
-				"computer-keyboard"
-			],
+			"worksWith": ["computer-keyboard"],
 			"players": {
 				"min": 1,
 				"max": 2
 			},
-			"ages": [
-				"child",
-				"teen",
-				"adult"
-			],
+			"ages": ["child", "teen", "adult"],
 			"access": [],
 			"difficulty": 2,
-			"blurb": "Make a robot dance tune with a bouncing beat."
+			"blurb": "Make a robot dance tune with a booming TR-808 beat."
 		},
 		"id": "activity:electro",
 		"category": "Activities · Genres",
-		"useCase": "Try 125 BPM and play detached bass notes. Shape the Moog filter for a sharp attack.",
+		"useCase": "Try 125 BPM and play detached bass notes. Shape the Moog filter while morphing the latched TR-808 Electro '82 beat and cowbell.",
 		"order": 118,
-		"kind": "chain",
+		"kind": "workspace",
 		"stepSummaries": [
 			"Harmoniser — moves notes to the nearest pitch in C major.",
 			"Transposer — shifts every note down 12 semitones."

@@ -1,0 +1,300 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Write acid techno",
+	"description": "Drive a Phrygian TB-303 acid line with polymetric accents over an overdriven TR-808 warehouse beat.",
+	"clock": {
+		"bpm": 138,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "context-chain",
+		"devices": [
+			{
+				"id": "computer-keyboard",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "keyboard"
+				}
+			},
+			{
+				"id": "keyboard",
+				"direction": "input",
+				"definition": {
+					"factory": "keyboard-input"
+				}
+			},
+			{
+				"id": "synth",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "tb303"
+				}
+			},
+			{
+				"id": "output-2",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:saturator",
+					"options": {
+						"mix": 0.45,
+						"drive": 8,
+						"level": -3
+					}
+				}
+			},
+			{
+				"id": "output-3",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:delay",
+					"options": {
+						"mix": 0.2,
+						"time": 0.326,
+						"feedback": 0.38,
+						"tone": 2800
+					}
+				}
+			},
+			{
+				"id": "tr808",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "tr808",
+					"options": {
+						"volume": 0.85,
+						"accent": 0.8,
+						"masterDrive": 0.55,
+						"bdLevel": 1,
+						"bdTone": 0.85,
+						"bdDecay": 0.55,
+						"sdTone": 0.75,
+						"sdSnappy": 0.8,
+						"cpLevel": 0.9,
+						"rsLevel": 0.85,
+						"ohDecay": 0.35,
+						"stereoSpread": 0.25,
+						"channel": 10
+					}
+				}
+			},
+			{
+				"id": "effect-drum-bus",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:drum-bus",
+					"options": {
+						"threshold": -16,
+						"ratio": 4,
+						"knee": 10,
+						"attack": 0.008,
+						"release": 0.12,
+						"limitThreshold": -2,
+						"limitRelease": 0.08
+					}
+				}
+			},
+			{
+				"id": "effect-reverb",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:reverb",
+					"options": {
+						"mix": 0.1,
+						"decay": 0.7,
+						"preDelay": 12,
+						"brightness": 5000
+					}
+				}
+			},
+			{
+				"id": "ui",
+				"direction": "output",
+				"definition": {
+					"factory": "external",
+					"type": "ui"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "context-chain",
+				"options": {
+					"name": "Write acid techno",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "context-chain-performance",
+							"name": "Write acid techno controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:acid-techno-harm",
+									"controlIds": ["root", "mode"]
+								},
+								{
+									"componentId": "transformer:acid-techno-arp",
+									"controlIds": ["pattern", "rate", "octaves"]
+								},
+								{
+									"componentId": "transformer:acid-techno-weave",
+									"controlIds": ["cycleA", "cycleB"]
+								},
+								{
+									"componentId": "transformer:acid-techno-gate",
+									"controlIds": ["duration"]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:acid-techno-harm\",\"root\"]",
+									"widget": "select"
+								},
+								{
+									"key": "[\"transformer:acid-techno-harm\",\"mode\"]",
+									"widget": "select"
+								},
+								{
+									"key": "[\"transformer:acid-techno-arp\",\"pattern\"]",
+									"widget": "select"
+								},
+								{
+									"key": "[\"transformer:acid-techno-arp\",\"rate\"]",
+									"widget": "select"
+								},
+								{
+									"key": "[\"transformer:acid-techno-arp\",\"octaves\"]",
+									"widget": "select"
+								},
+								{
+									"key": "[\"transformer:acid-techno-weave\",\"cycleA\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:acid-techno-weave\",\"cycleB\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:acid-techno-gate\",\"duration\"]",
+									"widget": "select"
+								}
+							],
+							"panels": ["synth", "output-2", "output-3"]
+						}
+					],
+					"mainSurfaceId": "context-chain-performance"
+				},
+				"inputs": ["computer-keyboard", "keyboard"],
+				"outputs": ["synth", "output-2", "output-3", "ui"],
+				"transformers": "[\"{\\\"root\\\":9,\\\"mode\\\":[0,1,3,5,7,8,10],\\\"midiControlId\\\":\\\"acid-techno-harm\\\",\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"pattern\\\":\\\"upDown\\\",\\\"rate\\\":\\\"1/16\\\",\\\"octaves\\\":2,\\\"midiControlId\\\":\\\"acid-techno-arp\\\",\\\"type\\\":\\\"Arpeggiator\\\"}\",\"{\\\"cycleA\\\":3,\\\"cycleB\\\":4,\\\"mode\\\":\\\"union\\\",\\\"accent\\\":125,\\\"level\\\":78,\\\"midiControlId\\\":\\\"acid-techno-weave\\\",\\\"type\\\":\\\"Rhythm-Weave\\\"}\",\"{\\\"duration\\\":\\\"1/32\\\",\\\"midiControlId\\\":\\\"acid-techno-gate\\\",\\\"type\\\":\\\"Note-Shortener\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			},
+			{
+				"id": "drums-chain",
+				"options": {
+					"name": "TR-808 warehouse kit",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "drums-chain-performance",
+							"name": "TR-808 warehouse kit controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:acid-techno-topo",
+									"controlIds": [
+										"mapX",
+										"mapY",
+										"kickDensity",
+										"snareDensity",
+										"hatDensity",
+										"chaos",
+										"rate"
+									]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:acid-techno-topo\",\"mapX\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:acid-techno-topo\",\"mapY\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:acid-techno-topo\",\"kickDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:acid-techno-topo\",\"snareDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:acid-techno-topo\",\"hatDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:acid-techno-topo\",\"chaos\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:acid-techno-topo\",\"rate\"]",
+									"widget": "select"
+								}
+							],
+							"panels": ["tr808"]
+						}
+					],
+					"mainSurfaceId": "drums-chain-performance"
+				},
+				"inputs": ["computer-keyboard", "keyboard"],
+				"outputs": ["tr808", "effect-drum-bus", "effect-reverb"],
+				"transformers": "[\"{\\\"mode\\\":\\\"replace\\\",\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"mapX\\\":95,\\\"mapY\\\":5,\\\"kickDensity\\\":90,\\\"snareDensity\\\":55,\\\"hatDensity\\\":85,\\\"chaos\\\":20,\\\"rate\\\":0.25,\\\"soft\\\":70,\\\"kick\\\":36,\\\"snare\\\":38,\\\"hat\\\":42,\\\"channel\\\":10,\\\"seed\\\":11,\\\"midiControlId\\\":\\\"acid-techno-topo\\\",\\\"type\\\":\\\"Topographic-Drums\\\"}\",\"{\\\"mapping\\\":\\\"36:36; 38:38+39; 42:42\\\",\\\"unmatched\\\":\\\"pass\\\",\\\"type\\\":\\\"Note-Mapper\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": ["computer-keyboard"],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": ["teen", "adult"],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Blast a screaming 303 acid line over an overdriven 808."
+		},
+		"id": "activity:acid-techno",
+		"category": "Activities · Genres",
+		"useCase": "Hold one or two notes around A3 at 135–145 BPM. Push TB-303 resonance, distortion and env mod while morphing the Rhythm-Weave accents and latched TR-808 warehouse kit.",
+		"order": 112,
+		"kind": "workspace",
+		"stepSummaries": [
+			"Harmoniser — locks notes into dark A Phrygian.",
+			"Transposer — shifts notes down one octave.",
+			"Arpeggiator — sweeps up and down across two octaves at 1/16.",
+			"Rhythm Weave — generates 3-against-4 TB-303 accents.",
+			"Note Shortener — shapes gate length from staccato to legato slides."
+		]
+	}
+}

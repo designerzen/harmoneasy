@@ -2,7 +2,7 @@
 	"format": "harmoneasy-preset",
 	"version": 1,
 	"name": "Techno Pulse",
-	"description": "Clipped, low A minor notes for a driving bass motif.",
+	"description": "Clipped, low A minor Moog bass locked to a morphing TR-808 Detroit groove.",
 	"clock": {
 		"bpm": 134,
 		"swing": 0,
@@ -41,18 +41,6 @@
 				}
 			},
 			{
-				"id": "output-1",
-				"direction": "output",
-				"definition": {
-					"factory": "output",
-					"type": "drum-accompaniment",
-					"options": {
-						"genre": "electronic",
-						"groove": "disco"
-					}
-				}
-			},
-			{
 				"id": "output-2",
 				"direction": "output",
 				"definition": {
@@ -80,6 +68,45 @@
 				}
 			},
 			{
+				"id": "tr808",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "tr808",
+					"options": {
+						"volume": 0.85,
+						"accent": 0.7,
+						"bdTone": 0.9,
+						"bdDecay": 0.3,
+						"sdTone": 0.8,
+						"sdSnappy": 0.7,
+						"rsLevel": 0.9,
+						"cyTone": 0.75,
+						"cyDecay": 0.65,
+						"ohDecay": 0.25,
+						"stereoSpread": 0.3,
+						"channel": 10
+					}
+				}
+			},
+			{
+				"id": "effect-drum-bus",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:drum-bus",
+					"options": {
+						"threshold": -16,
+						"ratio": 4,
+						"knee": 10,
+						"attack": 0.008,
+						"release": 0.12,
+						"limitThreshold": -2,
+						"limitRelease": 0.08
+					}
+				}
+			},
+			{
 				"id": "ui",
 				"direction": "output",
 				"definition": {
@@ -97,39 +124,83 @@
 					"controlSurfaces": [
 						{
 							"id": "context-chain-performance",
-							"name": "Write techno controls",
+							"name": "Techno Pulse controls",
 							"theme": "ice",
-							"connections": [
-								{
-									"componentId": "output-1",
-									"controlIds": ["volume", "groove", "energy", "density"]
-								}
-							],
-							"widgets": [
-								{
-									"key": "[\"output-1\",\"volume\"]",
-									"widget": "slider"
-								},
-								{
-									"key": "[\"output-1\",\"groove\"]",
-									"widget": "select"
-								},
-								{
-									"key": "[\"output-1\",\"energy\"]",
-									"widget": "dial"
-								},
-								{
-									"key": "[\"output-1\",\"density\"]",
-									"widget": "dial"
-								}
-							]
+							"connections": [],
+							"widgets": [],
+							"panels": ["synth", "output-2", "output-3"]
 						}
 					],
 					"mainSurfaceId": "context-chain-performance"
 				},
 				"inputs": ["computer-keyboard", "keyboard"],
-				"outputs": ["synth", "output-1", "output-2", "output-3", "ui"],
+				"outputs": ["synth", "output-2", "output-3", "ui"],
 				"transformers": "[\"{\\\"root\\\":9,\\\"mode\\\":[0,2,3,5,7,8,10],\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"duration\\\":\\\"1/32\\\",\\\"type\\\":\\\"Note-Shortener\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			},
+			{
+				"id": "drums-chain",
+				"options": {
+					"name": "TR-808 Detroit groove",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "drums-chain-performance",
+							"name": "TR-808 Detroit groove controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:drums-chain-topo",
+									"controlIds": [
+										"mapX",
+										"mapY",
+										"kickDensity",
+										"snareDensity",
+										"hatDensity",
+										"chaos",
+										"rate"
+									]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:drums-chain-topo\",\"mapX\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:drums-chain-topo\",\"mapY\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:drums-chain-topo\",\"kickDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:drums-chain-topo\",\"snareDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:drums-chain-topo\",\"hatDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:drums-chain-topo\",\"chaos\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:drums-chain-topo\",\"rate\"]",
+									"widget": "select"
+								}
+							],
+							"panels": ["tr808"]
+						}
+					],
+					"mainSurfaceId": "drums-chain-performance"
+				},
+				"inputs": ["computer-keyboard", "keyboard"],
+				"outputs": ["tr808", "effect-drum-bus"],
+				"transformers": "[\"{\\\"mode\\\":\\\"replace\\\",\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"mapX\\\":95,\\\"mapY\\\":5,\\\"kickDensity\\\":90,\\\"snareDensity\\\":55,\\\"hatDensity\\\":85,\\\"chaos\\\":15,\\\"rate\\\":0.25,\\\"soft\\\":70,\\\"kick\\\":36,\\\"snare\\\":38,\\\"hat\\\":42,\\\"channel\\\":10,\\\"seed\\\":5,\\\"midiControlId\\\":\\\"drums-chain-topo\\\",\\\"type\\\":\\\"Topographic-Drums\\\"}\",\"{\\\"mapping\\\":\\\"36:36; 38:38+37; 42:42\\\",\\\"unmatched\\\":\\\"pass\\\",\\\"type\\\":\\\"Note-Mapper\\\"}\"]",
 				"disabledInputs": [],
 				"disabledOutputs": []
 			}
@@ -138,27 +209,21 @@
 	"catalogue": {
 		"audience": {
 			"requires": [],
-			"worksWith": [
-				"computer-keyboard"
-			],
+			"worksWith": ["computer-keyboard"],
 			"players": {
 				"min": 1,
 				"max": 2
 			},
-			"ages": [
-				"child",
-				"teen",
-				"adult"
-			],
+			"ages": ["child", "teen", "adult"],
 			"access": [],
 			"difficulty": 2,
-			"blurb": "Tap a key and build a pulsing dance tune."
+			"blurb": "Tap a key and build a pulsing techno tune on the 808."
 		},
 		"id": "techno-pulse",
 		"category": "Genres",
-		"useCase": "Play a repeating sixteenth-note rhythm around A3 over a four-on-the-floor kick. Adjust tempo and synth tone to suit your track.",
+		"useCase": "Play a repeating sixteenth-note rhythm around A3 over the latched TR-808 Detroit groove. Adjust tempo, Moog filter and drum map densities.",
 		"order": 23,
-		"kind": "chain",
+		"kind": "workspace",
 		"stepSummaries": [
 			"Harmoniser — keeps notes in A natural minor.",
 			"Transposer — shifts notes down one octave.",

@@ -2,7 +2,7 @@
 	"format": "harmoneasy-preset",
 	"version": 1,
 	"name": "Probability Drum Room",
-	"description": "Thin a busy drum phrase and give the surviving hits a compact room sound.",
+	"description": "Thin a busy TR-808 drum phrase with repeatable probability and give surviving hits a compact room sound.",
 	"clock": {
 		"bpm": 120,
 		"swing": 0,
@@ -37,9 +37,17 @@
 				"direction": "output",
 				"definition": {
 					"factory": "output",
-					"type": "drum-kit",
+					"type": "tr808",
 					"options": {
-						"volume": 0.45,
+						"volume": 0.85,
+						"bdTone": 0.85,
+						"bdDecay": 0.4,
+						"sdTone": 0.6,
+						"sdSnappy": 0.8,
+						"ohDecay": 0.3,
+						"cyDecay": 0.35,
+						"stereoSpread": 0.35,
+						"instability": 0.25,
 						"channel": 0
 					}
 				}
@@ -113,8 +121,38 @@
 							"id": "context-chain-performance",
 							"name": "Probability Drum Room controls",
 							"theme": "ice",
-							"connections": [],
-							"widgets": [],
+							"connections": [
+								{
+									"componentId": "transformer:drum-room-prob",
+									"controlIds": ["chance", "seed"]
+								},
+								{
+									"componentId": "transformer:drum-room-vel",
+									"controlIds": ["minimum", "maximum", "variation"]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:drum-room-prob\",\"chance\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:drum-room-prob\",\"seed\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:drum-room-vel\",\"minimum\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:drum-room-vel\",\"maximum\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:drum-room-vel\",\"variation\"]",
+									"widget": "dial"
+								}
+							],
 							"panels": [
 								"synth",
 								"effect-snare-reverb",
@@ -135,7 +173,7 @@
 					"note-monitor",
 					"ui"
 				],
-				"transformers": "[\"{\\\"chance\\\":70,\\\"seed\\\":7,\\\"type\\\":\\\"Probability-Gate\\\"}\",\"{\\\"minimum\\\":45,\\\"maximum\\\":115,\\\"variation\\\":10,\\\"type\\\":\\\"Velocity-Shaper\\\"}\"]",
+				"transformers": "[\"{\\\"chance\\\":70,\\\"seed\\\":7,\\\"midiControlId\\\":\\\"drum-room-prob\\\",\\\"type\\\":\\\"Probability-Gate\\\"}\",\"{\\\"minimum\\\":45,\\\"maximum\\\":115,\\\"variation\\\":10,\\\"midiControlId\\\":\\\"drum-room-vel\\\",\\\"type\\\":\\\"Velocity-Shaper\\\"}\"]",
 				"disabledInputs": [],
 				"disabledOutputs": []
 			}
@@ -144,27 +182,21 @@
 	"catalogue": {
 		"audience": {
 			"requires": [],
-			"worksWith": [
-				"computer-keyboard"
-			],
+			"worksWith": ["computer-keyboard"],
 			"players": {
 				"min": 1,
 				"max": 2
 			},
-			"ages": [
-				"child",
-				"teen",
-				"adult"
-			],
+			"ages": ["child", "teen", "adult"],
 			"access": [],
 			"difficulty": 2,
-			"blurb": "Tap out a drum beat and let little surprises join in."
+			"blurb": "Tap out a TR-808 beat and let little surprises join in."
 		},
 		"id": "probability-drum-room",
 		"category": "Sound explorations",
 		"kind": "workspace",
 		"order": 246,
-		"useCase": "Play MIDI drum notes 36, 38 and 42 from pads or a sequencer. Record several passes to capture different variations.",
+		"useCase": "Play MIDI drum notes 36, 38 and 42 from pads or a sequencer into the TR-808. Tweak probability, seed and analog instability to capture evolving takes.",
 		"stepSummaries": ["Keep around 70% of hits.", "Vary the surviving hit velocities."]
 	}
 }

@@ -2,7 +2,7 @@
 	"format": "harmoneasy-preset",
 	"version": 1,
 	"name": "Sparse Drum Variation",
-	"description": "Thin a drum pattern with repeatable chance and varied dynamics.",
+	"description": "Thin a TR-808 drum pattern with repeatable chance and varied analog dynamics.",
 	"clock": {
 		"bpm": 110,
 		"swing": 0,
@@ -37,9 +37,18 @@
 				"direction": "output",
 				"definition": {
 					"factory": "output",
-					"type": "drum-kit",
+					"type": "tr808",
 					"options": {
-						"volume": 0.5,
+						"volume": 0.85,
+						"masterDrive": 0.12,
+						"bdLevel": 1,
+						"bdTone": 0.4,
+						"bdDecay": 0.78,
+						"sdLevel": 0.92,
+						"sdTone": 0.2,
+						"sdSnappy": 0.8,
+						"chLevel": 0.7,
+						"instability": 0.15,
 						"channel": 0
 					}
 				}
@@ -91,25 +100,19 @@
 	"catalogue": {
 		"audience": {
 			"requires": [],
-			"worksWith": [
-				"computer-keyboard"
-			],
+			"worksWith": ["computer-keyboard"],
 			"players": {
 				"min": 1,
 				"max": 2
 			},
-			"ages": [
-				"child",
-				"teen",
-				"adult"
-			],
+			"ages": ["child", "teen", "adult"],
 			"access": [],
 			"difficulty": 2,
-			"blurb": "Tap keys to make a drum beat with little surprises."
+			"blurb": "Tap keys to make a TR-808 beat with little surprises."
 		},
 		"id": "sparse-drum-variation",
 		"category": "Rhythm & repeats",
-		"useCase": "Feed a busy drum pattern into this chain. Play MIDI drum notes 36 (kick), 38 (snare) and 42 (hi-hat); the note monitor shows the transformed hits.",
+		"useCase": "Feed a busy drum pattern into this chain. Play MIDI drum notes 36 (kick), 38 (snare) and 42 (hi-hat) into the TR-808; the note monitor shows the transformed hits.",
 		"order": 30,
 		"kind": "chain",
 		"stepSummaries": [

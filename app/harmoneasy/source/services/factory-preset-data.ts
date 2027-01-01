@@ -6,6 +6,7 @@ export const DEFAULT_PRESET_LIBRARY = catalogue as PresetLibrary
 
 export const GENRE_BPM: Record<string, number> = {
 	"acid-house": 126,
+	"acid-techno": 138,
 	techno: 134,
 	dub: 74,
 	disco: 116,

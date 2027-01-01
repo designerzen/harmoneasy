@@ -1,0 +1,411 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Acid for 4 Machines (8 · 12 · 15 + 808)",
+	"description": "Inspired by Music for 18 Musicians: three TB-303s phase across 8-, 12-, and 15-step cycles over a pulsing TR-808 clave, conga and maracas bed.",
+	"clock": {
+		"bpm": 122,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 16
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "pulse-8",
+		"devices": [
+			{
+				"id": "computer-keyboard",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "keyboard"
+				}
+			},
+			{
+				"id": "keyboard",
+				"direction": "input",
+				"definition": {
+					"factory": "keyboard-input"
+				}
+			},
+			{
+				"id": "tb303-anchor",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "tb303"
+				}
+			},
+			{
+				"id": "anchor-delay",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:delay",
+					"options": {
+						"mix": 0.14,
+						"time": 0.369,
+						"feedback": 0.25,
+						"tone": 3000
+					}
+				}
+			},
+			{
+				"id": "tb303-wave",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "tb303"
+				}
+			},
+			{
+				"id": "wave-phaser",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:phaser",
+					"options": {
+						"mix": 0.28,
+						"rate": 0.2,
+						"depth": 1.4,
+						"frequency": 900,
+						"feedback": 0.22
+					}
+				}
+			},
+			{
+				"id": "wave-reverb",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:reverb",
+					"options": {
+						"mix": 0.22,
+						"decay": 2.1,
+						"preDelay": 14,
+						"brightness": 5000
+					}
+				}
+			},
+			{
+				"id": "tb303-canon",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "tb303"
+				}
+			},
+			{
+				"id": "canon-delay",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:ping-pong-delay",
+					"options": {
+						"mix": 0.25,
+						"time": 0.246,
+						"feedback": 0.35,
+						"tone": 3500
+					}
+				}
+			},
+			{
+				"id": "tr808",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "tr808",
+					"options": {
+						"volume": 0.72,
+						"accent": 0.55,
+						"bdLevel": 0.65,
+						"bdTone": 0.3,
+						"bdDecay": 0.3,
+						"ltLevel": 0.9,
+						"mtLevel": 0.9,
+						"htLevel": 0.9,
+						"clLevel": 0.9,
+						"maLevel": 0.85,
+						"ltTuning": 0.6,
+						"mtTuning": 0.6,
+						"htTuning": 0.6,
+						"stereoSpread": 0.65,
+						"channel": 10
+					}
+				}
+			},
+			{
+				"id": "perc-reverb",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:reverb",
+					"options": {
+						"mix": 0.16,
+						"decay": 1.2,
+						"preDelay": 12,
+						"brightness": 5400
+					}
+				}
+			},
+			{
+				"id": "ui",
+				"direction": "output",
+				"definition": {
+					"factory": "external",
+					"type": "ui"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "pulse-8",
+				"options": {
+					"name": "303 Pulse Anchor (8 steps)",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "pulse-8-performance",
+							"name": "303 Pulse Anchor controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:m18-anchor-harm",
+									"controlIds": ["root", "mode"]
+								},
+								{
+									"componentId": "transformer:m18-anchor-gate",
+									"controlIds": ["steps", "pulses", "rotation", "accents", "gate"]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:m18-anchor-harm\",\"root\"]",
+									"widget": "select"
+								},
+								{
+									"key": "[\"transformer:m18-anchor-harm\",\"mode\"]",
+									"widget": "select"
+								},
+								{
+									"key": "[\"transformer:m18-anchor-gate\",\"steps\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:m18-anchor-gate\",\"pulses\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:m18-anchor-gate\",\"rotation\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:m18-anchor-gate\",\"accents\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:m18-anchor-gate\",\"gate\"]",
+									"widget": "dial"
+								}
+							],
+							"panels": ["tb303-anchor", "anchor-delay"]
+						}
+					],
+					"mainSurfaceId": "pulse-8-performance"
+				},
+				"inputs": ["computer-keyboard", "keyboard"],
+				"outputs": ["tb303-anchor", "anchor-delay", "ui"],
+				"transformers": "[\"{\\\"root\\\":9,\\\"mode\\\":[0,2,3,5,7,9,10],\\\"midiControlId\\\":\\\"m18-anchor-harm\\\",\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"mode\\\":\\\"replace\\\",\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"steps\\\":8,\\\"pulses\\\":6,\\\"rotation\\\":0,\\\"rate\\\":0.25,\\\"gate\\\":65,\\\"accents\\\":2,\\\"soft\\\":70,\\\"midiControlId\\\":\\\"m18-anchor-gate\\\",\\\"type\\\":\\\"Euclidean-Gate\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			},
+			{
+				"id": "wave-12",
+				"options": {
+					"name": "303 Swell Wave (12 steps)",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "wave-12-performance",
+							"name": "303 Swell Wave controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:m18-wave-gate",
+									"controlIds": ["steps", "pulses", "rotation", "accents", "gate"]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:m18-wave-gate\",\"steps\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:m18-wave-gate\",\"pulses\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:m18-wave-gate\",\"rotation\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:m18-wave-gate\",\"accents\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:m18-wave-gate\",\"gate\"]",
+									"widget": "dial"
+								}
+							],
+							"panels": ["tb303-wave", "wave-phaser", "wave-reverb"]
+						}
+					],
+					"mainSurfaceId": "wave-12-performance"
+				},
+				"inputs": ["computer-keyboard", "keyboard"],
+				"outputs": ["tb303-wave", "wave-phaser", "wave-reverb"],
+				"transformers": "[\"{\\\"root\\\":9,\\\"mode\\\":[0,2,3,5,7,9,10],\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"mode\\\":\\\"replace\\\",\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"mode\\\":\\\"dorian\\\",\\\"root\\\":0,\\\"simultaneous\\\":3,\\\"type\\\":\\\"Chordifier\\\"}\",\"{\\\"pattern\\\":\\\"up\\\",\\\"rate\\\":\\\"1/16\\\",\\\"octaves\\\":1,\\\"type\\\":\\\"Arpeggiator\\\"}\",\"{\\\"steps\\\":12,\\\"pulses\\\":9,\\\"rotation\\\":3,\\\"rate\\\":0.25,\\\"gate\\\":75,\\\"accents\\\":2,\\\"soft\\\":68,\\\"midiControlId\\\":\\\"m18-wave-gate\\\",\\\"type\\\":\\\"Euclidean-Gate\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			},
+			{
+				"id": "canon-15",
+				"options": {
+					"name": "303 Fifth Canon (15 steps)",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "canon-15-performance",
+							"name": "303 Fifth Canon controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:m18-canon-gate",
+									"controlIds": ["steps", "pulses", "rotation", "accents", "gate"]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:m18-canon-gate\",\"steps\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:m18-canon-gate\",\"pulses\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:m18-canon-gate\",\"rotation\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:m18-canon-gate\",\"accents\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:m18-canon-gate\",\"gate\"]",
+									"widget": "dial"
+								}
+							],
+							"panels": ["tb303-canon", "canon-delay"]
+						}
+					],
+					"mainSurfaceId": "canon-15-performance"
+				},
+				"inputs": ["computer-keyboard", "keyboard"],
+				"outputs": ["tb303-canon", "canon-delay"],
+				"transformers": "[\"{\\\"root\\\":9,\\\"mode\\\":[0,2,3,5,7,9,10],\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"mode\\\":\\\"replace\\\",\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"distance\\\":7,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"steps\\\":15,\\\"pulses\\\":10,\\\"rotation\\\":0,\\\"rate\\\":0.25,\\\"gate\\\":60,\\\"accents\\\":3,\\\"soft\\\":65,\\\"midiControlId\\\":\\\"m18-canon-gate\\\",\\\"type\\\":\\\"Euclidean-Gate\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			},
+			{
+				"id": "perc-bed",
+				"options": {
+					"name": "TR-808 Pulse Bed",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "perc-bed-performance",
+							"name": "TR-808 Pulse Bed controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:m18-perc-topo",
+									"controlIds": [
+										"mapX",
+										"mapY",
+										"kickDensity",
+										"snareDensity",
+										"hatDensity",
+										"chaos"
+									]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:m18-perc-topo\",\"mapX\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:m18-perc-topo\",\"mapY\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:m18-perc-topo\",\"kickDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:m18-perc-topo\",\"snareDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:m18-perc-topo\",\"hatDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:m18-perc-topo\",\"chaos\"]",
+									"widget": "dial"
+								}
+							],
+							"panels": ["tr808"]
+						}
+					],
+					"mainSurfaceId": "perc-bed-performance"
+				},
+				"inputs": ["computer-keyboard", "keyboard"],
+				"outputs": ["tr808", "perc-reverb"],
+				"transformers": "[\"{\\\"mode\\\":\\\"replace\\\",\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"mapX\\\":15,\\\"mapY\\\":10,\\\"kickDensity\\\":45,\\\"snareDensity\\\":35,\\\"hatDensity\\\":85,\\\"chaos\\\":10,\\\"rate\\\":0.25,\\\"soft\\\":65,\\\"kick\\\":64,\\\"snare\\\":75,\\\"hat\\\":70,\\\"channel\\\":10,\\\"seed\\\":19,\\\"midiControlId\\\":\\\"m18-perc-topo\\\",\\\"type\\\":\\\"Topographic-Drums\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": ["computer-keyboard"],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": ["child", "teen", "adult"],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Three phasing TB-303s and woody TR-808 pulses in shifting waves."
+		},
+		"id": "reich-acid-18-machines",
+		"category": "Sound explorations",
+		"kind": "workspace",
+		"order": 249,
+		"useCase": "Start transport and tap a new root note every few bars to shift harmony while three TB-303s phase across 8, 12 and 15 steps above TR-808 congas, claves and maracas.",
+		"stepSummaries": [
+			"Harmoniser — holds voices in glowing A Dorian.",
+			"Latch — sustains the pulsing ensemble hands-free.",
+			"Transposer — anchors the fundamental an octave down.",
+			"Euclidean Gate — phases 8-, 12-, and 15-step cycles in canon."
+		]
+	}
+}

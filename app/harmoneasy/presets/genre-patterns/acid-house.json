@@ -2,7 +2,7 @@
 	"format": "harmoneasy-preset",
 	"version": 1,
 	"name": "Acid House",
-	"description": "Short A minor bass arpeggios at sixteenth-note spacing.",
+	"description": "Short A minor TB-303 bass arpeggios locked to a morphing TR-808 house beat.",
 	"clock": {
 		"bpm": 126,
 		"swing": 0,
@@ -41,18 +41,6 @@
 				}
 			},
 			{
-				"id": "output-1",
-				"direction": "output",
-				"definition": {
-					"factory": "output",
-					"type": "drum-accompaniment",
-					"options": {
-						"genre": "electronic",
-						"groove": "disco"
-					}
-				}
-			},
-			{
 				"id": "output-2",
 				"direction": "output",
 				"definition": {
@@ -72,10 +60,49 @@
 					"factory": "output",
 					"type": "effect:delay",
 					"options": {
-						"mix": 0.12,
+						"mix": 0.14,
 						"time": 0.357,
-						"feedback": 0.22,
+						"feedback": 0.25,
 						"tone": 3500
+					}
+				}
+			},
+			{
+				"id": "tr808",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "tr808",
+					"options": {
+						"volume": 0.85,
+						"accent": 0.72,
+						"bdTone": 0.75,
+						"bdDecay": 0.4,
+						"sdTone": 0.7,
+						"sdSnappy": 0.65,
+						"cpLevel": 0.92,
+						"cpReverb": 0.65,
+						"ohDecay": 0.6,
+						"ohLevel": 0.85,
+						"stereoSpread": 0.2,
+						"channel": 10
+					}
+				}
+			},
+			{
+				"id": "effect-drum-bus",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:drum-bus",
+					"options": {
+						"threshold": -18,
+						"ratio": 3,
+						"knee": 12,
+						"attack": 0.01,
+						"release": 0.15,
+						"limitThreshold": -3,
+						"limitRelease": 0.1
 					}
 				}
 			},
@@ -97,39 +124,83 @@
 					"controlSurfaces": [
 						{
 							"id": "context-chain-performance",
-							"name": "Write acid house controls",
+							"name": "Acid House controls",
 							"theme": "ice",
-							"connections": [
-								{
-									"componentId": "output-1",
-									"controlIds": ["volume", "groove", "energy", "density"]
-								}
-							],
-							"widgets": [
-								{
-									"key": "[\"output-1\",\"volume\"]",
-									"widget": "slider"
-								},
-								{
-									"key": "[\"output-1\",\"groove\"]",
-									"widget": "select"
-								},
-								{
-									"key": "[\"output-1\",\"energy\"]",
-									"widget": "dial"
-								},
-								{
-									"key": "[\"output-1\",\"density\"]",
-									"widget": "dial"
-								}
-							]
+							"connections": [],
+							"widgets": [],
+							"panels": ["synth", "output-2", "output-3"]
 						}
 					],
 					"mainSurfaceId": "context-chain-performance"
 				},
 				"inputs": ["computer-keyboard", "keyboard"],
-				"outputs": ["synth", "output-1", "output-2", "output-3", "ui"],
+				"outputs": ["synth", "output-2", "output-3", "ui"],
 				"transformers": "[\"{\\\"root\\\":9,\\\"mode\\\":[0,2,3,5,7,8,10],\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"mode\\\":\\\"aeolian\\\",\\\"root\\\":0,\\\"simultaneous\\\":3,\\\"type\\\":\\\"Chordifier\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"pattern\\\":\\\"up\\\",\\\"rate\\\":\\\"1/16\\\",\\\"octaves\\\":1,\\\"type\\\":\\\"Arpeggiator\\\"}\",\"{\\\"duration\\\":\\\"1/32\\\",\\\"type\\\":\\\"Note-Shortener\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			},
+			{
+				"id": "drums-chain",
+				"options": {
+					"name": "TR-808 Chicago groove",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "drums-chain-performance",
+							"name": "TR-808 Chicago groove controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:drums-chain-topo",
+									"controlIds": [
+										"mapX",
+										"mapY",
+										"kickDensity",
+										"snareDensity",
+										"hatDensity",
+										"chaos",
+										"rate"
+									]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:drums-chain-topo\",\"mapX\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:drums-chain-topo\",\"mapY\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:drums-chain-topo\",\"kickDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:drums-chain-topo\",\"snareDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:drums-chain-topo\",\"hatDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:drums-chain-topo\",\"chaos\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:drums-chain-topo\",\"rate\"]",
+									"widget": "select"
+								}
+							],
+							"panels": ["tr808"]
+						}
+					],
+					"mainSurfaceId": "drums-chain-performance"
+				},
+				"inputs": ["computer-keyboard", "keyboard"],
+				"outputs": ["tr808", "effect-drum-bus"],
+				"transformers": "[\"{\\\"mode\\\":\\\"replace\\\",\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"mapX\\\":50,\\\"mapY\\\":0,\\\"kickDensity\\\":85,\\\"snareDensity\\\":65,\\\"hatDensity\\\":75,\\\"chaos\\\":15,\\\"rate\\\":0.25,\\\"soft\\\":70,\\\"kick\\\":36,\\\"snare\\\":38,\\\"hat\\\":42,\\\"channel\\\":10,\\\"seed\\\":3,\\\"midiControlId\\\":\\\"drums-chain-topo\\\",\\\"type\\\":\\\"Topographic-Drums\\\"}\",\"{\\\"mapping\\\":\\\"36:36; 38:38+39; 42:42\\\",\\\"unmatched\\\":\\\"pass\\\",\\\"type\\\":\\\"Note-Mapper\\\"}\"]",
 				"disabledInputs": [],
 				"disabledOutputs": []
 			}
@@ -138,27 +209,21 @@
 	"catalogue": {
 		"audience": {
 			"requires": [],
-			"worksWith": [
-				"computer-keyboard"
-			],
+			"worksWith": ["computer-keyboard"],
 			"players": {
 				"min": 1,
 				"max": 2
 			},
-			"ages": [
-				"child",
-				"teen",
-				"adult"
-			],
+			"ages": ["child", "teen", "adult"],
 			"access": [],
 			"difficulty": 2,
-			"blurb": "Make a squelchy dance tune over a steady beat."
+			"blurb": "Make a squelchy 303 acid tune over a live TR-808 beat."
 		},
 		"id": "acid-house",
 		"category": "Genres",
-		"useCase": "Play single notes around A3 to generate low minor figures. Try 120–130 BPM with a resonant mono synth; vary accents and filter cutoff on your instrument.",
+		"useCase": "Play single notes around A3 at 120–130 BPM. Sweep the TB-303 filter, resonance and accent while morphing the TR-808 drum map.",
 		"order": 22,
-		"kind": "chain",
+		"kind": "workspace",
 		"stepSummaries": [
 			"Harmoniser — keeps notes in A natural minor.",
 			"Chordifier — builds 3-note diatonic chords.",

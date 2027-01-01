@@ -83,9 +83,7 @@ it("changes instruments, patterns, drums and tempo with the selected activity", 
 	expect(bass.chains[0].steps).not.toEqual(techno.chains[0].steps)
 	expect(bass.clock?.bpm).toBe(75)
 	expect(techno.clock?.bpm).toBe(134)
-	expect(techno.devices.some((device) => device.definition.type === "drum-accompaniment")).toBe(
-		true
-	)
+	expect(techno.devices.some((device) => device.definition.type === "tr808")).toBe(true)
 	expect(bass.devices).not.toEqual(techno.devices)
 })
 

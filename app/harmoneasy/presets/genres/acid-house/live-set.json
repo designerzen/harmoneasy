@@ -1,0 +1,368 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Acid House 303 + 808 Live Set",
+	"description": "A sixteen-bar Chicago acid house live rig pairing a TB-303 bassline, a latched morphing TR-808 Jack House kit, and offbeat house chord stabs.",
+	"clock": {
+		"bpm": 126,
+		"swing": 0.04,
+		"divisions": 24,
+		"bars": 16
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "layer-0",
+		"devices": [
+			{
+				"id": "computer-keyboard",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "keyboard"
+				}
+			},
+			{
+				"id": "keyboard",
+				"direction": "input",
+				"definition": {
+					"factory": "keyboard-input"
+				}
+			},
+			{
+				"id": "acid-bass",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "tb303"
+				}
+			},
+			{
+				"id": "acid-sat",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:saturator",
+					"options": {
+						"mix": 0.35,
+						"drive": 6,
+						"level": -2
+					}
+				}
+			},
+			{
+				"id": "acid-delay",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:delay",
+					"options": {
+						"mix": 0.16,
+						"time": 0.357,
+						"feedback": 0.28,
+						"tone": 3400
+					}
+				}
+			},
+			{
+				"id": "tr808",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "tr808",
+					"options": {
+						"volume": 0.85,
+						"accent": 0.75,
+						"bdTone": 0.75,
+						"bdDecay": 0.4,
+						"sdTone": 0.7,
+						"sdSnappy": 0.65,
+						"cpLevel": 0.92,
+						"cpReverb": 0.65,
+						"ohDecay": 0.6,
+						"ohLevel": 0.85,
+						"stereoSpread": 0.25,
+						"channel": 10
+					}
+				}
+			},
+			{
+				"id": "drum-bus",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:drum-bus",
+					"options": {
+						"threshold": -18,
+						"ratio": 3,
+						"knee": 12,
+						"attack": 0.01,
+						"release": 0.15,
+						"limitThreshold": -3,
+						"limitRelease": 0.1
+					}
+				}
+			},
+			{
+				"id": "stabs",
+				"direction": "output",
+				"definition": {
+					"factory": "polyphonic",
+					"options": {
+						"shape": "square",
+						"volume": 0.2,
+						"attack": 0.01,
+						"decay": 0.18,
+						"sustain": 0.3,
+						"release": 0.14,
+						"filterCutOff": 1600,
+						"filterResonance": 1.8
+					}
+				}
+			},
+			{
+				"id": "stabs-reverb",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:reverb",
+					"options": {
+						"mix": 0.18,
+						"decay": 1.1,
+						"preDelay": 12,
+						"brightness": 5200
+					}
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "layer-0",
+				"options": {
+					"name": "TB-303 Acid Bass",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "layer-0-performance",
+							"name": "TB-303 Acid Bass controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:ah-live-harm",
+									"controlIds": ["root", "mode"]
+								},
+								{
+									"componentId": "transformer:ah-live-arp",
+									"controlIds": ["pattern", "rate", "octaves"]
+								},
+								{
+									"componentId": "transformer:ah-live-gate",
+									"controlIds": ["duration"]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:ah-live-harm\",\"root\"]",
+									"widget": "select"
+								},
+								{
+									"key": "[\"transformer:ah-live-harm\",\"mode\"]",
+									"widget": "select"
+								},
+								{
+									"key": "[\"transformer:ah-live-arp\",\"pattern\"]",
+									"widget": "select"
+								},
+								{
+									"key": "[\"transformer:ah-live-arp\",\"rate\"]",
+									"widget": "select"
+								},
+								{
+									"key": "[\"transformer:ah-live-arp\",\"octaves\"]",
+									"widget": "select"
+								},
+								{
+									"key": "[\"transformer:ah-live-gate\",\"duration\"]",
+									"widget": "select"
+								}
+							],
+							"panels": ["acid-bass", "acid-sat", "acid-delay"]
+						}
+					],
+					"mainSurfaceId": "layer-0-performance"
+				},
+				"inputs": ["computer-keyboard", "keyboard"],
+				"outputs": ["acid-bass", "acid-sat", "acid-delay"],
+				"transformers": "[\"{\\\"root\\\":9,\\\"mode\\\":[0,2,3,5,7,8,10],\\\"midiControlId\\\":\\\"ah-live-harm\\\",\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"mode\\\":\\\"aeolian\\\",\\\"root\\\":0,\\\"simultaneous\\\":3,\\\"type\\\":\\\"Chordifier\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"pattern\\\":\\\"up\\\",\\\"rate\\\":\\\"1/16\\\",\\\"octaves\\\":1,\\\"midiControlId\\\":\\\"ah-live-arp\\\",\\\"type\\\":\\\"Arpeggiator\\\"}\",\"{\\\"rising\\\":124,\\\"falling\\\":76,\\\"repeated\\\":92,\\\"leap\\\":12,\\\"gap\\\":4,\\\"type\\\":\\\"Contour-Dynamics\\\"}\",\"{\\\"duration\\\":\\\"1/32\\\",\\\"midiControlId\\\":\\\"ah-live-gate\\\",\\\"type\\\":\\\"Note-Shortener\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			},
+			{
+				"id": "layer-1",
+				"options": {
+					"name": "TR-808 Jack House",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "layer-1-performance",
+							"name": "TR-808 Jack House controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:ah-live-topo",
+									"controlIds": [
+										"mapX",
+										"mapY",
+										"kickDensity",
+										"snareDensity",
+										"hatDensity",
+										"chaos",
+										"rate"
+									]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:ah-live-topo\",\"mapX\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:ah-live-topo\",\"mapY\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:ah-live-topo\",\"kickDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:ah-live-topo\",\"snareDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:ah-live-topo\",\"hatDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:ah-live-topo\",\"chaos\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:ah-live-topo\",\"rate\"]",
+									"widget": "select"
+								}
+							],
+							"panels": ["tr808"]
+						}
+					],
+					"mainSurfaceId": "layer-1-performance"
+				},
+				"inputs": ["computer-keyboard", "keyboard"],
+				"outputs": ["tr808", "drum-bus"],
+				"transformers": "[\"{\\\"mode\\\":\\\"replace\\\",\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"mapX\\\":50,\\\"mapY\\\":0,\\\"kickDensity\\\":85,\\\"snareDensity\\\":65,\\\"hatDensity\\\":80,\\\"chaos\\\":15,\\\"rate\\\":0.25,\\\"soft\\\":70,\\\"kick\\\":36,\\\"snare\\\":38,\\\"hat\\\":42,\\\"channel\\\":10,\\\"seed\\\":3,\\\"midiControlId\\\":\\\"ah-live-topo\\\",\\\"type\\\":\\\"Topographic-Drums\\\"}\",\"{\\\"mapping\\\":\\\"36:36; 38:38+39; 42:42\\\",\\\"unmatched\\\":\\\"pass\\\",\\\"type\\\":\\\"Note-Mapper\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			},
+			{
+				"id": "layer-2",
+				"options": {
+					"name": "Offbeat House Stabs",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "layer-2-performance",
+							"name": "Offbeat House Stabs controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "stabs",
+									"controlIds": [
+										"volume",
+										"shape",
+										"attack",
+										"release",
+										"filterCutOff",
+										"filterResonance"
+									]
+								},
+								{
+									"componentId": "transformer:ah-stabs-harm",
+									"controlIds": ["root", "mode"]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"stabs\",\"volume\"]",
+									"widget": "slider"
+								},
+								{
+									"key": "[\"stabs\",\"shape\"]",
+									"widget": "select"
+								},
+								{
+									"key": "[\"stabs\",\"attack\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"stabs\",\"release\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"stabs\",\"filterCutOff\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"stabs\",\"filterResonance\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:ah-stabs-harm\",\"root\"]",
+									"widget": "select"
+								},
+								{
+									"key": "[\"transformer:ah-stabs-harm\",\"mode\"]",
+									"widget": "select"
+								}
+							]
+						}
+					],
+					"mainSurfaceId": "layer-2-performance"
+				},
+				"inputs": ["computer-keyboard", "keyboard"],
+				"outputs": ["stabs", "stabs-reverb"],
+				"transformers": "[\"{\\\"root\\\":9,\\\"mode\\\":[0,2,3,5,7,8,10],\\\"midiControlId\\\":\\\"ah-stabs-harm\\\",\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"mode\\\":\\\"aeolian\\\",\\\"root\\\":0,\\\"simultaneous\\\":3,\\\"type\\\":\\\"Chordifier\\\"}\",\"{\\\"useTimeDivision\\\":true,\\\"timeDivision\\\":\\\"1/8\\\",\\\"accumulate\\\":false,\\\"type\\\":\\\"Note-Delay\\\"}\",\"{\\\"duration\\\":\\\"1/16\\\",\\\"type\\\":\\\"Note-Shortener\\\"}\",\"{\\\"lower\\\":48,\\\"upper\\\":84,\\\"collect\\\":30,\\\"type\\\":\\\"Voice-Leader\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": ["computer-keyboard"],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": ["teen", "adult"],
+			"access": [],
+			"difficulty": 3,
+			"blurb": "Perform a full Chicago acid house set on TB-303 and TR-808."
+		},
+		"id": "acid-house-live",
+		"category": "Genres",
+		"useCase": "Play single roots around A3 to drive the TB-303 acid line, latch the TR-808 Jack House beat, and fade in offbeat house stabs across sixteen bars.",
+		"order": 24,
+		"kind": "workspace",
+		"stepSummaries": [
+			"Harmoniser — locks notes into A natural minor.",
+			"Chordifier — builds 3-note minor chords.",
+			"Transposer — shifts bass down an octave.",
+			"Arpeggiator — sequences chord tones at 1/16.",
+			"Contour Dynamics — triggers TB-303 accents on rising leaps.",
+			"Note Shortener — sculpts gate length between staccato and slide."
+		]
+	}
+}

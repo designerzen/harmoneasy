@@ -2,7 +2,7 @@
 	"format": "harmoneasy-preset",
 	"version": 1,
 	"name": "Drum Map: Octave Layer",
-	"description": "Map selected drum notes and layer the snare an octave above.",
+	"description": "Map selected TR-808 drum notes and layer the snare with a high tom.",
 	"clock": {
 		"bpm": 110,
 		"swing": 0,
@@ -37,9 +37,17 @@
 				"direction": "output",
 				"definition": {
 					"factory": "output",
-					"type": "drum-kit",
+					"type": "tr808",
 					"options": {
-						"volume": 0.5,
+						"volume": 0.85,
+						"accent": 0.8,
+						"bdTone": 0.6,
+						"bdDecay": 0.7,
+						"sdTone": 0.55,
+						"sdSnappy": 0.75,
+						"htLevel": 0.85,
+						"htTuning": 0.65,
+						"stereoSpread": 0.25,
 						"channel": 0
 					}
 				}
@@ -91,25 +99,19 @@
 	"catalogue": {
 		"audience": {
 			"requires": [],
-			"worksWith": [
-				"computer-keyboard"
-			],
+			"worksWith": ["computer-keyboard"],
 			"players": {
 				"min": 1,
 				"max": 2
 			},
-			"ages": [
-				"child",
-				"teen",
-				"adult"
-			],
+			"ages": ["child", "teen", "adult"],
 			"access": [],
 			"difficulty": 2,
-			"blurb": "Tap notes to hear drums and a second sound together."
+			"blurb": "Tap notes to layer TR-808 snare and high tom hits together."
 		},
 		"id": "drum-map-octave",
 		"category": "Register & layering",
-		"useCase": "Try a drum controller or edit the map for your instrument. Play MIDI drum notes 36 (kick), 38 (snare) and 42 (hi-hat); the note monitor shows the transformed hits.",
+		"useCase": "Try a drum controller or edit the map for your TR-808. Play MIDI drum notes 36 (kick), 38 (snare) and 42 (hi-hat); the note monitor shows the transformed hits.",
 		"order": 35,
 		"kind": "chain",
 		"stepSummaries": ["Layer snare note 38 with note 50."]

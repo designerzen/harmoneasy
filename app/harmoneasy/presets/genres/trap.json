@@ -2,7 +2,7 @@
 	"format": "harmoneasy-preset",
 	"version": 1,
 	"name": "Write trap",
-	"description": "Sketch low minor Moog bass with trap kicks, snares and rapid hats.",
+	"description": "Sketch low minor Moog bass with tuned-down TR-808 sub kicks, crisp snares and rapid hats.",
 	"clock": {
 		"bpm": 140,
 		"swing": 0,
@@ -41,18 +41,6 @@
 				}
 			},
 			{
-				"id": "output-1",
-				"direction": "output",
-				"definition": {
-					"factory": "output",
-					"type": "drum-accompaniment",
-					"options": {
-						"genre": "electronic",
-						"groove": "trap"
-					}
-				}
-			},
-			{
 				"id": "output-2",
 				"direction": "output",
 				"definition": {
@@ -80,6 +68,44 @@
 				}
 			},
 			{
+				"id": "tr808",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "tr808",
+					"options": {
+						"volume": 0.85,
+						"accent": 0.85,
+						"bdLevel": 1,
+						"bdTone": 0.55,
+						"bdDecay": 1,
+						"bdTuning": -2.5,
+						"sdTone": 0.9,
+						"sdSnappy": 0.9,
+						"cpReverb": 0.35,
+						"ohDecay": 0.3,
+						"channel": 10
+					}
+				}
+			},
+			{
+				"id": "effect-drum-bus",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:drum-bus",
+					"options": {
+						"threshold": -18,
+						"ratio": 3,
+						"knee": 12,
+						"attack": 0.01,
+						"release": 0.15,
+						"limitThreshold": -3,
+						"limitRelease": 0.1
+					}
+				}
+			},
+			{
 				"id": "ui",
 				"direction": "output",
 				"definition": {
@@ -101,35 +127,93 @@
 							"theme": "ice",
 							"connections": [
 								{
-									"componentId": "output-1",
-									"controlIds": ["volume", "groove", "energy", "density"]
+									"componentId": "transformer:trap-harm",
+									"controlIds": ["root", "mode"]
 								}
 							],
 							"widgets": [
 								{
-									"key": "[\"output-1\",\"volume\"]",
-									"widget": "slider"
-								},
-								{
-									"key": "[\"output-1\",\"groove\"]",
+									"key": "[\"transformer:trap-harm\",\"root\"]",
 									"widget": "select"
 								},
 								{
-									"key": "[\"output-1\",\"energy\"]",
-									"widget": "dial"
-								},
-								{
-									"key": "[\"output-1\",\"density\"]",
-									"widget": "dial"
+									"key": "[\"transformer:trap-harm\",\"mode\"]",
+									"widget": "select"
 								}
-							]
+							],
+							"panels": ["synth", "output-2", "output-3"]
 						}
 					],
 					"mainSurfaceId": "context-chain-performance"
 				},
 				"inputs": ["computer-keyboard", "keyboard"],
-				"outputs": ["synth", "output-1", "output-2", "output-3", "ui"],
-				"transformers": "[\"{\\\"root\\\":9,\\\"mode\\\":[0,2,3,5,7,8,10],\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"duration\\\":\\\"1/8\\\",\\\"type\\\":\\\"Note-Shortener\\\"}\"]",
+				"outputs": ["synth", "output-2", "output-3", "ui"],
+				"transformers": "[\"{\\\"root\\\":9,\\\"mode\\\":[0,2,3,5,7,8,10],\\\"midiControlId\\\":\\\"trap-harm\\\",\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"duration\\\":\\\"1/8\\\",\\\"type\\\":\\\"Note-Shortener\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			},
+			{
+				"id": "drums-chain",
+				"options": {
+					"name": "TR-808 Trap sub",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "drums-chain-performance",
+							"name": "TR-808 Trap sub controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:trap-topo",
+									"controlIds": [
+										"mapX",
+										"mapY",
+										"kickDensity",
+										"snareDensity",
+										"hatDensity",
+										"chaos",
+										"rate"
+									]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:trap-topo\",\"mapX\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:trap-topo\",\"mapY\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:trap-topo\",\"kickDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:trap-topo\",\"snareDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:trap-topo\",\"hatDensity\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:trap-topo\",\"chaos\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:trap-topo\",\"rate\"]",
+									"widget": "select"
+								}
+							],
+							"panels": ["tr808"]
+						}
+					],
+					"mainSurfaceId": "drums-chain-performance"
+				},
+				"inputs": ["computer-keyboard", "keyboard"],
+				"outputs": ["tr808", "effect-drum-bus"],
+				"transformers": "[\"{\\\"mode\\\":\\\"replace\\\",\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"mapX\\\":0,\\\"mapY\\\":50,\\\"kickDensity\\\":80,\\\"snareDensity\\\":75,\\\"hatDensity\\\":90,\\\"chaos\\\":25,\\\"rate\\\":0.25,\\\"soft\\\":70,\\\"kick\\\":36,\\\"snare\\\":38,\\\"hat\\\":42,\\\"channel\\\":10,\\\"seed\\\":9,\\\"midiControlId\\\":\\\"trap-topo\\\",\\\"type\\\":\\\"Topographic-Drums\\\"}\",\"{\\\"mapping\\\":\\\"36:36; 38:38+39; 42:42\\\",\\\"unmatched\\\":\\\"pass\\\",\\\"type\\\":\\\"Note-Mapper\\\"}\"]",
 				"disabledInputs": [],
 				"disabledOutputs": []
 			}
@@ -138,27 +222,21 @@
 	"catalogue": {
 		"audience": {
 			"requires": [],
-			"worksWith": [
-				"computer-keyboard"
-			],
+			"worksWith": ["computer-keyboard"],
 			"players": {
 				"min": 1,
 				"max": 2
 			},
-			"ages": [
-				"child",
-				"teen",
-				"adult"
-			],
+			"ages": ["child", "teen", "adult"],
 			"access": [],
 			"difficulty": 2,
-			"blurb": "Play deep notes with quick, rattling drums."
+			"blurb": "Play deep bass over booming TR-808 trap sub kicks."
 		},
 		"id": "activity:trap",
 		"category": "Activities · Genres",
-		"useCase": "Try 140 BPM and use sparse bass notes around the drum accents.",
+		"useCase": "Try 140 BPM and use sparse bass notes around the latched TR-808 trap sub kicks and rattling hi-hats.",
 		"order": 121,
-		"kind": "chain",
+		"kind": "workspace",
 		"stepSummaries": [
 			"Harmoniser — moves notes into A natural minor.",
 			"Transposer — shifts every note down 12 semitones.",

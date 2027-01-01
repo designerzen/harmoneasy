@@ -1,0 +1,312 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Acid Phase (12 · 11 · 13)",
+	"description": "Steve Reich-inspired phasing across three TB-303s running 12-, 11-, and 13-step Euclidean cycles that drift apart, interlock, and realign.",
+	"clock": {
+		"bpm": 126,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 12
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "phase-1",
+		"devices": [
+			{
+				"id": "computer-keyboard",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "keyboard"
+				}
+			},
+			{
+				"id": "keyboard",
+				"direction": "input",
+				"definition": {
+					"factory": "keyboard-input"
+				}
+			},
+			{
+				"id": "tb303-a",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "tb303"
+				}
+			},
+			{
+				"id": "delay-a",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:delay",
+					"options": {
+						"mix": 0.16,
+						"time": 0.357,
+						"feedback": 0.28,
+						"tone": 3200
+					}
+				}
+			},
+			{
+				"id": "tb303-b",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "tb303"
+				}
+			},
+			{
+				"id": "delay-b",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:ping-pong-delay",
+					"options": {
+						"mix": 0.22,
+						"time": 0.238,
+						"feedback": 0.32,
+						"tone": 3600
+					}
+				}
+			},
+			{
+				"id": "tb303-c",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "tb303"
+				}
+			},
+			{
+				"id": "pan-c",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:auto-pan",
+					"options": {
+						"rate": 0.18,
+						"depth": 0.65,
+						"waveform": "sine"
+					}
+				}
+			},
+			{
+				"id": "reverb-c",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "effect:reverb",
+					"options": {
+						"mix": 0.18,
+						"decay": 1.6,
+						"preDelay": 14,
+						"brightness": 4800
+					}
+				}
+			},
+			{
+				"id": "ui",
+				"direction": "output",
+				"definition": {
+					"factory": "external",
+					"type": "ui"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "phase-1",
+				"options": {
+					"name": "303 Phase I (12 steps)",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "phase-1-performance",
+							"name": "303 Phase I controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:phase-1-harm",
+									"controlIds": ["root", "mode"]
+								},
+								{
+									"componentId": "transformer:phase-1-gate",
+									"controlIds": ["steps", "pulses", "rotation", "accents", "gate"]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:phase-1-harm\",\"root\"]",
+									"widget": "select"
+								},
+								{
+									"key": "[\"transformer:phase-1-harm\",\"mode\"]",
+									"widget": "select"
+								},
+								{
+									"key": "[\"transformer:phase-1-gate\",\"steps\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:phase-1-gate\",\"pulses\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:phase-1-gate\",\"rotation\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:phase-1-gate\",\"accents\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:phase-1-gate\",\"gate\"]",
+									"widget": "dial"
+								}
+							],
+							"panels": ["tb303-a", "delay-a"]
+						}
+					],
+					"mainSurfaceId": "phase-1-performance"
+				},
+				"inputs": ["computer-keyboard", "keyboard"],
+				"outputs": ["tb303-a", "delay-a", "ui"],
+				"transformers": "[\"{\\\"root\\\":4,\\\"mode\\\":[0,2,3,5,7,9,10],\\\"midiControlId\\\":\\\"phase-1-harm\\\",\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"mode\\\":\\\"replace\\\",\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"mode\\\":\\\"dorian\\\",\\\"root\\\":0,\\\"simultaneous\\\":3,\\\"type\\\":\\\"Chordifier\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"pattern\\\":\\\"up\\\",\\\"rate\\\":\\\"1/16\\\",\\\"octaves\\\":1,\\\"type\\\":\\\"Arpeggiator\\\"}\",\"{\\\"steps\\\":12,\\\"pulses\\\":8,\\\"rotation\\\":0,\\\"rate\\\":0.25,\\\"gate\\\":65,\\\"accents\\\":2,\\\"soft\\\":68,\\\"midiControlId\\\":\\\"phase-1-gate\\\",\\\"type\\\":\\\"Euclidean-Gate\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			},
+			{
+				"id": "phase-2",
+				"options": {
+					"name": "303 Phase II (11 steps)",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "phase-2-performance",
+							"name": "303 Phase II controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:phase-2-gate",
+									"controlIds": ["steps", "pulses", "rotation", "accents", "gate"]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:phase-2-gate\",\"steps\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:phase-2-gate\",\"pulses\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:phase-2-gate\",\"rotation\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:phase-2-gate\",\"accents\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:phase-2-gate\",\"gate\"]",
+									"widget": "dial"
+								}
+							],
+							"panels": ["tb303-b", "delay-b"]
+						}
+					],
+					"mainSurfaceId": "phase-2-performance"
+				},
+				"inputs": ["computer-keyboard", "keyboard"],
+				"outputs": ["tb303-b", "delay-b"],
+				"transformers": "[\"{\\\"root\\\":4,\\\"mode\\\":[0,2,3,5,7,9,10],\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"mode\\\":\\\"replace\\\",\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"mode\\\":\\\"dorian\\\",\\\"root\\\":0,\\\"simultaneous\\\":3,\\\"type\\\":\\\"Chordifier\\\"}\",\"{\\\"distance\\\":-12,\\\"type\\\":\\\"Transposer\\\"}\",\"{\\\"pattern\\\":\\\"up\\\",\\\"rate\\\":\\\"1/16\\\",\\\"octaves\\\":1,\\\"type\\\":\\\"Arpeggiator\\\"}\",\"{\\\"steps\\\":11,\\\"pulses\\\":8,\\\"rotation\\\":0,\\\"rate\\\":0.25,\\\"gate\\\":65,\\\"accents\\\":2,\\\"soft\\\":68,\\\"midiControlId\\\":\\\"phase-2-gate\\\",\\\"type\\\":\\\"Euclidean-Gate\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			},
+			{
+				"id": "phase-3",
+				"options": {
+					"name": "303 Counter-Pulse (13 steps)",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "phase-3-performance",
+							"name": "303 Counter-Pulse controls",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:phase-3-gate",
+									"controlIds": ["steps", "pulses", "rotation", "accents", "gate"]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:phase-3-gate\",\"steps\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:phase-3-gate\",\"pulses\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:phase-3-gate\",\"rotation\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:phase-3-gate\",\"accents\"]",
+									"widget": "dial"
+								},
+								{
+									"key": "[\"transformer:phase-3-gate\",\"gate\"]",
+									"widget": "dial"
+								}
+							],
+							"panels": ["tb303-c", "pan-c", "reverb-c"]
+						}
+					],
+					"mainSurfaceId": "phase-3-performance"
+				},
+				"inputs": ["computer-keyboard", "keyboard"],
+				"outputs": ["tb303-c", "pan-c", "reverb-c"],
+				"transformers": "[\"{\\\"root\\\":4,\\\"mode\\\":[0,2,3,5,7,9,10],\\\"type\\\":\\\"Harmoniser\\\"}\",\"{\\\"mode\\\":\\\"replace\\\",\\\"type\\\":\\\"Latch\\\"}\",\"{\\\"mode\\\":\\\"dorian\\\",\\\"root\\\":0,\\\"simultaneous\\\":3,\\\"type\\\":\\\"Chordifier\\\"}\",\"{\\\"pattern\\\":\\\"down\\\",\\\"rate\\\":\\\"1/16\\\",\\\"octaves\\\":1,\\\"type\\\":\\\"Arpeggiator\\\"}\",\"{\\\"steps\\\":13,\\\"pulses\\\":7,\\\"rotation\\\":2,\\\"rate\\\":0.25,\\\"gate\\\":55,\\\"accents\\\":1,\\\"soft\\\":65,\\\"midiControlId\\\":\\\"phase-3-gate\\\",\\\"type\\\":\\\"Euclidean-Gate\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"audience": {
+			"requires": [],
+			"worksWith": ["computer-keyboard"],
+			"players": {
+				"min": 1,
+				"max": 2
+			},
+			"ages": ["child", "teen", "adult"],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Tap one note and hear three TB-303s slowly phase in canon."
+		},
+		"id": "reich-acid-phase",
+		"category": "Sound explorations",
+		"kind": "workspace",
+		"order": 247,
+		"useCase": "Start the transport and tap a single note around E3. Three latched TB-303s cycle at 12, 11 and 13 steps so accents and filter sweeps continuously cascade and realign.",
+		"stepSummaries": [
+			"Harmoniser — keeps the cell in E Dorian.",
+			"Latch — holds the motif hands-free.",
+			"Chordifier — builds a simple 3-note modal cell.",
+			"Transposer — anchors the primary voices in bass range.",
+			"Arpeggiator — pulses the cell at 1/16.",
+			"Euclidean Gate — runs 12-, 11-, and 13-step phasing cycles."
+		]
+	}
+}
