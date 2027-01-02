@@ -9,6 +9,7 @@ import type { CHIMERA_OUTPUT_ID } from "audiobus-output-chimera"
 import type { CHOIR_OUTPUT_ID } from "audiobus-output-choir"
 import type { PINK_TROMBONE_OUTPUT_ID } from "audiobus-output-pink-trombone"
 import type { VOICE_WORKSHOP_OUTPUT_ID } from "audiobus-output-voice-workshop"
+import type { FERROFLUID_OUTPUT_ID } from "../../libs/ferrofluid-output"
 import type { KLATTSCH_OUTPUT_ID } from "../../libs/klattsch-output"
 import type { LYRICS_OUTPUT_ID } from "../../libs/lyrics-output"
 import { MIDI_DEVICE_PROFILES } from "audiobus/hardware/midi-devices/device-profiles"
@@ -96,6 +97,7 @@ const OUTPUT_ICONS: Record<
 	| typeof VOICE_WORKSHOP_OUTPUT_ID
 	| typeof CHIMERA_OUTPUT_ID
 	| typeof CHOIR_OUTPUT_ID
+	| typeof FERROFLUID_OUTPUT_ID
 	| typeof KLATTSCH_OUTPUT_ID
 	| typeof LYRICS_OUTPUT_ID,
 	string
@@ -167,6 +169,7 @@ const OUTPUT_ICONS: Record<
 	metronome: "clock",
 	"audio-click": "clock",
 	butterchurn: "visualizer",
+	ferrofluid: "visualizer",
 	aquarium: "visualizer",
 	"drum-accompaniment": "drums",
 	amenator: "drums"

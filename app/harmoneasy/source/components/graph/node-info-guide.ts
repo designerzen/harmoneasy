@@ -489,8 +489,7 @@ const EFFECT_GUIDES: Record<string, GuideDetails> = {
 		diagram: "fx-modulation"
 	},
 	tremolo: {
-		details:
-			"Modulates audio volume up and down rhythmically using a selectable LFO waveform.",
+		details: "Modulates audio volume up and down rhythmically using a selectable LFO waveform.",
 		signalFlow: "Audio → Audio",
 		diagram: "fx-amp-pan"
 	},
@@ -694,6 +693,12 @@ const OUTPUT_GUIDES: Record<string, GuideDetails> = {
 		signalFlow: "Audio → WebGL Visual",
 		diagram: "out-visual"
 	},
+	ferrofluid: {
+		details:
+			"Simulates real Cowley-Rosensweig ferrofluid physics inside a backlit glass vessel, reacting to the 8-band FFT spectrum, notes, and multi-touch poking or magnetic pulling.",
+		signalFlow: "Audio & Touch → Ferrofluid Physics",
+		diagram: "out-visual"
+	},
 	recorder: {
 		details:
 			"Captures the workspace's master audio output so you can audition your latest take and export it as a WAV file.",
@@ -860,7 +865,8 @@ export function resolveTransformerInfo(
 ): NodeInfoEntry {
 	const definition = getTransformerDefinition(id)
 	const summary =
-		fallbackDescription?.trim() || elementDescription("transformer", id, name, fallbackDescription)
+		fallbackDescription?.trim() ||
+		elementDescription("transformer", id, name, fallbackDescription)
 	const guide =
 		TRANSFORMER_GUIDES[id] ??
 		(id.includes("vae") || id.includes("rnn") || id.includes("continuation")
@@ -919,7 +925,9 @@ export function resolveDeviceInfo(
 	const isInstrument =
 		direction === "output" &&
 		!isEffect &&
-		(outputDef?.subtype === "instrument" || factory === "instrument" || factory === "polyphonic")
+		(outputDef?.subtype === "instrument" ||
+			factory === "instrument" ||
+			factory === "polyphonic")
 
 	const kind: NodeInfoKind =
 		direction === "input"
@@ -950,11 +958,13 @@ export function resolveDeviceInfo(
 	let guide: GuideDetails
 	if (kind === "effect") {
 		const effectKey = type.startsWith("effect:") ? type.slice("effect:".length) : type
-		guide = EFFECT_GUIDES[effectKey] ?? outputFallbackGuide("effect", definition?.type, "effect")
+		guide =
+			EFFECT_GUIDES[effectKey] ?? outputFallbackGuide("effect", definition?.type, "effect")
 	} else if (kind === "input") {
 		guide = INPUT_GUIDES[type] ?? inputFallbackGuide(definition?.type, definition?.subtype)
 	} else {
-		guide = OUTPUT_GUIDES[type] ?? outputFallbackGuide(kind, definition?.type, definition?.subtype)
+		guide =
+			OUTPUT_GUIDES[type] ?? outputFallbackGuide(kind, definition?.type, definition?.subtype)
 	}
 
 	return {

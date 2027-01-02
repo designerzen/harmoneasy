@@ -9,6 +9,7 @@ import { choirOutput } from "audiobus-output-choir"
 import { pinkTromboneOutput } from "audiobus-output-pink-trombone"
 import { voiceWorkshopOutput } from "audiobus-output-voice-workshop"
 import { openDAWInstruments, type OpenDAWVaporisateur } from "audiobus-output-opendaw-vaporisateur"
+import { ferrofluidOutput } from "./libs/ferrofluid-output"
 import { klattschOutput } from "./libs/klattsch-output"
 import { lyricsOutput } from "./libs/lyrics-output"
 import { registerXrDaw } from "./libs/xr-daw"
@@ -66,6 +67,7 @@ export function configureAudiobus(): void {
 			}
 		}
 	})
+	registerOutput(ferrofluidOutput)
 	registerOutput(klattschOutput)
 	registerOutput(lyricsOutput)
 	for (const instrument of openDAWInstruments) {

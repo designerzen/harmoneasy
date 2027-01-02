@@ -6,6 +6,7 @@ import type { CHIMERA_OUTPUT_ID } from "audiobus-output-chimera"
 import type { CHOIR_OUTPUT_ID } from "audiobus-output-choir"
 import type { PINK_TROMBONE_OUTPUT_ID } from "audiobus-output-pink-trombone"
 import type { VOICE_WORKSHOP_OUTPUT_ID } from "audiobus-output-voice-workshop"
+import type { FERROFLUID_OUTPUT_ID } from "../../libs/ferrofluid-output"
 import type { KLATTSCH_OUTPUT_ID } from "../../libs/klattsch-output"
 import type { LYRICS_OUTPUT_ID } from "../../libs/lyrics-output"
 import { elementDescription, elementIcon } from "./element-icons"
@@ -299,6 +300,7 @@ export const OUTPUT_GUIDANCE: Record<
 	| typeof VOICE_WORKSHOP_OUTPUT_ID
 	| typeof CHIMERA_OUTPUT_ID
 	| typeof CHOIR_OUTPUT_ID
+	| typeof FERROFLUID_OUTPUT_ID
 	| typeof KLATTSCH_OUTPUT_ID
 	| typeof LYRICS_OUTPUT_ID,
 	Guidance
@@ -756,6 +758,12 @@ export const OUTPUT_GUIDANCE: Record<
 		"Visualize the audio mix with animated patterns.",
 		"Live visuals that react to sound.",
 		"WebGL support and an active audio mix."
+	),
+	ferrofluid: guide(
+		"✦",
+		"Simulate magnetic ferrofluid spikes driven by the live audio spectrum and touch.",
+		"Interactive physics visuals you can poke, ripple, or pull with a magnet wand.",
+		"An active audio mix or note stream, with multi-touch or pointer input."
 	)
 }
 

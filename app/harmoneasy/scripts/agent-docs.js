@@ -384,6 +384,20 @@ export async function agentDocumentationAssets(base = "/") {
 					resolve(repository, "app/harmoneasy/source/libs/faust-outputs.ts")
 				)
 			}
+			if (kind === "output" && id === "ferrofluid") {
+				relatedSources.ferrofluid = await sourceUrl(
+					resolve(
+						repository,
+						"app/harmoneasy/source/libs/ferrofluid/output-ferrofluid.ts"
+					)
+				)
+				relatedSources.physics = await sourceUrl(
+					resolve(
+						repository,
+						"app/harmoneasy/source/libs/ferrofluid/ferrofluid-physics.ts"
+					)
+				)
+			}
 			for (const match of text.matchAll(
 				/\bimport\s+(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/g
 			)) {
