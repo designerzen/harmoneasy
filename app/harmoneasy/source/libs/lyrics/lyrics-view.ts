@@ -41,6 +41,10 @@ const el = <K extends keyof HTMLElementTagNameMap>(
 
 export const sectionLabel = (line: SungLine): string => {
 	const { section } = line
+	// a song's own words: its title, and which verse
+	if (line.song) {
+		return section.label ? `${section.name} · ${section.label}` : section.name
+	}
 	const role = ROLE_LABEL[section.role]
 	const name =
 		role && !section.name.toLowerCase().includes(role.toLowerCase())
@@ -67,7 +71,8 @@ function syllableSpans(
 			into.append(" ")
 			continue
 		}
-		const [, lead, core, trail] = /^([^A-Za-z']*)(.*?)([^A-Za-z']*)$/.exec(token)!
+		// any script's letters are sung: "café", "Frère", "夜"
+		const [, lead, core, trail] = /^([^\p{L}\p{N}']*)(.*?)([^\p{L}\p{N}']*)$/u.exec(token)!
 		if (lead) {
 			into.append(lead)
 		}
@@ -127,10 +132,18 @@ function paint(rendered: RenderedLine, state: LyricState, options: KaraokeOption
 	const currentOrder = cursor ? state.lines.indexOf(cursor.line) : -1
 	const isCurrent = cursor?.line.id === rendered.line.id
 	const done = !isCurrent && currentOrder >= 0 && order >= 0 && order < currentOrder
+	// a song's own words are timed in seconds, a composer's in beats
 	const seconds = (syllable: LyricSyllable | undefined) =>
-		state.mode === "composer" && syllable
-			? Math.min(MAX_WIPE_SECONDS, (syllable.duration * 60) / Math.max(1, options.tempo))
-			: NOTE_WIPE_SECONDS
+		!syllable
+			? NOTE_WIPE_SECONDS
+			: rendered.line.song
+				? Math.min(MAX_WIPE_SECONDS, Math.max(NOTE_WIPE_SECONDS, syllable.duration))
+				: state.mode === "composer"
+					? Math.min(
+							MAX_WIPE_SECONDS,
+							(syllable.duration * 60) / Math.max(1, options.tempo)
+						)
+					: NOTE_WIPE_SECONDS
 	const mark = (spans: HTMLElement[], at: number, syllables: readonly LyricSyllable[]) =>
 		spans.forEach((span, index) => {
 			const state =
@@ -316,7 +329,7 @@ export class LyricSheet {
 					el(
 						"p",
 						"lyrics-sheet-empty",
-						"Start the transport with a composer in this chain, or play notes, and the words appear here."
+						"Start the transport with a composer or a song with lyrics in this chain, or play notes, and the words appear here."
 					)
 				)
 			}

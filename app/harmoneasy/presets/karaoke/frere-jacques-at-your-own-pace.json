@@ -1,0 +1,132 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Frère Jacques — karaoke at your own pace",
+	"description": "A karaoke (.kar) file of Frère Jacques carries its own French words. Press any playing key on your computer keyboard, the onscreen piano or a MIDI controller to play the next melody note and light its syllable, so you sing at your own speed. Switch Playback to Whole file to hear it at tempo.",
+	"clock": {
+		"bpm": 110,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "karaoke",
+		"devices": [
+			{
+				"id": "playing-keys",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "keyboard"
+				}
+			},
+			{
+				"id": "piano-keys",
+				"direction": "input",
+				"definition": {
+					"factory": "keyboard-input"
+				}
+			},
+			{
+				"id": "piano",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "rompler",
+					"options": {
+						"preset": 0,
+						"volume": 0.6,
+						"release": 0.4
+					}
+				}
+			},
+			{
+				"id": "lyrics",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "lyrics",
+					"options": {
+						"genre": "pop",
+						"emotion": "trust",
+						"intensity": 0.5,
+						"feedVoices": true,
+						"subtitles": true,
+						"position": "bottom",
+						"size": "large",
+						"echoes": false
+					}
+				}
+			},
+			{
+				"id": "ui",
+				"direction": "output",
+				"definition": {
+					"factory": "external",
+					"type": "ui"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "karaoke",
+				"options": {
+					"name": "Frère Jacques — karaoke at your own pace",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "karaoke-surface",
+							"name": "Keys and words",
+							"theme": "ice",
+							"connections": [
+								{
+									"componentId": "transformer:karaoke",
+									"controlIds": ["playbackMode", "loop"]
+								}
+							],
+							"widgets": [
+								{
+									"key": "[\"transformer:karaoke\",\"playbackMode\"]"
+								},
+								{
+									"key": "[\"transformer:karaoke\",\"loop\"]"
+								}
+							],
+							"panels": ["piano-keys", "lyrics"]
+						}
+					],
+					"mainSurfaceId": "karaoke-surface"
+				},
+				"inputs": ["playing-keys", "piano-keys"],
+				"outputs": ["piano", "lyrics", "ui"],
+				"transformers": "[\"{\\\"type\\\":\\\"MIDI-File-Player\\\",\\\"midiControlId\\\":\\\"karaoke\\\",\\\"enabled\\\":true,\\\"trackIndex\\\":-1,\\\"loop\\\":true,\\\"alignToIncoming\\\":true,\\\"timeOffset\\\":0,\\\"playbackMode\\\":\\\"step\\\",\\\"midiFileUrl\\\":\\\"midi/frere-jacques.kar\\\",\\\"midiFileName\\\":\\\"Frère Jacques (karaoke)\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"category": "Karaoke",
+		"kind": "workspace",
+		"id": "karaoke:frere-jacques-at-your-own-pace",
+		"order": 341,
+		"useCase": "Tap any key to play Frère Jacques a note at a time while its karaoke words light up, one syllable a press.",
+		"audience": {
+			"requires": [],
+			"worksWith": ["computer-keyboard"],
+			"players": {
+				"min": 1,
+				"max": 4
+			},
+			"access": ["one-switch", "limited-reach", "cognitive"],
+			"difficulty": 1,
+			"blurb": "Tap a key for each syllable of Frère Jacques and sing."
+		},
+		"stepSummaries": ["Advance a karaoke file's melody and words one syllable per key press."]
+	}
+}

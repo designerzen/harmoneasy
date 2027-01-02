@@ -240,7 +240,7 @@ const initialiseFrontEnd = async (audioBus: AudioBus, initialVolumePercent: numb
 
 	let importMedia: ReturnType<typeof createMediaImporter> | undefined
 	let importQueue = Promise.resolve()
-	const loadOne = ({ media, audio }: MediaImport) => {
+	const loadOne = ({ media, audio, lyrics }: MediaImport) => {
 		importQueue = importQueue.then(async () => {
 			try {
 				frontEnd.showExportOverlay(
@@ -268,7 +268,7 @@ const initialiseFrontEnd = async (audioBus: AudioBus, initialVolumePercent: numb
 					},
 					(message) => frontEnd.setExportOverlayText(message)
 				)
-				await importMedia(media, audio)
+				await importMedia(media, audio, lyrics)
 			} catch (error) {
 				frontEnd.showError(
 					"Failed to load media",

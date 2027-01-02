@@ -12,6 +12,7 @@ import {
 import { VOICES, type VoiceId } from "lyrics-generator/src/index.ts"
 import type { IAudioCommand } from "audiobus/commands/audio-command-interface"
 import { NOTE_ON } from "audiobus/commands/commands"
+import { isLyricCommand } from "audiobus/formats/lyrics"
 import { composerBus, type ComposerBusDetail } from "audiobus/io/inputs/composer-bus"
 import {
 	action,
@@ -144,17 +145,20 @@ interface Options extends Partial<LyricsSettings> {
 /**
  * OutputLyrics
  *
- * Words that follow the music. With a composer in the chain the lyrics are written to each
- * phrase's melody (lyrics-generator) and lit by the composer's own notes; with any other input,
- * a song's worth of words is sung one syllable per note. The words show as karaoke subtitles over
- * the app and in the node, and voice outputs in the same chain can sing them.
+ * Words that follow the music. A song with lyrics (a karaoke MIDI file, or a MIDI file with a
+ * lyrics file) lights its own words as its player sings them; with a composer in the chain the
+ * lyrics are written to each phrase's melody (lyrics-generator) and lit by the composer's own
+ * notes; with any other input, a song's worth of words is sung one syllable per note. The words
+ * show as karaoke subtitles over the app and in the node, and voice outputs in the same chain can
+ * sing them.
  */
 export default class OutputLyrics extends EventTarget implements IAudioOutput {
 	static ID = 0
 
 	readonly uuid = `Output-Lyrics-${OutputLyrics.ID++}`
 	readonly name = "Lyrics"
-	readonly description = "Words written to the music, shown as karaoke subtitles"
+	readonly description =
+		"A song's lyrics, or words written to the music, shown as karaoke subtitles"
 	readonly isHidden = false
 	readonly requiresConnectionControl = false
 	readonly configurationAffectsNoteRouting = false
@@ -297,7 +301,8 @@ export default class OutputLyrics extends EventTarget implements IAudioOutput {
 		if (!this.#settings.feedVoices || !this.#connected) {
 			return
 		}
-		const secondsPerBeat = 60 / Math.max(1, this.#getBpm())
+		// a song's own words are timed in seconds already
+		const secondsPerBeat = line.song ? 1 : 60 / Math.max(1, this.#getBpm())
 		lyricsBus.dispatchEvent(
 			new CustomEvent<LyricsLineDetail>(EVENT_LYRICS_LINE, {
 				detail: {
@@ -387,9 +392,25 @@ export default class OutputLyrics extends EventTarget implements IAudioOutput {
 	}
 
 	sendCommand(command: IAudioCommand): void {
-		if (command.type === NOTE_ON && command.velocity > 0) {
+		if (isLyricCommand(command)) {
+			const now = performance.now()
+			this.#lastHeard = now
+			this.#guard(() => {
+				if (
+					!this.#follower.songCue(command.lyric, now) &&
+					!this.#strip?.element.isConnected
+				) {
+					this.#renderStrip()
+				}
+			})
+		} else if (command.type === NOTE_ON && command.velocity > 0) {
 			this.#heard(command.from)
 		}
+	}
+
+	/** The transport stopped: a song's words go with it. */
+	stopClock(): void {
+		this.#guard(() => this.#follower.stopSong())
 	}
 
 	noteOn(_note: number, velocity = 100): void {
@@ -517,9 +538,11 @@ export default class OutputLyrics extends EventTarget implements IAudioOutput {
 				? `Lyrics stopped: ${this.#error}`
 				: following === "composer"
 					? `Following the composer${feelingText}`
-					: following === "notes"
-						? "Each note sings the next syllable"
-						: "Waiting for music"
+					: following === "song"
+						? `Singing ${state.title ? `the lyrics of ${state.title}` : "the song's lyrics"}`
+						: following === "notes"
+							? "Each note sings the next syllable"
+							: "Waiting for music"
 			title.textContent = state.title
 			title.hidden = !state.title
 			panel.dataset.mode = following

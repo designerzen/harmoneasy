@@ -51,6 +51,12 @@ const DESTINATIONS: Record<ImportKind, { title: string; summary: string; limit: 
 		summary: "Bundles add Web Audio Module instruments or MIDI inputs to the graph.",
 		limit: "Up to 64 MB"
 	},
+	lyrics: {
+		title: "Lyrics for the song",
+		summary:
+			"LRC, SRT, WebVTT and plain text lyrics are sung with the MIDI file chosen with them, or the song already in the chain, and shown by a Lyrics output. Plain text is sung a syllable a melody note.",
+		limit: "Up to 64 MB"
+	},
 	soundfont: {
 		title: "Rompler soundfont",
 		summary: "SoundFonts are read in place by a new Rompler instrument.",

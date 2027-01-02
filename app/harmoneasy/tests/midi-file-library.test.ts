@@ -120,7 +120,7 @@ describe("MIDI file library and uploads", () => {
 		const songs = JSON.parse(await readFile(new NodeURL("index.json", libraryRoot), "utf8"))
 		const files = (await import("node:fs/promises")).readdir
 		expect(songs.map((song: any) => song.file).sort()).toEqual(
-			(await files(libraryRoot)).filter((name) => /\.midi?$/i.test(name)).sort()
+			(await files(libraryRoot)).filter((name) => /\.(midi?|kar)$/i.test(name)).sort()
 		)
 		for (const song of songs) {
 			expect(new URL(song.source).hostname).toBe("bitmidi.com")
@@ -132,7 +132,12 @@ describe("MIDI file library and uploads", () => {
 			)
 			const transformer = player()
 			await transformer.loadMIDIFile(`midi/${song.file}`)
-			expect(transformer.transform([press()], {} as any)[0]?.type).toBe(NOTE_ON)
+			// a karaoke file lights its first words before the note
+			expect(
+				transformer
+					.transform([press()], {} as any)
+					.some((command) => command.type === NOTE_ON)
+			).toBe(true)
 		}
 	})
 

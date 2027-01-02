@@ -18,6 +18,15 @@
 		"category": "Nursery rhyme"
 	},
 	{
+		"name": "Frère Jacques — karaoke",
+		"file": "frere-jacques.kar",
+		"source": "https://bitmidi.com/frere-jacques-mid",
+		"route": "presets/karaoke/frere-jacques-at-your-own-pace",
+		"trackIndex": -1,
+		"artist": "Traditional",
+		"category": "Karaoke"
+	},
+	{
 		"name": "Ode to Joy",
 		"file": "ode-to-joy.mid",
 		"source": "https://bitmidi.com/ode-to-joy-mid",

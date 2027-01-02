@@ -4,9 +4,11 @@ import {
 	type LyricLine,
 	type LyricOptions,
 	type LyricSection,
+	type LyricSyllable,
 	type VoiceId
 } from "lyrics-generator/src/index.ts"
 import type { DispatchRecord, EmotionFamily, Genre, Phrase } from "audiobus-input-composer"
+import type { LyricCue, LyricsTrack } from "audiobus/formats/lyrics"
 
 /** A written line and the section it belongs to. */
 export interface SungLine {
@@ -14,6 +16,8 @@ export interface SungLine {
 	id: string
 	section: LyricSection
 	line: LyricLine
+	/** A song's own words: its syllables' start and duration are seconds, not beats. */
+	song?: boolean
 }
 
 export interface LyricCursor {
@@ -24,8 +28,11 @@ export interface LyricCursor {
 	echo: number
 }
 
-/** composer: following a composer's phrases and notes. notes: any notes advance the words. */
-export type LyricMode = "idle" | "composer" | "notes"
+/**
+ * composer: following a composer's phrases and notes. song: a song's own lyrics, lit as its
+ * player sings them. notes: any notes advance the words.
+ */
+export type LyricMode = "idle" | "composer" | "song" | "notes"
 
 export interface LyricState {
 	mode: LyricMode
@@ -62,7 +69,94 @@ const PHRASES_KEPT = 3
 const LINES_KEPT = 160
 const EPSILON = 1e-3
 const DEFAULT_SEED = "harmoneasy"
+/** Notes this long after a song's last lyric sing written words again, in milliseconds. */
+export const SONG_IDLE_MS = 20000
 const NOTE_PARTS = ["melody", "bass", "harmony", "percussion", "pad", "answer"] as const
+
+interface SongWords {
+	track: LyricsTrack
+	emotion: EmotionFamily
+	intensity: number
+	lines: SungLine[]
+	/** Each line's syllables as shown: a lyric's own index to the one it lights. */
+	shown: number[][]
+}
+
+/** Letters and numbers are sung; punctuation around a word is shown in the line, not lit. */
+const SUNG = /[\p{L}\p{N}]/u
+
+/** A song's own words as sung lines, a section a verse, timed in seconds. */
+export function songLines(
+	track: LyricsTrack,
+	emotion: EmotionFamily,
+	intensity: number
+): Pick<SongWords, "lines" | "shown"> {
+	const paragraphs = new Set(track.lines.map((line) => line.paragraph)).size
+	const sections = new Map<number, LyricSection>()
+	const lines: SungLine[] = []
+	const shown: number[][] = []
+	track.lines.forEach((source, index) => {
+		let section = sections.get(source.paragraph)
+		if (!section) {
+			section = {
+				phrase: source.paragraph,
+				name: track.title || "Lyrics",
+				role: "verse",
+				start: source.start,
+				length: 0,
+				emotion,
+				intensity,
+				label: paragraphs > 1 ? `Part ${sections.size + 1}` : "",
+				instrumental: false,
+				lines: []
+			}
+			sections.set(source.paragraph, section)
+		}
+		const map: number[] = []
+		const syllables: LyricSyllable[] = []
+		source.syllables.forEach((syllable, s) => {
+			const first = s === 0 || source.syllables[s - 1].wordEnd
+			let text = syllable.text
+			if (first) {
+				text = text.replace(/^[^\p{L}\p{N}']+/u, "")
+			}
+			if (syllable.wordEnd) {
+				text = text.replace(/[^\p{L}\p{N}']+$/u, "")
+			}
+			if (!SUNG.test(text)) {
+				// a word end on punctuation ends the word before it
+				if (syllable.wordEnd && syllables.length) {
+					syllables[syllables.length - 1].wordEnd = true
+				}
+				map.push(Math.max(0, syllables.length - 1))
+				return
+			}
+			map.push(syllables.length)
+			syllables.push({
+				text,
+				wordEnd: syllable.wordEnd,
+				start: syllable.start,
+				duration: Math.max(0, syllable.end - syllable.start),
+				noteIds: [`${index}:${s}`],
+				stress: 0
+			})
+		})
+		const line: LyricLine = {
+			text: source.text,
+			scheme: "X",
+			endWord: syllables.at(-1)?.text ?? "",
+			start: source.start,
+			end: source.end,
+			target: syllables.length,
+			syllables
+		}
+		section.lines.push(line)
+		section.length = source.end - section.start
+		lines.push({ id: `song:${index}`, section, line, song: true })
+		shown.push(map)
+	})
+	return { lines, shown }
+}
 
 const isNoteOn = (bytes: readonly number[]) => (bytes[0] & 0xf0) === 0x90 && (bytes[2] ?? 0) > 0
 const notesFor = (line: LyricLine, index: number) =>
@@ -120,6 +214,11 @@ export class LyricFollower {
 	#beat = 0
 	#countIn?: number
 
+	// following a song's own lyrics
+	#song?: SongWords
+	#songNext?: SungLine
+	#lastCue = -Infinity
+
 	// following notes
 	#plan?: { lines: SungLine[]; title: string; round: number }
 	#planned = false
@@ -151,6 +250,17 @@ export class LyricFollower {
 				current: this.#current,
 				next: this.#nextComposerLine(),
 				countIn: this.#countIn
+			}
+		}
+		if (this.#mode === "song" && this.#song) {
+			const { lines, track } = this.#song
+			const index = this.#current ? lines.indexOf(this.#current.line) : -1
+			return {
+				mode: this.#mode,
+				title: track.title ?? "",
+				lines,
+				current: this.#current,
+				next: this.#current ? lines[index + 1] : this.#songNext
 			}
 		}
 		const plan = this.#plan
@@ -315,6 +425,7 @@ export class LyricFollower {
 	#leaveComposer(): void {
 		this.#resetComposer()
 		this.#mode = this.#plan ? "notes" : "idle"
+		this.#song = undefined
 		this.#line = 0
 		this.#syllable = -1
 		this.#held = 0
@@ -401,6 +512,76 @@ export class LyricFollower {
 		return beats >= 1 && beats <= 4 ? beats : undefined
 	}
 
+	// ---------- following a song's own lyrics ----------
+
+	#songWords(track: LyricsTrack): SongWords {
+		const { emotion, intensity } = this.#settings()
+		const song = this.#song
+		if (song?.track === track && song.emotion === emotion && song.intensity === intensity) {
+			return song
+		}
+		return { track, emotion, intensity, ...songLines(track, emotion, intensity) }
+	}
+
+	/**
+	 * A song's player reached a syllable of its lyrics (or, at -1, the start of a line): light it.
+	 * Returns whether the words moved. A composer that leads keeps the words it writes.
+	 */
+	songCue(cue: LyricCue, now: number): boolean {
+		if (this.#mode === "composer" && this.#playing) {
+			return false
+		}
+		this.#lastCue = now
+		const song = this.#songWords(cue.track)
+		if (song !== this.#song) {
+			this.#fed = undefined
+		}
+		this.#song = song
+		this.#mode = "song"
+		const line = song.lines[cue.line]
+		if (!line) {
+			return false
+		}
+		if (cue.syllable < 0) {
+			this.#current = undefined
+			this.#songNext = line
+			this.#prepare(line, true)
+		} else {
+			this.#current = {
+				line,
+				syllable: song.shown[cue.line]?.[cue.syllable] ?? 0,
+				echo: -1
+			}
+			this.#songNext = undefined
+			// the lyric's own last syllable, though punctuation after it is not lit
+			const last = cue.syllable === cue.track.lines[cue.line].syllables.length - 1
+			if (line.id !== this.#fed) {
+				this.#prepare(line, true)
+			}
+			if (last) {
+				this.#prepare(song.lines[cue.line + 1])
+			}
+		}
+		this.#emit()
+		return true
+	}
+
+	/** The song stopped: its words go, and notes write words again. */
+	stopSong(): void {
+		if (this.#mode !== "song") {
+			return
+		}
+		this.#song = undefined
+		this.#songNext = undefined
+		this.#current = undefined
+		this.#fed = undefined
+		this.#mode = this.#plan ? "notes" : "idle"
+		this.#line = 0
+		this.#syllable = -1
+		this.#held = 0
+		this.#emit()
+	}
+
 	// ---------- following notes ----------
 
 	/** Write the song notes will sing, if it is not written yet. */
@@ -444,6 +625,13 @@ export class LyricFollower {
 		}
 		if (this.#mode === "composer" && this.#playing) {
 			return false
+		}
+		if (this.#mode === "song") {
+			// a song's notes are sung to its own words, until it has been quiet a while
+			if (now - this.#lastCue < SONG_IDLE_MS) {
+				return false
+			}
+			this.stopSong()
 		}
 		if (now - this.#lastOnset < CHORD_WINDOW_MS) {
 			return false
@@ -507,6 +695,17 @@ export class LyricFollower {
 	/** The words' settings changed: write them again, keeping the place in the music. */
 	rewrite(): void {
 		this.#fed = undefined
+		if (this.#mode === "song" && this.#song) {
+			const place = this.#current
+			const next = this.#songNext
+			const song = this.#songWords(this.#song.track)
+			const at = (line?: SungLine) =>
+				line ? song.lines[this.#song!.lines.indexOf(line)] : undefined
+			this.#current =
+				place && at(place.line) ? { ...place, line: at(place.line)! } : undefined
+			this.#songNext = at(next)
+			this.#song = song
+		}
 		if (this.#mode === "composer" && this.#follow) {
 			const cursor = this.#current
 			this.#resetComposer()

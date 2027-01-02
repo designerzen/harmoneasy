@@ -140,7 +140,7 @@ Common output types are listed here. The generated component reference includes 
 | Pink Trombone | `pink-trombone` | Vocal-tract synthesis with speech-like sounds. |
 | Voice Workshop | `voice-workshop` | Physically modelled singing voice with a vowel pad and live vocal-tract view. |
 | Chimera | `chimera` | Physically modelled voice that sings typed lyrics, one syllable per note, with legato, melisma and a live vocal-tract view. |
-| Lyrics | `lyrics` | Writes lyrics to the music and shows them as karaoke subtitles. With a Composer in the chain the words fit its melody; voice outputs such as Chimera in the same chain sing them. |
+| Lyrics | `lyrics` | Shows a song's own lyrics (a karaoke MIDI file, or a MIDI file with a lyrics file) as karaoke subtitles, or writes lyrics to the music. With a Composer in the chain the words fit its melody; voice outputs such as Chimera in the same chain sing them. |
 | Aquarium | `aquarium` | Notes become swimming fish in a WebGL 2 tank; visual only. |
 | Yoshimi | `yoshimi` | Software synthesizer with instrument presets. |
 | Supersonic | `supersonic` | SuperCollider-based synthesis engine; requires its runtime assets. |
@@ -220,7 +220,8 @@ Use **Import File** or drag files onto the app. The importer checks file content
 
 | Input format | Behaviour |
 | --- | --- |
-| Standard MIDI File / karaoke (`.mid`, `.midi`, `.kar`) | Import MIDI notes, channels, programs and timing. |
+| Standard MIDI File / karaoke (`.mid`, `.midi`, `.kar`) | Import MIDI notes, channels, programs and timing, and a karaoke file's lyric or text events as lyrics a Lyrics output shows. |
+| Lyrics (`.lrc`, `.srt`, `.vtt`, `.txt`) | Sing along to the MIDI file chosen or dropped with them, or to the song already in the chain, in a Lyrics output. LRC, SRT and WebVTT keep their own line and word times; plain text is fitted to the melody, a line a phrase or a syllable a note. |
 | RIFF MIDI (`.rmi`, `.rmid`) | Import MIDI from a RIFF container. |
 | MusicXML (`.musicxml`, `.xml`) and compressed MusicXML (`.mxl`) | Convert score notes, voices and timing to musical commands. |
 | MuseScore 3/4 (`.mscx`, `.mscz`) | Load written notes, ties, tuplets and tempo changes; repeats and ornaments are not expanded. |

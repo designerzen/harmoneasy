@@ -7,6 +7,7 @@ import {
 } from "audiobus/formats/song-source"
 import { configurationData, deviceDefinition, deviceId } from "audiobus/io/device-definition"
 import { createInputById } from "audiobus/io/input-factory"
+import { writeLrc } from "audiobus/formats/lyrics"
 import { createOutputById } from "audiobus/io/output-factory"
 import { inspectMediaFiles } from "audiobus/importers/dropped-media"
 import {
@@ -36,6 +37,13 @@ import {
 	onDialogClose,
 	openDialog
 } from "control-surface/dialog"
+
+/** A song player that can sing a lyrics file's words: the MIDI File input or MIDI File Player. */
+interface SingsWords {
+	setLyrics(text: string | undefined, name?: string): void
+}
+const singsWords = <T>(device: T): device is T & SingsWords =>
+	typeof (device as Partial<SingsWords> | undefined)?.setLyrics === "function"
 
 async function choosePlugin(plugins: ArchivedPlugin[]): Promise<ArchivedPlugin | undefined> {
 	if (plugins.length === 1) {
@@ -86,6 +94,29 @@ export interface MediaImport {
 	media: File | string
 	/** Audio the media plays, rather than media to load by itself */
 	audio?: File[]
+	/** Words sung to the media's notes, rather than lyrics for the song already loaded */
+	lyrics?: File
+}
+
+/** A lyrics file goes with the music file of the same name, else the first without lyrics. */
+function pairLyrics(imports: MediaImport[]): MediaImport[] {
+	const kind = (media: File | string) =>
+		typeof media === "string" ? undefined : importFormatByName(media.name)?.kind
+	const stem = (media: File | string) =>
+		typeof media === "string" ? media : media.name.replace(/\.[^.]+$/, "").toLowerCase()
+	const lyrics = imports.filter(({ media }) => kind(media) === "lyrics")
+	const songs = imports.filter(({ media }) => kind(media) === "notes")
+	const paired = new Set<MediaImport>()
+	for (const words of lyrics) {
+		const song =
+			songs.find((song) => !song.lyrics && stem(song.media) === stem(words.media)) ??
+			songs.find((song) => !song.lyrics)
+		if (song) {
+			song.lyrics = words.media as File
+			paired.add(words)
+		}
+	}
+	return imports.filter((item) => !paired.has(item))
 }
 /** Files that arrived together: a project takes the audio chosen with it, instead of each becoming a loop */
 export function groupMedia(received: readonly (File | string)[]): MediaImport[] {
@@ -94,12 +125,14 @@ export function groupMedia(received: readonly (File | string)[]): MediaImport[] 
 	const project = (media: File | string) =>
 		typeof media !== "string" && playsAudioFiles(media.name)
 	if (!received.some(project)) {
-		return received.map((media) => ({ media }))
+		return pairLyrics(received.map((media) => ({ media })))
 	}
 	const audio = received.filter((media) => kind(media) === "audio") as File[]
-	return received
-		.filter((media) => kind(media) !== "audio")
-		.map((media) => (project(media) ? { media, audio } : { media }))
+	return pairLyrics(
+		received
+			.filter((media) => kind(media) !== "audio")
+			.map((media) => (project(media) ? { media, audio } : { media }))
+	)
 }
 
 export function createMediaImporter(
@@ -109,18 +142,37 @@ export function createMediaImporter(
 	progress: (message: string) => void = () => {}
 ) {
 	const target = () => manager.activeChain ?? manager.getChain(manager.createEmptyChain())!
-	const loadNotes = async (file: File, chain: IOChain, format: ImportFormatId = "midi") => {
-		const { commands, noteCount, song } = await importMusicalFile(file, format)
+	const loadNotes = async (
+		file: File,
+		chain: IOChain,
+		format: ImportFormatId = "midi",
+		lyricsFile?: File
+	) => {
+		const { commands, noteCount, song, lyrics } = await importMusicalFile(file, format)
 		if (!noteCount) {
 			throw new Error("The music file contains no notes")
 		}
+		// a lyrics file chosen with the song wins over the words a karaoke file carries
+		const words = lyricsFile ? await lyricsFile.text() : lyrics ? writeLrc(lyrics) : undefined
 		const input = await createInputById("midi-file", {
 			...manager.deviceOptions,
 			fileName: file.name,
 			commands: configurationData(commands.map((command) => ({ ...command }))),
-			song: configurationData(packSong(song))
+			song: configurationData(packSong(song)),
+			...(words ? { lyrics: words, lyricsName: (lyricsFile ?? file).name } : {})
 		})
 		manager.addDevice(chain, input, "input")
+	}
+
+	/** Lyrics on their own: sung with the song this chain already plays. */
+	const loadLyrics = async (file: File, chain: IOChain) => {
+		const song = [...chain.inputs, ...chain.transformers].find(singsWords)
+		if (!song) {
+			throw new Error(
+				"Load a MIDI file first (or drop it with its lyrics), then drop the lyrics to sing along"
+			)
+		}
+		song.setLyrics(await file.text(), file.name)
 	}
 	const loadAudio = async (file: File, chain: IOChain) => {
 		if (file.size > MAX_AUDIO_LOOP_BYTES) {
@@ -238,7 +290,7 @@ export function createMediaImporter(
 		}
 	}
 
-	return async (media: File | string, audio: File[] = []): Promise<void> => {
+	return async (media: File | string, audio: File[] = [], lyrics?: File): Promise<void> => {
 		// Capture the intended chain before asynchronous parsing, fetching or a picker.
 		const chain = target()
 		if (typeof media === "string") {
@@ -256,8 +308,12 @@ export function createMediaImporter(
 			if (importScore && detected.format.id !== "midi") {
 				await importScore(media)
 			} else {
-				await loadNotes(media, chain, detected.format.id)
+				await loadNotes(media, chain, detected.format.id, lyrics)
 			}
+			return
+		}
+		if (detected.format.kind === "lyrics") {
+			await loadLyrics(media, chain)
 			return
 		}
 		if (detected.format.kind === "audio") {

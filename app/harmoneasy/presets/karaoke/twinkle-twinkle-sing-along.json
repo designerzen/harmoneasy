@@ -1,0 +1,1575 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Twinkle, Twinkle — sing along",
+	"description": "Press Play: a MIDI file plays Twinkle, Twinkle, Little Star on the piano and the words light up as karaoke subtitles, a syllable a note. The words come from a plain lyrics file fitted to the tune: load your own in the MIDI File node (LRC, SRT, WebVTT or plain text), or drop a MIDI file and its lyrics file onto the page together. Switch on the Guide singer to hear Chimera sing the melody.",
+	"clock": {
+		"bpm": 95,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "karaoke",
+		"devices": [
+			{
+				"id": "song-file",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "midi-file",
+					"options": {
+						"fileName": "Twinkle, Twinkle, Little Star",
+						"commands": [
+							{
+								"type": "noteOn",
+								"number": 60,
+								"velocity": 77,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 0
+							},
+							{
+								"type": "noteOn",
+								"number": 52,
+								"velocity": 63,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 0
+							},
+							{
+								"type": "noteOn",
+								"number": 48,
+								"velocity": 64,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 0
+							},
+							{
+								"type": "noteOff",
+								"number": 60,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 0.602
+							},
+							{
+								"type": "noteOn",
+								"number": 60,
+								"velocity": 83,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 0.6316
+							},
+							{
+								"type": "noteOff",
+								"number": 52,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 1.2015
+							},
+							{
+								"type": "noteOff",
+								"number": 48,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 1.2015
+							},
+							{
+								"type": "noteOff",
+								"number": 60,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 1.2335
+							},
+							{
+								"type": "noteOn",
+								"number": 67,
+								"velocity": 90,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 1.2632
+							},
+							{
+								"type": "noteOn",
+								"number": 60,
+								"velocity": 77,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 1.2632
+							},
+							{
+								"type": "noteOn",
+								"number": 48,
+								"velocity": 71,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 1.2632
+							},
+							{
+								"type": "noteOff",
+								"number": 67,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 1.8651
+							},
+							{
+								"type": "noteOn",
+								"number": 67,
+								"velocity": 87,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 1.8947
+							},
+							{
+								"type": "noteOff",
+								"number": 60,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 2.4646
+							},
+							{
+								"type": "noteOff",
+								"number": 48,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 2.4646
+							},
+							{
+								"type": "noteOff",
+								"number": 67,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 2.4967
+							},
+							{
+								"type": "noteOn",
+								"number": 69,
+								"velocity": 86,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 2.5263
+							},
+							{
+								"type": "noteOn",
+								"number": 60,
+								"velocity": 73,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 2.5263
+							},
+							{
+								"type": "noteOn",
+								"number": 41,
+								"velocity": 66,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 2.5263
+							},
+							{
+								"type": "noteOff",
+								"number": 69,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 3.1283
+							},
+							{
+								"type": "noteOn",
+								"number": 69,
+								"velocity": 83,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 3.1579
+							},
+							{
+								"type": "noteOff",
+								"number": 60,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 3.7278
+							},
+							{
+								"type": "noteOff",
+								"number": 41,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 3.7278
+							},
+							{
+								"type": "noteOff",
+								"number": 69,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 3.7599
+							},
+							{
+								"type": "noteOn",
+								"number": 67,
+								"velocity": 81,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 3.7895
+							},
+							{
+								"type": "noteOn",
+								"number": 60,
+								"velocity": 75,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 3.7895
+							},
+							{
+								"type": "noteOn",
+								"number": 48,
+								"velocity": 71,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 3.7895
+							},
+							{
+								"type": "noteOff",
+								"number": 67,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 4.9909
+							},
+							{
+								"type": "noteOff",
+								"number": 60,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 4.9909
+							},
+							{
+								"type": "noteOff",
+								"number": 48,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 4.9909
+							},
+							{
+								"type": "noteOn",
+								"number": 65,
+								"velocity": 80,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 5.0526
+							},
+							{
+								"type": "noteOn",
+								"number": 57,
+								"velocity": 70,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 5.0526
+							},
+							{
+								"type": "noteOn",
+								"number": 41,
+								"velocity": 68,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 5.0526
+							},
+							{
+								"type": "noteOff",
+								"number": 65,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 5.6546
+							},
+							{
+								"type": "noteOn",
+								"number": 65,
+								"velocity": 85,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 5.6842
+							},
+							{
+								"type": "noteOff",
+								"number": 57,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 6.2541
+							},
+							{
+								"type": "noteOff",
+								"number": 41,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 6.2541
+							},
+							{
+								"type": "noteOff",
+								"number": 65,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 6.2862
+							},
+							{
+								"type": "noteOn",
+								"number": 64,
+								"velocity": 82,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 6.3158
+							},
+							{
+								"type": "noteOn",
+								"number": 55,
+								"velocity": 69,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 6.3158
+							},
+							{
+								"type": "noteOn",
+								"number": 48,
+								"velocity": 76,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 6.3158
+							},
+							{
+								"type": "noteOff",
+								"number": 64,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 6.9177
+							},
+							{
+								"type": "noteOn",
+								"number": 64,
+								"velocity": 84,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 6.9473
+							},
+							{
+								"type": "noteOff",
+								"number": 55,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 7.5172
+							},
+							{
+								"type": "noteOff",
+								"number": 48,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 7.5172
+							},
+							{
+								"type": "noteOff",
+								"number": 64,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 7.5493
+							},
+							{
+								"type": "noteOn",
+								"number": 62,
+								"velocity": 81,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 7.5789
+							},
+							{
+								"type": "noteOn",
+								"number": 55,
+								"velocity": 71,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 7.5789
+							},
+							{
+								"type": "noteOn",
+								"number": 43,
+								"velocity": 69,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 7.5789
+							},
+							{
+								"type": "noteOff",
+								"number": 62,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 8.1809
+							},
+							{
+								"type": "noteOn",
+								"number": 62,
+								"velocity": 83,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 8.2105
+							},
+							{
+								"type": "noteOff",
+								"number": 55,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 8.7804
+							},
+							{
+								"type": "noteOff",
+								"number": 43,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 8.7804
+							},
+							{
+								"type": "noteOff",
+								"number": 62,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 8.8125
+							},
+							{
+								"type": "noteOn",
+								"number": 60,
+								"velocity": 81,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 8.8421
+							},
+							{
+								"type": "noteOn",
+								"number": 52,
+								"velocity": 71,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 8.8421
+							},
+							{
+								"type": "noteOn",
+								"number": 48,
+								"velocity": 75,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 8.8421
+							},
+							{
+								"type": "noteOff",
+								"number": 60,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 10.0436
+							},
+							{
+								"type": "noteOff",
+								"number": 52,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 10.0436
+							},
+							{
+								"type": "noteOff",
+								"number": 48,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 10.0436
+							},
+							{
+								"type": "noteOn",
+								"number": 67,
+								"velocity": 94,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 10.1052
+							},
+							{
+								"type": "noteOn",
+								"number": 60,
+								"velocity": 80,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 10.1052
+							},
+							{
+								"type": "noteOn",
+								"number": 48,
+								"velocity": 72,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 10.1052
+							},
+							{
+								"type": "noteOff",
+								"number": 67,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 10.7072
+							},
+							{
+								"type": "noteOn",
+								"number": 67,
+								"velocity": 83,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 10.7368
+							},
+							{
+								"type": "noteOff",
+								"number": 60,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 11.3067
+							},
+							{
+								"type": "noteOff",
+								"number": 48,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 11.3067
+							},
+							{
+								"type": "noteOff",
+								"number": 67,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 11.3388
+							},
+							{
+								"type": "noteOn",
+								"number": 65,
+								"velocity": 81,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 11.3684
+							},
+							{
+								"type": "noteOn",
+								"number": 57,
+								"velocity": 71,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 11.3684
+							},
+							{
+								"type": "noteOn",
+								"number": 41,
+								"velocity": 68,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 11.3684
+							},
+							{
+								"type": "noteOff",
+								"number": 65,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 11.9704
+							},
+							{
+								"type": "noteOn",
+								"number": 65,
+								"velocity": 84,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 12
+							},
+							{
+								"type": "noteOff",
+								"number": 57,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 12.5699
+							},
+							{
+								"type": "noteOff",
+								"number": 41,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 12.5699
+							},
+							{
+								"type": "noteOff",
+								"number": 65,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 12.6019
+							},
+							{
+								"type": "noteOn",
+								"number": 64,
+								"velocity": 82,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 12.6315
+							},
+							{
+								"type": "noteOn",
+								"number": 55,
+								"velocity": 70,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 12.6315
+							},
+							{
+								"type": "noteOn",
+								"number": 43,
+								"velocity": 73,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 12.6315
+							},
+							{
+								"type": "noteOff",
+								"number": 64,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 13.2335
+							},
+							{
+								"type": "noteOn",
+								"number": 64,
+								"velocity": 84,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 13.2631
+							},
+							{
+								"type": "noteOff",
+								"number": 55,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 13.833
+							},
+							{
+								"type": "noteOff",
+								"number": 43,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 13.833
+							},
+							{
+								"type": "noteOff",
+								"number": 64,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 13.8651
+							},
+							{
+								"type": "noteOn",
+								"number": 62,
+								"velocity": 82,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 13.8947
+							},
+							{
+								"type": "noteOn",
+								"number": 55,
+								"velocity": 67,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 13.8947
+							},
+							{
+								"type": "noteOn",
+								"number": 43,
+								"velocity": 72,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 13.8947
+							},
+							{
+								"type": "noteOff",
+								"number": 62,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 15.0962
+							},
+							{
+								"type": "noteOff",
+								"number": 55,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 15.0962
+							},
+							{
+								"type": "noteOff",
+								"number": 43,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 15.0962
+							},
+							{
+								"type": "noteOn",
+								"number": 67,
+								"velocity": 90,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 15.1578
+							},
+							{
+								"type": "noteOn",
+								"number": 60,
+								"velocity": 76,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 15.1578
+							},
+							{
+								"type": "noteOn",
+								"number": 48,
+								"velocity": 73,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 15.1578
+							},
+							{
+								"type": "noteOff",
+								"number": 67,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 15.7598
+							},
+							{
+								"type": "noteOn",
+								"number": 67,
+								"velocity": 84,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 15.7894
+							},
+							{
+								"type": "noteOff",
+								"number": 60,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 16.3593
+							},
+							{
+								"type": "noteOff",
+								"number": 48,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 16.3593
+							},
+							{
+								"type": "noteOff",
+								"number": 67,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 16.3914
+							},
+							{
+								"type": "noteOn",
+								"number": 65,
+								"velocity": 84,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 16.421
+							},
+							{
+								"type": "noteOn",
+								"number": 57,
+								"velocity": 71,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 16.421
+							},
+							{
+								"type": "noteOn",
+								"number": 41,
+								"velocity": 68,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 16.421
+							},
+							{
+								"type": "noteOff",
+								"number": 65,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 17.023
+							},
+							{
+								"type": "noteOn",
+								"number": 65,
+								"velocity": 85,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 17.0526
+							},
+							{
+								"type": "noteOff",
+								"number": 57,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 17.6225
+							},
+							{
+								"type": "noteOff",
+								"number": 41,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 17.6225
+							},
+							{
+								"type": "noteOff",
+								"number": 65,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 17.6546
+							},
+							{
+								"type": "noteOn",
+								"number": 64,
+								"velocity": 82,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 17.6842
+							},
+							{
+								"type": "noteOn",
+								"number": 55,
+								"velocity": 70,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 17.6842
+							},
+							{
+								"type": "noteOn",
+								"number": 43,
+								"velocity": 73,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 17.6842
+							},
+							{
+								"type": "noteOff",
+								"number": 64,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 18.2861
+							},
+							{
+								"type": "noteOn",
+								"number": 64,
+								"velocity": 82,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 18.3157
+							},
+							{
+								"type": "noteOff",
+								"number": 55,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 18.8856
+							},
+							{
+								"type": "noteOff",
+								"number": 43,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 18.8856
+							},
+							{
+								"type": "noteOff",
+								"number": 64,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 18.9177
+							},
+							{
+								"type": "noteOn",
+								"number": 62,
+								"velocity": 83,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 18.9473
+							},
+							{
+								"type": "noteOn",
+								"number": 55,
+								"velocity": 70,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 18.9473
+							},
+							{
+								"type": "noteOn",
+								"number": 43,
+								"velocity": 69,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 18.9473
+							},
+							{
+								"type": "noteOff",
+								"number": 62,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 20.1488
+							},
+							{
+								"type": "noteOff",
+								"number": 55,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 20.1488
+							},
+							{
+								"type": "noteOff",
+								"number": 43,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 20.1488
+							},
+							{
+								"type": "noteOn",
+								"number": 60,
+								"velocity": 82,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 20.2105
+							},
+							{
+								"type": "noteOn",
+								"number": 52,
+								"velocity": 69,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 20.2105
+							},
+							{
+								"type": "noteOn",
+								"number": 48,
+								"velocity": 73,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 20.2105
+							},
+							{
+								"type": "noteOff",
+								"number": 60,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 20.8124
+							},
+							{
+								"type": "noteOn",
+								"number": 60,
+								"velocity": 83,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 20.842
+							},
+							{
+								"type": "noteOff",
+								"number": 52,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 21.4119
+							},
+							{
+								"type": "noteOff",
+								"number": 48,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 21.4119
+							},
+							{
+								"type": "noteOff",
+								"number": 60,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 21.444
+							},
+							{
+								"type": "noteOn",
+								"number": 67,
+								"velocity": 90,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 21.4736
+							},
+							{
+								"type": "noteOn",
+								"number": 60,
+								"velocity": 80,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 21.4736
+							},
+							{
+								"type": "noteOn",
+								"number": 48,
+								"velocity": 72,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 21.4736
+							},
+							{
+								"type": "noteOff",
+								"number": 67,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 22.0756
+							},
+							{
+								"type": "noteOn",
+								"number": 67,
+								"velocity": 83,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 22.1052
+							},
+							{
+								"type": "noteOff",
+								"number": 60,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 22.6751
+							},
+							{
+								"type": "noteOff",
+								"number": 48,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 22.6751
+							},
+							{
+								"type": "noteOff",
+								"number": 67,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 22.7072
+							},
+							{
+								"type": "noteOn",
+								"number": 69,
+								"velocity": 87,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 22.7368
+							},
+							{
+								"type": "noteOn",
+								"number": 60,
+								"velocity": 69,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 22.7368
+							},
+							{
+								"type": "noteOn",
+								"number": 41,
+								"velocity": 68,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 22.7368
+							},
+							{
+								"type": "noteOff",
+								"number": 69,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 23.3387
+							},
+							{
+								"type": "noteOn",
+								"number": 69,
+								"velocity": 81,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 23.3683
+							},
+							{
+								"type": "noteOff",
+								"number": 60,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 23.9382
+							},
+							{
+								"type": "noteOff",
+								"number": 41,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 23.9382
+							},
+							{
+								"type": "noteOff",
+								"number": 69,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 23.9703
+							},
+							{
+								"type": "noteOn",
+								"number": 67,
+								"velocity": 79,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 23.9999
+							},
+							{
+								"type": "noteOn",
+								"number": 60,
+								"velocity": 72,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 23.9999
+							},
+							{
+								"type": "noteOn",
+								"number": 48,
+								"velocity": 73,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 23.9999
+							},
+							{
+								"type": "noteOff",
+								"number": 67,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 25.2014
+							},
+							{
+								"type": "noteOff",
+								"number": 60,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 25.2014
+							},
+							{
+								"type": "noteOff",
+								"number": 48,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 25.2014
+							},
+							{
+								"type": "noteOn",
+								"number": 65,
+								"velocity": 81,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 25.2631
+							},
+							{
+								"type": "noteOn",
+								"number": 57,
+								"velocity": 69,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 25.2631
+							},
+							{
+								"type": "noteOn",
+								"number": 41,
+								"velocity": 68,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 25.2631
+							},
+							{
+								"type": "noteOff",
+								"number": 65,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 25.8651
+							},
+							{
+								"type": "noteOn",
+								"number": 65,
+								"velocity": 83,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 25.8947
+							},
+							{
+								"type": "noteOff",
+								"number": 57,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 26.4646
+							},
+							{
+								"type": "noteOff",
+								"number": 41,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 26.4646
+							},
+							{
+								"type": "noteOff",
+								"number": 65,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 26.4966
+							},
+							{
+								"type": "noteOn",
+								"number": 64,
+								"velocity": 81,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 26.5262
+							},
+							{
+								"type": "noteOn",
+								"number": 55,
+								"velocity": 70,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 26.5262
+							},
+							{
+								"type": "noteOn",
+								"number": 48,
+								"velocity": 75,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 26.5262
+							},
+							{
+								"type": "noteOff",
+								"number": 64,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 27.1282
+							},
+							{
+								"type": "noteOn",
+								"number": 64,
+								"velocity": 84,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 27.1578
+							},
+							{
+								"type": "noteOff",
+								"number": 55,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 27.7277
+							},
+							{
+								"type": "noteOff",
+								"number": 48,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 27.7277
+							},
+							{
+								"type": "noteOff",
+								"number": 64,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 27.7598
+							},
+							{
+								"type": "noteOn",
+								"number": 62,
+								"velocity": 82,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 27.7894
+							},
+							{
+								"type": "noteOn",
+								"number": 55,
+								"velocity": 71,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 27.7894
+							},
+							{
+								"type": "noteOn",
+								"number": 43,
+								"velocity": 69,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 27.7894
+							},
+							{
+								"type": "noteOff",
+								"number": 62,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 28.3914
+							},
+							{
+								"type": "noteOn",
+								"number": 62,
+								"velocity": 83,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 28.421
+							},
+							{
+								"type": "noteOff",
+								"number": 55,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 28.9909
+							},
+							{
+								"type": "noteOff",
+								"number": 43,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 28.9909
+							},
+							{
+								"type": "noteOff",
+								"number": 62,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 29.0229
+							},
+							{
+								"type": "noteOn",
+								"number": 60,
+								"velocity": 80,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 29.0525
+							},
+							{
+								"type": "noteOn",
+								"number": 52,
+								"velocity": 70,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 29.0525
+							},
+							{
+								"type": "noteOn",
+								"number": 48,
+								"velocity": 74,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 29.0525
+							},
+							{
+								"type": "noteOff",
+								"number": 60,
+								"velocity": 0,
+								"channel": 1,
+								"from": "song-file",
+								"startAt": 30.254
+							},
+							{
+								"type": "noteOff",
+								"number": 52,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 30.254
+							},
+							{
+								"type": "noteOff",
+								"number": 48,
+								"velocity": 0,
+								"channel": 2,
+								"from": "song-file",
+								"startAt": 30.254
+							}
+						],
+						"lyrics": "Twinkle, twinkle, little star,\nHow I wonder what you are!\nUp above the world so high,\nLike a diamond in the sky.\nTwinkle, twinkle, little star,\nHow I wonder what you are!\n",
+						"lyricsName": "twinkle-twinkle.txt"
+					}
+				}
+			},
+			{
+				"id": "piano",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "rompler",
+					"options": {
+						"preset": 0,
+						"volume": 0.6,
+						"release": 0.4
+					}
+				}
+			},
+			{
+				"id": "lyrics",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "lyrics",
+					"options": {
+						"genre": "pop",
+						"emotion": "joy",
+						"intensity": 0.5,
+						"feedVoices": true,
+						"subtitles": true,
+						"position": "bottom",
+						"size": "large",
+						"echoes": false
+					}
+				}
+			},
+			{
+				"id": "guide-singer",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "chimera",
+					"options": {
+						"body": "child",
+						"receiveChannels": [1]
+					}
+				}
+			},
+			{
+				"id": "ui",
+				"direction": "output",
+				"definition": {
+					"factory": "external",
+					"type": "ui"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "karaoke",
+				"options": {
+					"name": "Twinkle, Twinkle — sing along",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "karaoke-surface",
+							"name": "Song and words",
+							"theme": "ice",
+							"connections": [],
+							"widgets": [],
+							"panels": ["song-file", "lyrics"]
+						}
+					],
+					"mainSurfaceId": "karaoke-surface"
+				},
+				"inputs": ["song-file"],
+				"outputs": ["piano", "lyrics", "guide-singer", "ui"],
+				"transformers": "[]",
+				"disabledInputs": [],
+				"disabledOutputs": ["guide-singer"]
+			}
+		]
+	},
+	"catalogue": {
+		"category": "Karaoke",
+		"kind": "workspace",
+		"id": "karaoke:twinkle-twinkle-sing-along",
+		"order": 340,
+		"useCase": "Press Play and sing along: the words of Twinkle, Twinkle light up in time with the tune. Load your own lyrics file to sing other words.",
+		"audience": {
+			"requires": [],
+			"worksWith": ["computer-keyboard"],
+			"players": {
+				"min": 1,
+				"max": 4
+			},
+			"ages": ["young-child", "child"],
+			"access": ["one-switch", "cognitive"],
+			"difficulty": 1,
+			"blurb": "Press Play and sing Twinkle, Twinkle as the words light up."
+		},
+		"stepSummaries": [
+			"Play a MIDI file with a lyrics file fitted to its melody, lighting each syllable as it is sung."
+		]
+	}
+}

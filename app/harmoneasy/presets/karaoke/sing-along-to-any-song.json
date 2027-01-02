@@ -1,0 +1,112 @@
+{
+	"format": "harmoneasy-preset",
+	"version": 1,
+	"name": "Sing along to any song",
+	"description": "Karaoke for any MIDI file. Choose a song from the library, search BitMidi (many of its songs are .kar karaoke files with their words) or upload your own .mid or .kar file in the MIDI File Player, then press any key to start it. Its words show as large subtitles. A song without words? Load a lyrics file (LRC, SRT, WebVTT or plain text) beside it, or drop a MIDI file and its lyrics file onto the page together; plain text is sung a syllable a note of the melody.",
+	"clock": {
+		"bpm": 110,
+		"swing": 0,
+		"divisions": 24,
+		"bars": 4
+	},
+	"midiControls": {
+		"enabled": true,
+		"bindings": []
+	},
+	"workspace": {
+		"version": 2,
+		"activeChainId": "karaoke",
+		"devices": [
+			{
+				"id": "start-keys",
+				"direction": "input",
+				"definition": {
+					"factory": "input",
+					"type": "keyboard"
+				}
+			},
+			{
+				"id": "band",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "rompler",
+					"options": {
+						"volume": 0.6
+					}
+				}
+			},
+			{
+				"id": "lyrics",
+				"direction": "output",
+				"definition": {
+					"factory": "output",
+					"type": "lyrics",
+					"options": {
+						"genre": "pop",
+						"emotion": "joy",
+						"intensity": 0.5,
+						"feedVoices": true,
+						"subtitles": true,
+						"position": "bottom",
+						"size": "large",
+						"echoes": false
+					}
+				}
+			},
+			{
+				"id": "ui",
+				"direction": "output",
+				"definition": {
+					"factory": "external",
+					"type": "ui"
+				}
+			}
+		],
+		"chains": [
+			{
+				"id": "karaoke",
+				"options": {
+					"name": "Sing along to any song",
+					"active": true,
+					"controlSurfaces": [
+						{
+							"id": "karaoke-surface",
+							"name": "Song and words",
+							"theme": "ice",
+							"connections": [],
+							"widgets": [],
+							"panels": ["lyrics"]
+						}
+					],
+					"mainSurfaceId": "karaoke-surface"
+				},
+				"inputs": ["start-keys"],
+				"outputs": ["band", "lyrics", "ui"],
+				"transformers": "[\"{\\\"type\\\":\\\"MIDI-File-Player\\\",\\\"midiControlId\\\":\\\"karaoke\\\",\\\"enabled\\\":true,\\\"trackIndex\\\":-1,\\\"loop\\\":false,\\\"alignToIncoming\\\":true,\\\"timeOffset\\\":0,\\\"playbackMode\\\":\\\"file\\\",\\\"midiFileUrl\\\":\\\"midi/frere-jacques.kar\\\",\\\"midiFileName\\\":\\\"Frère Jacques (karaoke)\\\"}\"]",
+				"disabledInputs": [],
+				"disabledOutputs": []
+			}
+		]
+	},
+	"catalogue": {
+		"category": "Karaoke",
+		"kind": "workspace",
+		"id": "karaoke:sing-along-to-any-song",
+		"order": 342,
+		"useCase": "Load any MIDI or karaoke file, with a lyrics file if it has no words, and sing along to the subtitles.",
+		"audience": {
+			"requires": [],
+			"worksWith": ["computer-keyboard"],
+			"players": {
+				"min": 1,
+				"max": 4
+			},
+			"ages": ["child", "teen", "adult"],
+			"access": [],
+			"difficulty": 2,
+			"blurb": "Pick a song, press a key and sing along to the words."
+		},
+		"stepSummaries": ["Play a whole MIDI or karaoke file and show its lyrics as subtitles."]
+	}
+}
