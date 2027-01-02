@@ -1141,6 +1141,13 @@
 		"url": "https://github.com/designerzen/audiobus-output-choir.git"
 	},
 	{
+		"name": "audiobus-output-ferro",
+		"version": "0.1.0",
+		"authors": [],
+		"license": "AGPL-3.0-or-later",
+		"url": "https://github.com/designerzen/audiobus-output-ferro.git"
+	},
+	{
 		"name": "audiobus-output-fm",
 		"version": "0.1.0",
 		"authors": [],

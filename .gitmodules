@@ -85,3 +85,7 @@
 	path = packages/audiobus-output-choir
 	url = https://github.com/designerzen/audiobus-output-choir.git
 	branch = main
+[submodule "packages/audiobus-output-ferro"]
+	path = packages/audiobus-output-ferro
+	url = https://github.com/designerzen/audiobus-output-ferro.git
+	branch = main

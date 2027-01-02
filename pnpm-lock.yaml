@@ -180,6 +180,9 @@ importers:
       audiobus-output-choir:
         specifier: workspace:^
         version: link:../../packages/audiobus-output-choir
+      audiobus-output-ferro:
+        specifier: workspace:^
+        version: link:../../packages/audiobus-output-ferro
       audiobus-output-opendaw-vaporisateur:
         specifier: workspace:^
         version: link:../../packages/audiobus-output-opendaw-vaporisateur
@@ -503,6 +506,28 @@ importers:
       choir:
         specifier: github:designerzen/choir#b69b30a4727dcbb58bc2a13df41b86c006f09dbb
         version: https://codeload.github.com/designerzen/choir/tar.gz/b69b30a4727dcbb58bc2a13df41b86c006f09dbb
+    devDependencies:
+      '@types/node':
+        specifier: ^22.15.0
+        version: 22.20.8
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.5
+        version: 8.4.5(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(vite@8.4.5(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+
+  packages/audiobus-output-ferro:
+    dependencies:
+      accessible-gadgets:
+        specifier: github:designerzen/accessible-gadgets
+        version: https://codeload.github.com/designerzen/accessible-gadgets/tar.gz/eea25f752263b49998c88e242c60258b2e1ba46f
     devDependencies:
       '@types/node':
         specifier: ^22.15.0

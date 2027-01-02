@@ -73,6 +73,7 @@
 		"audiobus-output-aquarium": "workspace:^",
 		"audiobus-output-chimera": "workspace:^",
 		"audiobus-output-choir": "workspace:^",
+		"audiobus-output-ferro": "workspace:^",
 		"audiobus-output-opendaw-vaporisateur": "workspace:^",
 		"audiobus-output-pink-trombone": "workspace:^",
 		"audiobus-output-voice-workshop": "workspace:^",

@@ -85,7 +85,14 @@ describe("published AI agent documentation", () => {
 				)?.profile
 			).toBeTruthy()
 		}
-		for (const id of ["pink-trombone", "voice-workshop", "chimera", "choir", "aquarium"]) {
+		for (const id of [
+			"pink-trombone",
+			"voice-workshop",
+			"chimera",
+			"choir",
+			"aquarium",
+			"ferrofluid"
+		]) {
 			expect(
 				catalog.entries.find((entry: any) => entry.kind === "output" && entry.id === id)
 					?.registered

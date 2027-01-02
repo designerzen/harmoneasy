@@ -354,6 +354,12 @@ export async function agentDocumentationAssets(base = "/") {
 					"packages/audiobus-output-aquarium/src/output-aquarium.ts"
 				)
 			}
+			if (kind === "output" && id === "ferrofluid") {
+				path = resolve(
+					repository,
+					"packages/audiobus-output-ferro/src/output-ferrofluid.ts"
+				)
+			}
 			if (kind === "effect" || (kind === "output" && definition.subtype === "effect")) {
 				path = resolve(
 					repository,
@@ -385,17 +391,8 @@ export async function agentDocumentationAssets(base = "/") {
 				)
 			}
 			if (kind === "output" && id === "ferrofluid") {
-				relatedSources.ferrofluid = await sourceUrl(
-					resolve(
-						repository,
-						"app/harmoneasy/source/libs/ferrofluid/output-ferrofluid.ts"
-					)
-				)
 				relatedSources.physics = await sourceUrl(
-					resolve(
-						repository,
-						"app/harmoneasy/source/libs/ferrofluid/ferrofluid-physics.ts"
-					)
+					resolve(repository, "packages/audiobus-output-ferro/src/ferrofluid-physics.ts")
 				)
 			}
 			for (const match of text.matchAll(

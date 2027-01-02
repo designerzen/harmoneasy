@@ -95,6 +95,13 @@ export const PACKAGES: PackageInfo[] = [
 		repo: "https://github.com/designerzen/audiobus-output-aquarium.git"
 	},
 	{
+		name: "audiobus-output-ferro",
+		version: "0.1.0",
+		description:
+			"Interactive Cowley-Rosensweig ferrofluid physics visualiser driven by audio spectrum and touch, as an audiobus output",
+		repo: "https://github.com/designerzen/audiobus-output-ferro.git"
+	},
+	{
 		name: "lyrics-generator",
 		version: "0.1.0",
 		description:

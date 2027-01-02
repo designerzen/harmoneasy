@@ -6,14 +6,14 @@ import {
 	SATURATION_MAGNETIZATION,
 	computeStabilityThresholds,
 	dispersionRelationSquared,
+	extractSpectrumFeatures,
 	ferrofluidMagnetization,
 	langevin,
-	langevinIntegral
-} from "../source/libs/ferrofluid/ferrofluid-physics"
-import { unprojectCanvasToVessel } from "../source/libs/ferrofluid/ferrofluid-renderer"
-import OutputFerrofluid, {
-	extractSpectrumFeatures
-} from "../source/libs/ferrofluid/output-ferrofluid"
+	langevinIntegral,
+	unprojectCanvasToVessel,
+	type OutputFerrofluid
+} from "audiobus-output-ferro"
+import OutputFerrofluidClass from "audiobus-output-ferro/output"
 import { OUTPUT_DEFINITIONS } from "../../../packages/audiobus/io/output-definitions"
 import { createOutputById } from "../../../packages/audiobus/io/output-factory"
 import { OUTPUT_GUIDANCE } from "../source/components/graph/device-card"
@@ -258,7 +258,7 @@ describe("OutputFerrofluid device integration", () => {
 		)
 
 		let clock = 1
-		const output = new OutputFerrofluid({
+		const output = new OutputFerrofluidClass({
 			gridSize: 40,
 			preferCanvas2D: true,
 			now: () => clock

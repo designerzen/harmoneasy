@@ -6,10 +6,10 @@ import { createDomGui } from "control-surface/dom"
 import { aquariumDefinition, aquariumOutput } from "audiobus-output-aquarium"
 import { chimeraOutput } from "audiobus-output-chimera"
 import { choirOutput } from "audiobus-output-choir"
+import { ferrofluidDefinition, ferrofluidOutput } from "audiobus-output-ferro"
 import { pinkTromboneOutput } from "audiobus-output-pink-trombone"
 import { voiceWorkshopOutput } from "audiobus-output-voice-workshop"
 import { openDAWInstruments, type OpenDAWVaporisateur } from "audiobus-output-opendaw-vaporisateur"
-import { ferrofluidOutput } from "./libs/ferrofluid-output"
 import { klattschOutput } from "./libs/klattsch-output"
 import { lyricsOutput } from "./libs/lyrics-output"
 import { registerXrDaw } from "./libs/xr-daw"
@@ -67,7 +67,16 @@ export function configureAudiobus(): void {
 			}
 		}
 	})
-	registerOutput(ferrofluidOutput)
+	registerOutput({
+		...ferrofluidOutput,
+		definition: {
+			...ferrofluidDefinition,
+			attribution: {
+				...ferrofluidDefinition.attribution,
+				licenseUrls: [...ferrofluidDefinition.attribution.licenseUrls]
+			}
+		}
+	})
 	registerOutput(klattschOutput)
 	registerOutput(lyricsOutput)
 	for (const instrument of openDAWInstruments) {
