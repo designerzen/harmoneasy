@@ -59,10 +59,20 @@ jobs:
               env:
                   NODE_ENV: production
 
+            - name: Build and stage Ferrofluid showcase page
+              run: |
+                  pnpm --filter audiobus-output-ferro run type-check
+                  pnpm --filter audiobus-output-ferro run test
+                  pnpm --filter audiobus-output-ferro run build
+                  rm -rf app/harmoneasy/dist/ferrofluid
+                  cp -R packages/audiobus-output-ferro/site app/harmoneasy/dist/ferrofluid
+
             - name: Verify Pages entry point
               run: |
                   test -s app/harmoneasy/dist/index.html
                   test -s app/harmoneasy/dist/version.json
+                  test -s app/harmoneasy/dist/ferrofluid/index.html
+                  test -s app/harmoneasy/dist/ferrofluid/test.html
                   cat app/harmoneasy/dist/version.json
 
             - name: Upload Pages artifact

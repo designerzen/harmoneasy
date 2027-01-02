@@ -1,0 +1,63 @@
+name: Ferrofluid visualiser checks
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - "packages/audiobus-output-ferro"
+            - "app/harmoneasy/tests/ferrofluid.test.ts"
+            - ".github/workflows/ferrofluid.yml"
+    pull_request:
+        branches: [main]
+        paths:
+            - "packages/audiobus-output-ferro"
+            - "app/harmoneasy/tests/ferrofluid.test.ts"
+            - ".github/workflows/ferrofluid.yml"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ferrofluid-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    verify:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        env:
+            ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
+        steps:
+            - name: Check out repository
+              uses: actions/checkout@v7.0.1
+
+            - name: Check out committed submodule revisions
+              run: git submodule update --init --recursive
+
+            - name: Install pnpm
+              uses: pnpm/action-setup@v6.1.0
+              with:
+                  run_install: false
+
+            - name: Install Node.js
+              uses: actions/setup-node@v7.0.0
+              with:
+                  node-version: "24"
+                  cache: pnpm
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
+
+            - name: Type-check, test, and build audiobus-output-ferro
+              run: |
+                  pnpm --filter audiobus-output-ferro run type-check
+                  pnpm --filter audiobus-output-ferro run test
+                  pnpm --filter audiobus-output-ferro run build
+                  test -s packages/audiobus-output-ferro/site/index.html
+                  test -s packages/audiobus-output-ferro/site/test.html
+
+            - name: Run Harmoneasy ferrofluid integration tests
+              working-directory: app/harmoneasy
+              run: pnpm exec vitest run --config vite.config.web.js tests/ferrofluid.test.ts
